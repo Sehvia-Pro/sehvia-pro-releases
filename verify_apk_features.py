@@ -12,6 +12,7 @@ with zipfile.ZipFile(apk_path) as apk:
     javascript = apk.read("assets/www/sehvia-app.js").decode("utf-8")
     domain = apk.read("assets/www/sehvia-domain.js").decode("utf-8")
     recovery = apk.read("assets/www/sehvia-recovery.js").decode("utf-8")
+    navigation = apk.read("assets/www/sehvia-navigation.js").decode("utf-8")
     core_bytes = apk.read("assets/www/sehvia-core.js")
     adapter_bytes = apk.read("assets/www/sehvia-core-adapter.js")
     integration_bytes = apk.read("assets/www/sehvia-core-integration.js")
@@ -287,7 +288,7 @@ with zipfile.ZipFile(apk_path) as apk:
         "domain_status_integrated": all(
             marker in html
             for marker in (
-                'sehvia-domain.js?v=310.43',
+                'sehvia-domain.js?v=310.44',
                 "domainConsistencyError",
                 "api.resolveOrderStatus",
                 "api.isTransitionAllowed(current,status,'status-selected')",
@@ -345,8 +346,8 @@ with zipfile.ZipFile(apk_path) as apk:
             )
         ),
         "recovery_startup_guards": (
-            '<script src="sehvia-recovery.js?v=310.43"></script>' in html
-            and html.index('sehvia-recovery.js?v=310.43')
+            '<script src="sehvia-recovery.js?v=310.44"></script>' in html
+            and html.index('sehvia-recovery.js?v=310.44')
             < html.index('async function initStorage()')
             and html.count("!window.SEHVIA_RECOVERY_MODE") >= 4
             and javascript.count("if(!window.SEHVIA_RECOVERY_MODE)") >= 4
@@ -382,26 +383,29 @@ with zipfile.ZipFile(apk_path) as apk:
         "phase2_script_order": all(
             marker in html
             for marker in (
-                '<script src="sehvia-app.js?v=310.43"></script>',
+                '<script src="sehvia-navigation.js?v=310.44"></script>',
+                '<script src="sehvia-app.js?v=310.44"></script>',
                 "window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=true;",
-                '<script src="sehvia-core.js?v=310.43"></script>',
-                '<script src="sehvia-core-adapter.js?v=310.43"></script>',
-                '<script src="sehvia-core-integration.js?v=310.43"></script>',
+                '<script src="sehvia-core.js?v=310.44"></script>',
+                '<script src="sehvia-core-adapter.js?v=310.44"></script>',
+                '<script src="sehvia-core-integration.js?v=310.44"></script>',
             )
         )
-        and html.index('sehvia-app.js?v=310.43')
+        and html.index('sehvia-navigation.js?v=310.44')
+        < html.index('sehvia-app.js?v=310.44')
         < html.index('window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=true;')
-        < html.index('sehvia-core.js?v=310.43')
-        < html.index('sehvia-core-adapter.js?v=310.43')
-        < html.index('sehvia-core-integration.js?v=310.43'),
+        < html.index('sehvia-core.js?v=310.44')
+        < html.index('sehvia-core-adapter.js?v=310.44')
+        < html.index('sehvia-core-integration.js?v=310.44'),
         "phase2_service_worker_assets": (
-            "sehvia-offline-v310-43" in service_worker
+            "sehvia-offline-v310-44" in service_worker
             and all(
                 marker in service_worker
                 for marker in (
-                    "./sehvia-core.js?v=310.43",
-                    "./sehvia-core-adapter.js?v=310.43",
-                    "./sehvia-core-integration.js?v=310.43",
+                    "./sehvia-navigation.js?v=310.44",
+                    "./sehvia-core.js?v=310.44",
+                    "./sehvia-core-adapter.js?v=310.44",
+                    "./sehvia-core-integration.js?v=310.44",
                 )
             )
         ),
@@ -446,16 +450,32 @@ with zipfile.ZipFile(apk_path) as apk:
                 "manualRefreshRequired: decision.allowed !== true",
             )
         ),
+        "navigation_guard": all(
+            marker in navigation
+            for marker in (
+                "AUTOMATIC_NAVIGATION_BLOCKED",
+                "function captureIntent(trigger, functionName)",
+                "function deferIntent(key, trigger, functionName)",
+                "function consumeDeferredIntent(key)",
+                "function request(id, perform, options)",
+                "previousMask",
+                "newMask",
+                "userAction",
+            )
+        )
+        and "sehviaNavigationDebug?.request(id,perform,options)" in html
+        and "consumeDeferredIntent('new-customer')" in javascript,
         "web_version_consistent": (
-            "SEHVIA_APP_VERSION={code:97,name:'3.10.43'}" in javascript
-            and "sehvia-offline-v310-43" in service_worker
-            and "sehvia-app.js?v=310.43" in html
-            and "sehvia-domain.js?v=310.43" in html
-            and "sehvia-recovery.js?v=310.43" in html
-            and "sehvia-core.js?v=310.43" in html
-            and "sehvia-core-adapter.js?v=310.43" in html
-            and "sehvia-core-integration.js?v=310.43" in html
-            and b"SehViaAndroid/3.10.43" in dex
+            "SEHVIA_APP_VERSION={code:98,name:'3.10.44'}" in javascript
+            and "sehvia-offline-v310-44" in service_worker
+            and "sehvia-navigation.js?v=310.44" in html
+            and "sehvia-app.js?v=310.44" in html
+            and "sehvia-domain.js?v=310.44" in html
+            and "sehvia-recovery.js?v=310.44" in html
+            and "sehvia-core.js?v=310.44" in html
+            and "sehvia-core-adapter.js?v=310.44" in html
+            and "sehvia-core-integration.js?v=310.44" in html
+            and b"SehViaAndroid/3.10.44" in dex
             and b"SehViaAndroid/3.10.40" not in dex
             and b"appVersion=3.10.37" in dex
         ),

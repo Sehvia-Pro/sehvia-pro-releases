@@ -39,3 +39,5 @@ tmp/*
 !tmp/core-tests/**
 !tmp/phase2-tests/
 !tmp/phase2-tests/**
+!tmp/navigation-tests/
+!tmp/navigation-tests/**
