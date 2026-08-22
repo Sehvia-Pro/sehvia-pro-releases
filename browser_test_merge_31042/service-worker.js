@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sehvia-offline-v310-44';
-const APP_FILES = ['./', './index.html?v=310.44', './sehvia-domain.js?v=310.44', './sehvia-recovery.js?v=310.44', './sehvia-navigation.js?v=310.44', './sehvia-app.js?v=310.44', './sehvia-core.js?v=310.44', './sehvia-core-adapter.js?v=310.44', './sehvia-core-integration.js?v=310.44', './sehvia-stempel.png?v=310.44', './sehvia-unterschrift.png?v=310.44', './sehvia-invoice-logo.png?v=310.44', './sehvia-invoice-footer.png?v=310.44', './sehvia-invoice-qr.png?v=310.44', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'sehvia-offline-v310-43';
+const APP_FILES = ['./', './index.html?v=310.43', './sehvia-domain.js?v=310.43', './sehvia-recovery.js?v=310.43', './sehvia-app.js?v=310.43', './sehvia-core.js?v=310.43', './sehvia-core-adapter.js?v=310.43', './sehvia-core-integration.js?v=310.43', './sehvia-stempel.png?v=310.43', './sehvia-unterschrift.png?v=310.43', './sehvia-invoice-logo.png?v=310.43', './sehvia-invoice-footer.png?v=310.43', './sehvia-invoice-qr.png?v=310.43', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
@@ -21,5 +21,5 @@ self.addEventListener('fetch', event => {
       caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
     }
     return response;
-  }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html?v=310.44'))));
+  }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html?v=310.43'))));
 });

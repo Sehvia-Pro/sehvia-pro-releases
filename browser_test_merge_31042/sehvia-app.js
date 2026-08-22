@@ -215,7 +215,6 @@
     if(typeof autosave==='function')autosave();
   }
   function startWorkflowForCustomerMaster(id,type='glasses'){
-    const navigationIntent=window.sehviaNavigationDebug?.captureIntent('Bestandskunde für Auftrag gewählt','startWorkflowForCustomerMaster');
     const master=syncCustomerMasters().find(item=>String(item.id)===String(id)||String(item.customerNo)===String(id));
     if(!master){alert('Der gewählte Kundenstammsatz wurde nicht gefunden.');return}
     sessionStorage.removeItem('sehviaPendingCustomerWorkflow');
@@ -225,12 +224,11 @@
     prepareOrderForCustomerMaster(master,source);
     setTimeout(()=>{
       window.sehviaApplyWorkflow?.(type);
-      if(type==='glasses'&&typeof show==='function')show('needs',{intent:navigationIntent});
+      if(type==='glasses'&&typeof show==='function')show('needs');
       renderCustomerOrdersSummary();
     },60);
   }
   function startCustomerOrder(id,label,baseType,family){
-    const navigationIntent=window.sehviaNavigationDebug?.captureIntent('Auftragsart für Bestandskunde gewählt','startCustomerOrder');
     const master=syncCustomerMasters().find(item=>String(item.id)===String(id)||String(item.customerNo)===String(id));
     if(!master)return;
     const actionOverlay=document.querySelector('#customerActionOverlay');if(actionOverlay)actionOverlay.hidden=true;
@@ -239,7 +237,7 @@
     const source=customerMeasurementOrder(master.id);
     prepareOrderForCustomerMaster(master,source);
     window.sehviaApplyWorkflow?.('glasses');
-    setTimeout(()=>{let subtype=document.querySelector('#orderSubtype');if(!subtype){subtype=document.createElement('input');subtype.type='hidden';subtype.id='orderSubtype';document.body.append(subtype);if(typeof ids!=='undefined'&&!ids.includes('orderSubtype'))ids.push('orderSubtype')}subtype.value=label;const select=document.querySelector('#glassesType');if(select&&!([...select.options].some(option=>option.value===baseType))){const option=document.createElement('option');option.value=baseType;option.textContent=baseType;select.append(option)}if(select)select.value=baseType;const line=document.querySelector('#lensLine');if(line&&!line.value)line.value='oclever';window.sehviaLensFamily=family;if(typeof filterLensCatalog==='function')filterLensCatalog();if(typeof selectLens==='function')selectLens();if(typeof autosave==='function')autosave();if(typeof show==='function')show('needs',{intent:navigationIntent})},80)
+    setTimeout(()=>{let subtype=document.querySelector('#orderSubtype');if(!subtype){subtype=document.createElement('input');subtype.type='hidden';subtype.id='orderSubtype';document.body.append(subtype);if(typeof ids!=='undefined'&&!ids.includes('orderSubtype'))ids.push('orderSubtype')}subtype.value=label;const select=document.querySelector('#glassesType');if(select&&!([...select.options].some(option=>option.value===baseType))){const option=document.createElement('option');option.value=baseType;option.textContent=baseType;select.append(option)}if(select)select.value=baseType;const line=document.querySelector('#lensLine');if(line&&!line.value)line.value='oclever';window.sehviaLensFamily=family;if(typeof filterLensCatalog==='function')filterLensCatalog();if(typeof selectLens==='function')selectLens();if(typeof autosave==='function')autosave();if(typeof show==='function')show('needs')},80)
   }
 
   const repairTypes=[
@@ -425,7 +423,7 @@
   function repairRoll57Document(order){const f=order?.data?.fields||{},money=value=>(Number(value)||0).toFixed(2).replace('.',',')+' €',line=(label,value)=>Number(value)?`<div class="r"><span>${html(label)}</span><b>${money(value)}</b></div>`:'';return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:57mm auto;margin:0}*{box-sizing:border-box}body{margin:0;padding:3mm;width:57mm;color:#111;font:9pt/1.3 Arial,sans-serif}.c{text-align:center}.logo{font-size:17pt;font-weight:900}.muted{font-size:7pt;color:#555}.dash{border-top:.3mm dashed #555;margin:2mm 0}.r{display:flex;justify-content:space-between;gap:2mm;margin:.8mm 0}.r span{max-width:34mm}.total{font-size:12pt}.note{margin-top:3mm;font-size:7.5pt}</style></head><body><div class="c"><div class="logo">SEHVIA</div><b>Reparaturauftrag ${html(f.orderNo||order.id)}</b><div class="muted">${html(invoiceDate(f.date))}</div></div><div class="dash"></div><b>${html([f.salutation,f.firstName,f.lastName].filter(Boolean).join(' '))}</b><div>${html(f.repairType||'Reparatur')}</div><div>Leistungsort: ${html(f.serviceLocation||'Im Geschäft')}</div><div>${html([f.frameBrand,f.frameModel,f.frameDetails].filter(Boolean).join(' · ')||'Vorhandene Fassung')}</div>${f.glassSelection?`<div>Glas: ${html(f.glassSelection)} (${html(f.glassSide||'')})</div>`:''}${f.replacementPart?`<div>Ersatzteil: ${html(f.replacementPart)}</div>`:''}<div class="dash"></div>${line('Glas',f.glassPrice)}${line('Einschleifen',f.grindingFee)}${line('Arbeitsleistung',f.laborPrice)}${line('Ersatzteil',f.partPrice)}${line('Hausbesuch',f.repairVisitFee)}<div class="r total"><b>Gesamt</b><b>${money(f.totalPrice)}</b></div>${line('Anzahlung',f.deposit)}<div class="dash"></div><div class="c note">Vielen Dank für Ihren Auftrag.<br>0176 / 215 44 200 · sehvia.com</div></body></html>`}
   function repairConfirmationDocument(order){const f=order?.data?.fields||{},name=[f.salutation,f.firstName,f.lastName].filter(Boolean).join(' '),address=[[f.street,f.houseNo].filter(Boolean).join(' '),[f.postalCode,f.city].filter(Boolean).join(' ')].filter(Boolean).join(', '),money=value=>(Number(value)||0).toFixed(2).replace('.',',')+' €',detail=(label,value)=>value?`<div><b>${html(label)}</b><span>${html(value)}</span></div>`:'',price=(label,value)=>Number(value)?`<tr><td>${html(label)}</td><td>${money(value)}</td></tr>`:'',eye=side=>{const prism=f[side+'PrismEnabled']||text(f[side+'Prism']).trim()||text(f[side+'PrismBase']??f[side+'Base']).trim();return [f[side+'Sph']&&('Sph '+f[side+'Sph']),f[side+'Cyl']&&('Cyl '+f[side+'Cyl']),f[side+'Axis']&&('A '+f[side+'Axis']+'°'),f[side+'Add']&&('Add '+f[side+'Add']),f[side+'Pd']&&('PD '+f[side+'Pd']),f[side+'H']&&('H '+f[side+'H']),prism&&('Prisma '+(f[side+'Prism']||'–')+' / Basis '+(f[side+'PrismBase']??f[side+'Base']??'–')+'°')].filter(Boolean).join(' · ')};return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A5 landscape;margin:0}*{box-sizing:border-box}body{margin:0;width:210mm;height:148mm;padding:6mm 9mm;color:#20312f;font:8.2pt/1.25 Arial,sans-serif}header{display:flex;justify-content:space-between;align-items:end;border-bottom:1mm solid #075c55;padding-bottom:2mm}h1{margin:0;color:#075c55;font-size:18pt}h2{margin:2.8mm 0 1.2mm;color:#075c55;font-size:10pt}.meta{text-align:right}.grid{display:grid;grid-template-columns:1fr 1fr;gap:1mm 6mm}.grid div{display:flex;justify-content:space-between;gap:3mm;border-bottom:.25mm solid #aaa;padding:.75mm 0}.grid b{color:#075c55}.grid span{text-align:right}table{width:100%;border-collapse:collapse}td{border-bottom:.25mm solid #aaa;padding:.8mm}td:last-child{text-align:right;font-weight:700}.total td{border-top:.6mm solid #075c55;color:#075c55;font-size:10.5pt}.foot{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:3mm}.sign{height:8mm;border-bottom:.3mm solid #555}.caption{font-size:6.5pt;color:#555}.note{min-height:6mm;padding:1mm;background:#edf7f5}</style></head><body><header><div><h1>SEHVIA</h1><b>Auftragsbestätigung · Reparatur</b></div><div class="meta">Auftrag <b>${html(f.orderNo||order.id)}</b><br>${html(invoiceDate(f.date))}</div></header><h2>Kundendaten</h2><div class="grid">${detail('Name',name)}${detail('Kundennummer',f.customerNo||'–')}${detail('Anschrift',address||'–')}${detail('Kontakt',[f.phone,f.email].filter(Boolean).join(' · ')||'–')}</div><h2>Reparatur an vorhandener Fassung</h2><div class="grid">${detail('Reparaturart',f.repairType)}${detail('Leistungsort',f.serviceLocation||'Im Geschäft')}${detail('Fassung',[f.frameBrand,f.frameModel,f.frameDetails].filter(Boolean).join(' · ')||'Vorhandene Fassung')}${detail('Seite',f.repairSide)}${detail('Ersatzteil',f.replacementPart)}${detail('Glasauswahl',f.glassSelection)}${detail('Glasseite',f.glassSide)}${detail('Fertigstellung',[invoiceDate(f.deliveryDate),f.deliveryNote].filter(Boolean).join(' · ')||'noch offen')}${detail('Sehwerte R',eye('r'))}${detail('Sehwerte L',eye('l'))}</div><h2>Preis</h2><table>${price('Glas',f.glassPrice)}${price('Einschleifgebühr',f.grindingFee)}${price('Arbeitsleistung',f.laborPrice)}${price('Ersatzteil',f.partPrice)}${price('Hausbesuchspauschale',f.repairVisitFee)}<tr class="total"><td>Gesamtpreis</td><td>${money(f.totalPrice)}</td></tr>${price('Anzahlung',f.deposit)}</table><h2>Schadensbeschreibung / Bemerkungen</h2><div class="note">${html(f.repairNotes||'–')}</div><div class="foot"><div><div class="sign"></div><div class="caption">Datum / Unterschrift Kundin oder Kunde</div></div><div><div class="sign"></div><div class="caption">Stempel / Unterschrift SehVia</div></div></div></body></html>`}
 
-  function startCustomerRefraction(id){const navigationIntent=window.sehviaNavigationDebug?.captureIntent('Refraktion für Bestandskunde gewählt','startCustomerRefraction'),source=customerMeasurementOrder(id);if(!source){alert('Für diesen Kunden fehlt noch ein Ausgangsdatensatz.');return}window.sehviaApplyWorkflow?.('glasses');window.newOrderForCustomer?.(source.id);setTimeout(()=>{if(typeof show==='function')show('refraction',{intent:navigationIntent})},80)}
+  function startCustomerRefraction(id){const source=customerMeasurementOrder(id);if(!source){alert('Für diesen Kunden fehlt noch ein Ausgangsdatensatz.');return}window.sehviaApplyWorkflow?.('glasses');window.newOrderForCustomer?.(source.id);setTimeout(()=>{if(typeof show==='function')show('refraction')},80)}
   function installOptovisionOrderFilter(){if(typeof filterLensCatalog!=='function'||filterLensCatalog.sehviaFiltered)return;const original=filterLensCatalog;filterLensCatalog=function(preferred=''){const subtype=document.querySelector('#orderSubtype')?.value,family=window.sehviaLensFamily||customerOrderTypes.find(item=>item[0]===subtype)?.[2],line=document.querySelector('#lensLine');original(preferred);const select=document.querySelector('#lensType');if(!family||!select||family==='all'||line?.value!=='brand')return;[...select.options].forEach(option=>{if(!option.value.startsWith('b:'))return;const product=typeof brandProducts!=='undefined'?brandProducts.find(item=>item.id===option.value.slice(2)):null;if(family==='none'||(product&&product.type!==family))option.remove()});if(family==='none')select.innerHTML='<option value="">Bei dieser Auftragsart kein Glas erforderlich</option>'};filterLensCatalog.sehviaFiltered=true}
 
   function injectModuleStyles() {
@@ -705,10 +703,9 @@
       let restoringHistory=false;
       const visiblePanel=()=>document.querySelector('.panel.active')?.id||'dashboard';
       history.replaceState({sehviaPanel:visiblePanel()},'',location.href);
-      show = function(id,options){
-        const result=originalShow(id,options);if(result===false)return false;
+      show = function(id){
         if(!restoringHistory&&history.state?.sehviaPanel!==id)history.pushState({sehviaPanel:id},'',location.href);
-        if(id==='contactLenses'&&document.body.dataset.orderWorkflow==='contact')document.querySelector('#clCopyCustomer')?.click(); document.body.classList.toggle('dashboard-view',id==='dashboard'); updateNavigator(id);if(id==='finish')returnToFinish.hidden=true;return result;
+        originalShow(id);if(id==='contactLenses'&&document.body.dataset.orderWorkflow==='contact')document.querySelector('#clCopyCustomer')?.click(); document.body.classList.toggle('dashboard-view',id==='dashboard'); updateNavigator(id);if(id==='finish')returnToFinish.hidden=true;
       };
       window.addEventListener('popstate',event=>{
         restoringHistory=true;
@@ -716,11 +713,11 @@
         document.querySelector('#customerChoiceOverlay')?.setAttribute('hidden','');
         document.body.classList.remove('workflow-overlay-open');
         const target=event.state?.sehviaPanel||'dashboard';
-        originalShow(target,{intent:window.sehviaNavigationDebug?.browserHistoryIntent()}); document.body.classList.toggle('dashboard-view',target==='dashboard'); updateNavigator(target);
+        originalShow(target); document.body.classList.toggle('dashboard-view',target==='dashboard'); updateNavigator(target);
         restoringHistory=false;
       });
     }
-    const applyWorkflow = (type,navigationOptions) => {
+    const applyWorkflow = type => {
       if(type==='repair'){
         overlay.hidden=true;document.body.classList.remove('workflow-overlay-open');
         const customer={};['customerNo','salutation','firstName','lastName','birth','phone','email','street','houseNo','postalCode','city'].forEach(id=>customer[id]=document.querySelector('#'+id)?.value||'');
@@ -738,8 +735,8 @@
       if (contact) {
         document.querySelector('#clNewOrder')?.click();
         if(typeof currentOrderId!=='undefined')currentOrderId=null;
-        if (typeof show === 'function') show('contactLenses',navigationOptions);
-      } else if (typeof show === 'function') show('customer',navigationOptions);
+        if (typeof show === 'function') show('contactLenses');
+      } else if (typeof show === 'function') show('customer');
       overlay.hidden = true;
       document.body.classList.remove('workflow-overlay-open');
     };
@@ -755,7 +752,7 @@
     customerChoice.innerHTML='<div class="order-start-dialog" role="dialog" aria-modal="true" aria-labelledby="customerChoiceTitle"><h2 id="customerChoiceTitle">Für wen ist der neue Auftrag?</h2><p>Lege einen neuen Kunden an oder wähle einen vorhandenen Kunden direkt aus.</p><div class="order-type-grid"><button type="button" class="order-type-card" data-customer-choice="new"><span class="order-type-icon">＋</span><span><strong>Neuer Kunde</strong><small>Zuerst vollständige Stammdaten mit Straßensuche erfassen</small></span></button><button type="button" class="order-type-card" data-customer-choice="existing"><span class="order-type-icon">♙</span><span><strong>Bestandskunde</strong><small>Kunden wählen und Auftragsmaske direkt öffnen</small></span></button></div></div>';
     document.body.append(customerChoice);
     const openCustomerChoice=type=>{customerChoice.dataset.workflow=type;overlay.hidden=true;customerChoice.hidden=false;setTimeout(()=>customerChoice.querySelector('[data-customer-choice]')?.focus(),0)};
-    customerChoice.querySelector('[data-customer-choice="new"]').addEventListener('click',async()=>{const type=customerChoice.dataset.workflow;customerChoice.hidden=true;sessionStorage.setItem('sehviaPendingNewCustomerWorkflow',type);window.sehviaNavigationDebug?.deferIntent('new-customer','Neuen Kunden beginnen','customerChoice:new');await originalNewCustomer?.();setTimeout(()=>{sessionStorage.removeItem('sehviaPendingNewCustomerWorkflow');document.body.classList.remove('workflow-overlay-open')},800)});
+    customerChoice.querySelector('[data-customer-choice="new"]').addEventListener('click',async()=>{const type=customerChoice.dataset.workflow;customerChoice.hidden=true;sessionStorage.setItem('sehviaPendingNewCustomerWorkflow',type);await originalNewCustomer?.();setTimeout(()=>{sessionStorage.removeItem('sehviaPendingNewCustomerWorkflow');document.body.classList.remove('workflow-overlay-open')},800)});
     customerChoice.querySelector('[data-customer-choice="existing"]').addEventListener('click',()=>{const type=customerChoice.dataset.workflow;customerChoice.hidden=true;document.body.classList.remove('workflow-overlay-open');sessionStorage.setItem('sehviaPendingCustomerWorkflow',type);document.querySelector('.nav [data-panel="customerHistory"]')?.click();setTimeout(()=>document.querySelector('#customerHistorySearch')?.focus(),50)});
     customerChoice.addEventListener('click',event=>{if(event.target===customerChoice){customerChoice.hidden=true;document.body.classList.remove('workflow-overlay-open')}});
     if (newCustomerButton) newCustomerButton.onclick = () => openOverlay(true);
@@ -767,10 +764,9 @@
       }
       applyWorkflow(type);
     }));
-    const legacyQueued=sessionStorage.getItem('sehviaNextWorkflow'),queued=sessionStorage.getItem('sehviaPendingNewCustomerWorkflow')||legacyQueued,navigationIntent=window.sehviaNavigationDebug?.consumeDeferredIntent('new-customer');
-    sessionStorage.removeItem('sehviaNextWorkflow');
-    if (queued&&navigationIntent) { sessionStorage.setItem('sehviaPendingNewCustomerWorkflow',queued);applyWorkflow(queued,{intent:navigationIntent});setTimeout(()=>document.querySelector('#salutation')?.focus(),80); }
-    else if(queued){sessionStorage.removeItem('sehviaPendingNewCustomerWorkflow')}
+    const legacyQueued=sessionStorage.getItem('sehviaNextWorkflow'),queued=sessionStorage.getItem('sehviaPendingNewCustomerWorkflow')||legacyQueued;
+    if (queued) { if(legacyQueued){sessionStorage.removeItem('sehviaNextWorkflow');sessionStorage.setItem('sehviaPendingNewCustomerWorkflow',queued)} applyWorkflow('glasses');if(typeof show==='function')show('customer');setTimeout(()=>document.querySelector('#salutation')?.focus(),80); }
+    else if (typeof show === 'function') show('dashboard');
   }
 
   function operationalSnapshot() {
@@ -846,7 +842,6 @@
     const refreshCareDetails=()=>careIds.forEach(toggle);
     careIds.forEach(id=>{const checkbox=document.querySelector('#'+id);checkbox?.addEventListener('change',()=>{toggle(id);if(typeof autosave==='function')autosave();});toggle(id)});
     document.querySelectorAll('[data-customer-action]').forEach(button=>button.addEventListener('click',()=>{
-      const navigationIntent=window.sehviaNavigationDebug?.captureIntent('Kundenaktion '+(button.dataset.customerAction||''),'customerAction');
       const action=button.dataset.customerAction;
       if(action==='search'){document.querySelector('.nav [data-panel="customerHistory"]')?.click();return}
       if(action==='new'){document.querySelector('#newCustomer')?.click();return}
@@ -864,8 +859,7 @@
         if(pending){
           sessionStorage.removeItem('sehviaPendingNewCustomerWorkflow');
           const customer={};customerMasterFields.forEach(id=>customer[id]=document.querySelector('#'+id)?.value||'');
-          const nextStepIntent=window.sehviaNavigationDebug?.captureIntent('Gespeicherte Stammdaten übernehmen','customerAction:save');
-          setTimeout(()=>{if(pending==='repair')openRepairEditor(null,repairCustomerFields(customer));else{window.sehviaApplyWorkflow?.(pending,{intent:navigationIntent});if(pending==='glasses'&&typeof show==='function')show('needs',{intent:nextStepIntent})}},60);
+          setTimeout(()=>{if(pending==='repair')openRepairEditor(null,repairCustomerFields(customer));else{window.sehviaApplyWorkflow?.(pending);if(pending==='glasses'&&typeof show==='function')show('needs')}},60);
         }
         return;
       }
@@ -875,7 +869,7 @@
     }));
     ['lastName','firstName','birth'].forEach(id=>document.querySelector('#'+id)?.addEventListener('input',renderCustomerOrdersSummary));
     document.querySelector('.nav [data-panel="customer"]')?.addEventListener('click',()=>setTimeout(()=>{refreshCareDetails();renderCustomerOrdersSummary()},0));
-    if(typeof show==='function'&&!show.__sehviaCareDetails){const originalShow=show;const wrapped=function(id,options){const result=originalShow(id,options);if(result!==false&&id==='customer')setTimeout(refreshCareDetails,0);return result};wrapped.__sehviaCareDetails=true;wrapped.__sehviaNavigationGuard=originalShow.__sehviaNavigationGuard;show=wrapped;}
+    if(typeof show==='function'&&!show.__sehviaCareDetails){const originalShow=show;const wrapped=function(id){const result=originalShow(id);if(id==='customer')setTimeout(refreshCareDetails,0);return result};wrapped.__sehviaCareDetails=true;show=wrapped;}
     setTimeout(()=>{refreshCareDetails();renderCustomerOrdersSummary()},650);
   }
 
@@ -1488,7 +1482,7 @@
   function showOneDriveCode(device){ensureOneDriveDialog();const view=document.querySelector('#oneDriveCode');view.hidden=false;view.innerHTML='<div class="notice"><strong>Microsoft-Anmeldung</strong><br>Öffne <b>'+html(device.verification_uri||'https://microsoft.com/devicelogin')+'</b> und gib diesen Code ein:<div class="one-drive-code">'+html(device.user_code)+'</div><button type="button" class="btn primary" id="oneDriveOpenLogin">Microsoft-Anmeldung öffnen</button><br><small>Die App wartet anschließend automatisch auf die Bestätigung.</small></div>';document.querySelector('#oneDriveOpenLogin').onclick=()=>window.open(device.verification_uri||'https://microsoft.com/devicelogin','_blank')}
   function hideOneDriveCode(){const view=document.querySelector('#oneDriveCode');if(view)view.hidden=true}
   async function graphRequest(path,options={},interactive=false){const token=await oneDriveAccessToken(interactive),response=await oneDriveHttp('https://graph.microsoft.com/v1.0'+path,{...options,headers:{Authorization:'Bearer '+token,...(options.headers||{})}});if(response.status===401){const config=oneDriveConfig();config.accessToken='';config.expiresAt=0;saveOneDriveConfig(config);if(!interactive)throw new Error('Microsoft-Anmeldung muss erneuert werden.')}return response}
-  const SEHVIA_APP_VERSION={code:98,name:'3.10.44'},ONEDRIVE_UPDATE_APK='SehVia-Android-Aktuell.apk',ONEDRIVE_UPDATE_MANIFEST='SehVia-Android-Update.json';
+  const SEHVIA_APP_VERSION={code:97,name:'3.10.43'},ONEDRIVE_UPDATE_APK='SehVia-Android-Aktuell.apk',ONEDRIVE_UPDATE_MANIFEST='SehVia-Android-Update.json';
   async function publishAndroidUpdate(file){
     if(!file)return;
     if(!/\.apk$/i.test(file.name)){alert('Bitte eine Android-APK auswählen.');return}
@@ -1838,7 +1832,7 @@
     if(typeof saveCurrentCustomerMaster==='function'&&!saveCurrentCustomerMaster.__sehviaDuplicate){const original=saveCurrentCustomerMaster;saveCurrentCustomerMaster=function(){if(duplicateBlocked()){alert('Die Kundenstammdaten wurden noch nicht als neuer Kunde gespeichert. Bitte zuerst die Dublettenwarnung prüfen.');return false}return original()};saveCurrentCustomerMaster.__sehviaDuplicate=true}
     const contactCustomer=()=>({customerNo:document.querySelector('#customerNo')?.value||'',salutation:document.querySelector('#clSalutation')?.value||'',firstName:document.querySelector('#clFirstName')?.value||'',lastName:document.querySelector('#clLastName')?.value||'',birth:document.querySelector('#clBirth')?.value||'',phone:document.querySelector('#clPhone')?.value||'',email:document.querySelector('#clEmail')?.value||'',street:document.querySelector('#street')?.value||'',houseNo:document.querySelector('#houseNo')?.value||'',postalCode:document.querySelector('#postalCode')?.value||'',city:document.querySelector('#city')?.value||''});
     const ensureContactPanel=()=>{let panel=document.querySelector('#contactDuplicateWarning');if(panel)return panel;panel=document.createElement('div');panel.id='contactDuplicateWarning';panel.className='resultbox warn';panel.hidden=true;document.querySelector('#contactLenses')?.querySelector('h1')?.insertAdjacentElement('afterend',panel);return panel};
-    const renderContact=()=>{const panel=ensureContactPanel(),fields=contactCustomer(),list=candidates(fields,document.querySelector('#clRecordId')?.value||'');if(!panel)return list;if(!list.length){panel.hidden=true;panel.innerHTML='';panel.dataset.override='';return list}panel.hidden=false;panel.innerHTML='<strong>⚠ Möglicher doppelter Kunde erkannt</strong>'+list.map((candidate,index)=>'<div class="duplicate-customer-hit"><span><b>'+html([candidate.firstName,candidate.lastName].filter(Boolean).join(' '))+'</b><small>'+html(candidate.__duplicateReasons.join(', '))+'</small></span><button type="button" class="btn primary" data-contact-duplicate="'+index+'">Vorhandenen Kunden verwenden</button></div>').join('')+'<button type="button" class="btn secondary" id="allowContactDuplicate">Trotzdem neu anlegen</button>';panel.querySelectorAll('[data-contact-duplicate]').forEach(button=>button.onclick=()=>{const navigationIntent=window.sehviaNavigationDebug?.captureIntent('Vorhandenen Kontaktlinsenkunden verwenden','contactDuplicate');useMainCustomer(list[Number(button.dataset.contactDuplicate)]);setTimeout(()=>{document.querySelector('#clCopyCustomer')?.click();if(typeof show==='function')show('contactLenses',{intent:navigationIntent});renderContact()},50)});panel.querySelector('#allowContactDuplicate').onclick=()=>{panel.dataset.override=fingerprint(fields);panel.classList.add('ok');panel.querySelector('strong').textContent='Neue Kundenanlage wurde bewusst bestätigt'};return list};
+    const renderContact=()=>{const panel=ensureContactPanel(),fields=contactCustomer(),list=candidates(fields,document.querySelector('#clRecordId')?.value||'');if(!panel)return list;if(!list.length){panel.hidden=true;panel.innerHTML='';panel.dataset.override='';return list}panel.hidden=false;panel.innerHTML='<strong>⚠ Möglicher doppelter Kunde erkannt</strong>'+list.map((candidate,index)=>'<div class="duplicate-customer-hit"><span><b>'+html([candidate.firstName,candidate.lastName].filter(Boolean).join(' '))+'</b><small>'+html(candidate.__duplicateReasons.join(', '))+'</small></span><button type="button" class="btn primary" data-contact-duplicate="'+index+'">Vorhandenen Kunden verwenden</button></div>').join('')+'<button type="button" class="btn secondary" id="allowContactDuplicate">Trotzdem neu anlegen</button>';panel.querySelectorAll('[data-contact-duplicate]').forEach(button=>button.onclick=()=>{useMainCustomer(list[Number(button.dataset.contactDuplicate)]);setTimeout(()=>{document.querySelector('#clCopyCustomer')?.click();if(typeof show==='function')show('contactLenses');renderContact()},50)});panel.querySelector('#allowContactDuplicate').onclick=()=>{panel.dataset.override=fingerprint(fields);panel.classList.add('ok');panel.querySelector('strong').textContent='Neue Kundenanlage wurde bewusst bestätigt'};return list};
     ['clFirstName','clLastName','clBirth','clPhone','clEmail'].forEach(id=>document.querySelector('#'+id)?.addEventListener('input',()=>setTimeout(renderContact,160)));
     document.addEventListener('click',event=>{if(!event.target.closest?.('#clSave,#clSavePrint'))return;const panel=ensureContactPanel(),fields=contactCustomer(),list=renderContact();if(list.length&&panel.dataset.override!==fingerprint(fields)){event.preventDefault();event.stopImmediatePropagation();alert('Möglicher doppelter Kunde erkannt. Bitte den vorhandenen Kunden verwenden oder die Neuanlage ausdrücklich bestätigen.')}},true);
     const ensureHousePanel=()=>{let panel=document.querySelector('#houseVisitDuplicateWarning');if(panel)return panel;panel=document.createElement('div');panel.id='houseVisitDuplicateWarning';panel.className='resultbox warn';panel.hidden=true;document.querySelector('#houseVisitNewWrap')?.append(panel);return panel};
