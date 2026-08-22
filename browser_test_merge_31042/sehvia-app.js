@@ -1482,7 +1482,7 @@
   function showOneDriveCode(device){ensureOneDriveDialog();const view=document.querySelector('#oneDriveCode');view.hidden=false;view.innerHTML='<div class="notice"><strong>Microsoft-Anmeldung</strong><br>Öffne <b>'+html(device.verification_uri||'https://microsoft.com/devicelogin')+'</b> und gib diesen Code ein:<div class="one-drive-code">'+html(device.user_code)+'</div><button type="button" class="btn primary" id="oneDriveOpenLogin">Microsoft-Anmeldung öffnen</button><br><small>Die App wartet anschließend automatisch auf die Bestätigung.</small></div>';document.querySelector('#oneDriveOpenLogin').onclick=()=>window.open(device.verification_uri||'https://microsoft.com/devicelogin','_blank')}
   function hideOneDriveCode(){const view=document.querySelector('#oneDriveCode');if(view)view.hidden=true}
   async function graphRequest(path,options={},interactive=false){const token=await oneDriveAccessToken(interactive),response=await oneDriveHttp('https://graph.microsoft.com/v1.0'+path,{...options,headers:{Authorization:'Bearer '+token,...(options.headers||{})}});if(response.status===401){const config=oneDriveConfig();config.accessToken='';config.expiresAt=0;saveOneDriveConfig(config);if(!interactive)throw new Error('Microsoft-Anmeldung muss erneuert werden.')}return response}
-  const SEHVIA_APP_VERSION={code:97,name:'3.10.43'},ONEDRIVE_UPDATE_APK='SehVia-Android-Aktuell.apk',ONEDRIVE_UPDATE_MANIFEST='SehVia-Android-Update.json';
+  const SEHVIA_APP_VERSION={code:99,name:'3.10.52'},ONEDRIVE_UPDATE_APK='SehVia-Android-Aktuell.apk',ONEDRIVE_UPDATE_MANIFEST='SehVia-Android-Update.json';
   async function publishAndroidUpdate(file){
     if(!file)return;
     if(!/\.apk$/i.test(file.name)){alert('Bitte eine Android-APK auswählen.');return}
