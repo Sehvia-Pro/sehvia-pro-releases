@@ -1,31 +1,31 @@
 # SehVia Core – aktueller Umsetzungs- und Gate-Status
 
 **Stand:** 2026-08-22
-**Checkpoint:** eingefrorener Arbeitsstand auf Basis `2ea9b39` / SehVia 3.10.47 / Domain 1.0.1
+**Checkpoint:** geschützte Checkpoints bis `d872450` / SehVia 3.10.47 / Domain 1.0.1; isolierter Core-Fingerprint `BE91C91AA9714EB1461174C20CE3D579808D4189B8F0FD7858EA4A1DB56EEC0C`
 **Finaler App-Fingerprint:** `browser_test_merge_31042/sehvia-app.js` · SHA-256 `67160A50824E160B6F665A400C476B6B76B6DEB9EDE32E097B3AAA35F7676954`
 **Zielreferenz:** Masterauftrag einschließlich E2E-01 bis E2E-30
 **Ausführlicher Befund:** [SEHVIA_DOMAIN_AUDIT.md](./SEHVIA_DOMAIN_AUDIT.md)
 
 ## 1. Gate-Entscheidung
 
-**Aktueller Core-Meilenstein: NICHT BESTANDEN.**
+**Aktueller produktiver Core-Meilenstein: NICHT BESTANDEN.**
 
-Der eingefrorene Checkpoint ist als Regression-/Recovery-Basis verwendbar, aber nicht als fertig integrierter SehVia Core. Es gibt keine kanonisch getrennten Entitäten und Statusautomaten für Termin, Refraktion, Auftragsposition, Fulfillment, Dokument, Rechnung und Zahlung. Zwei während des Audits gefundene P0-Pfade sind im aktuellen Quellstand fail-closed abgesichert; der frühere Live-Bestand ist noch auf bereits entstandene Fehlzuordnungen zu prüfen. Außerdem existiert noch keine echte Browser-E2E-Suite, die Reload, App-Neustart, Remote-Sync und persistierte Daten zusammen prüft.
+Der Checkpoint ist als Regression-/Recovery-Basis verwendbar. Domainmodell und Zustandsmaschinen sind spezifiziert; zusätzlich liegt mit `sehvia-core.js` ein isolierter, streng transaktionaler Referenzkern für Customer, Appointment, Refraction, Order/Revision/Fulfilment, Document, Invoice, Payment und Refund vor. Er ist bewusst **nicht** an UI, IndexedDB, OneDrive, Migration oder APK angebunden. Zwei während des Audits gefundene P0-Pfade der bestehenden App sind fail-closed abgesichert; der frühere Live-Bestand ist noch auf bereits entstandene Fehlzuordnungen zu prüfen. Eine echte Browser-E2E-Suite mit Persistenz, App-Neustart und Remote-Sync fehlt weiterhin.
 
 ### Statusübersicht
 
 | Bereich | Status | Kurzbegründung |
 |---|---|---|
 | Bestehender Checkpoint / Recovery | **stabilisiert** | Syntax, Domain-Harnesses, Recovery-Callback, statischer Import und APK-Featureprüfung sind grün |
-| Ziel-Domainmodell | **fehlt** | kein versionierter kanonischer Entity-/Relationship-Vertrag |
-| Ziel-Statusmaschinen | **fehlt** | `workflowStatus` vermischt Lifecycle, KVA, Dokument, Fulfillment und Abbruch |
+| Ziel-Domainmodell | **spezifiziert; Referenzkern grün** | `DOMAIN_MODEL.md` plus dormantes Core-Schema 1; noch keine Live-Projektion |
+| Ziel-Statusmaschinen | **spezifiziert; Referenzkern grün** | getrennte Automaten im Core; bestehende App nutzt weiter `workflowStatus` |
 | Kundenidentität | **P1; P0-Quellpfad geschlossen** | Migration ohne Fuzzy-Auto-Merge; Altbestand ungeprüft; App setzt technische ID weiterhin oft gleich Kundennummer |
-| Termine | **teilweise / extern** | SimplyBook-Pfade vorhanden, aber kein lokaler kanonischer Termin mit Historie |
-| Refraktion | **teilweise** | Eingabe im Auftrag, aber keine eigenständige versionierte Messung |
-| Auftrag | **Übergangs-Domain grün** | Normalisierung/Transitionen gut getestet; fachliches Zielmodell noch nicht getrennt |
-| Fulfillment | **fehlt als eigene Dimension** | nur Stufen im Auftrags-Workflow |
-| Rechnung | **P1; P0-Quellpfad geschlossen** | Kundenzuordnung fail-closed; weiterhin keine DRAFT/FINALIZED-Entität und kein unveränderlicher Render-Snapshot |
-| Zahlung | **fehlt** | Statusflag statt Payment-Transaktionen |
+| Termine | **Core-Vertrag grün; App extern** | kanonische Historie im Referenzkern; SimplyBook-/Persistenzadapter fehlen |
+| Refraktion | **Core-Vertrag grün; App teilweise** | append-only Versionen/Snapshots im Referenzkern; UI nutzt weiter Auftragsfelder |
+| Auftrag | **Core-Vertrag grün; App Übergangsmodell** | Draft/Confirm/Revision/Duplikat atomar im Core; Live-App noch nicht projiziert |
+| Fulfillment | **Core-Vertrag grün; App vermischt** | eigene Dimension im Core; bestehende App nutzt Workflowstufen |
+| Rechnung | **Core-Vertrag grün; App P1** | DRAFT/FINALIZED/Korrektur und immutable Snapshots im Core; Live-Adapter fehlt |
+| Zahlung | **Core-Vertrag grün; App fehlt** | append-only Payment/Refund/Reversal und abgeleitete Projektion im Core |
 | Dokumente/Kommunikation | **teilweise erzeugbar** | Ausgabe vorhanden, persistierte Dokument-/Zustellhistorie fehlt |
 | Persistenz/Sync | **teilweise** | IndexedDB/localStorage/OneDrive funktionieren, aber ohne gemeinsame Transaktionen/FKs |
 | E2E-Akzeptanz | **0/30 vollständig nachgewiesen** | 8 Fälle sind im Harness geschützt, 11 teilweise/unverifiziert, 11 fehlen oder widersprechen dem Ziel |
@@ -74,11 +74,11 @@ Die folgenden Bestandteile sind am aktuellen Checkpoint durch Codeaudit und vorh
 - lokale und entfernte Snapshots werden zur manuellen Konfliktauflösung bewahrt,
 - Papierkorb und Tombstones sind Teil des Cloud-Payloads.
 
-## 3. Nur simuliert oder unvollständig
+## 3. Produktive Live-App: nur simuliert oder unvollständig
 
-Diese Funktionen existieren sichtbar, erfüllen den Zielvertrag aber noch nicht:
+Diese Funktionen existieren in der Live-App sichtbar, erfüllen den Zielvertrag dort aber noch nicht. Der isolierte Referenzkern bildet die genannten Domainregeln bereits ab; er ist noch nicht an diese produktiven Pfade angebunden:
 
-| Bereich | Aktuelle Simulation/Teilfunktion | Fehlender Zielvertrag |
+| Bereich | Aktuelle Simulation/Teilfunktion | Fehlende produktive Anbindung/Umsetzung |
 |---|---|---|
 | Customer | Kundenarray, Such-/Editiermasken, manuelles Merge | technische UUID, revisionssichere Stammdaten, eindeutige Referenzen, transaktionale Merge-Operation |
 | Appointment | SimplyBook lädt und verändert Buchungen | lokale Entität, Statusautomat, Zeitzone, alte Termine, Audit, No-show, `sourceAppointmentId` |
@@ -91,17 +91,21 @@ Diese Funktionen existieren sichtbar, erfüllen den Zielvertrag aber noch nicht:
 | Communication | Mail-Compose/Versandpfad | persistierter Versuch, Empfänger, Revision, Ergebnis, Retry/Idempotenz |
 | Audit | Auftragsstatus- und Konfliktaudit | einheitliches append-only Audit über alle Aggregate |
 
-## 4. Fehlende Core-Artefakte
+## 4. Core-Artefakte: Referenzstand und produktive Lücken
 
-Für eine prüfbare Zielimplementierung fehlen am Checkpoint mindestens:
+Im isolierten Referenzstand vorhanden und automatisiert geprüft sind:
 
-- ein versionierter `DOMAIN_MODEL`-Vertrag mit Entitäten, Beziehungen und Invarianten,
+- der versionierte `DOMAIN_MODEL`-Vertrag mit Entitäten, Beziehungen und Invarianten,
 - getrennte `STATE_MACHINES` für Appointment, Order, Fulfillment, Invoice und Payment,
-- technisches ID-Konzept getrennt von Kundennummer, Auftragsnummer und Rechnungsnummer,
-- Persistenzschema mit Fremdschlüsseln, Eindeutigkeitsregeln, Version/Optimistic Locking und Transaktionen,
-- versionierte, wiederholbare und rückrollbare Migration mit Review-Queue,
-- immutable OrderRevision-/Invoice-Snapshots,
-- Payment- und Correction-Modell,
+- technische IDs getrennt von Kunden-, Auftrags- und Rechnungsnummern,
+- ein transaktionales Core-Schema mit Fremdschlüsseln, Eindeutigkeit, Versionen und Optimistic Locking,
+- unveränderliche OrderRevision-/Invoice-Snapshots,
+- Payment-, Refund-, Reversal- und Correction-Modelle.
+
+Für eine prüfbare produktive Zielintegration fehlen weiterhin:
+
+- ein persistenter IndexedDB-/OneDrive-Adapter für das Core-Schema,
+- eine versionierte, wiederholbare und rückrollbare Migration mit Review-Queue,
 - persistierte Documents/Communications,
 - vollständige Browser-/Restart-/Sync-E2E-Suite,
 - Produktionsdaten-Inventar und semantischer Vorher-/Nachher-Abgleich.
@@ -113,7 +117,7 @@ Für eine prüfbare Zielimplementierung fehlen am Checkpoint mindestens:
 1. **Papierkram-Kundenfusion – geschlossen:** Kein Name-/Fuzzy-Auto-Merge mehr. Nur eine explizit identische, namenskompatible Kundennummer kann zugeordnet werden; Konflikte stoppen vor dem ersten fachlichen Schreiben und eine vorhandene technische Customer-ID/`customerMasterId` bleibt erhalten (`browser_test_merge_31042/sehvia-app.js:1882-1884`, `:1887-1913`). Bereits früher migrierte Live-Daten müssen trotzdem geprüft werden.
 2. **Rechnungs-Kundenbezug – geschlossen:** `rawCustomerMastersForInvoice` liest den unbereinigten Customer-Arraybestand ausschließlich read-only; doppelte `customerNo` werden nicht verborgen, sondern blockieren. `invoiceCustomerNumber`/`validatedStoredInvoice` schützen Open, Save, Auto-PDF und Mail ohne Customer-Rückschreibung (`sehvia-app.js:1006-1035`, `:1089-1095`, `:1139-1141`). Widersprüchliche Altbelege benötigen manuelle Klärung.
 
-### P1 – Core-Meilensteinblocker
+### P1 – produktive Integrationsblocker
 
 - vermischtes Statusmodell statt unabhängiger Lifecycle-/Fulfillment-/Invoice-/Payment-Zustände,
 - veränderliche Rechnungsquelle ohne explizite Finalisierung/Korrektur,
@@ -137,8 +141,10 @@ Für eine prüfbare Zielimplementierung fehlen am Checkpoint mindestens:
 | Papierkram-Validator | grün | statische Zählwerte, Gruppierung und Bruttosumme | Personenidentität und aktueller Live-Bestand |
 | APK-Feature-Validator | grün | Paket, Assets und Featuremarker | Fachabläufe auf Gerät, Mail-/PDF-Zustellung |
 | P0-Customer-/Migration-Safety-Harness | 11/11 | null Customer-Writes, sichtbarer Doppelnummernblocker, stabile Invoice-Zuordnung, technische ID-Erhaltung, Migration preflight-first ohne Fuzzy-Merge | echter Browserlauf mit widersprüchlichem Live-Altbestand |
+| Snapshot-Audit-Harness | 17/17 | read-only Inventar, IDs/Nummern/FKs, Rechnungsbezug, Papierkorb/Tombstones, Recovery-Unterpfade, Parser-Redaction | tatsächlicher Live-Export muss noch eingelesen werden |
+| Kanonischer Core-Vertrag | 96/96 | E2E-01 bis E2E-29 auf Domain-Ebene, Transaktionen, FKs, Idempotenz, Reload, Restore-Fuzz, Money, Revisionen, Dokumente, Invoice und Ledger | UI/Browser/IndexedDB/OneDrive/PDF/APK sowie E2E-30 |
 
-Es gibt aktuell **keine gemeldeten Fehler in den ausgeführten vorhandenen Suites**. Gleichzeitig fehlen die im Masterauftrag verlangten Acceptance-Tests. Diese beiden Aussagen dürfen nicht vermischt werden: Die Regression des Übergangscheckpoints ist grün; der Core-Akzeptanzgate ist rot.
+Es gibt aktuell **keine gemeldeten Fehler in den ausgeführten vorhandenen Suites**. Die 29 fachlichen Szenarien sind im isolierten Core-Vertrag grün, aber nicht als vollständige App-E2Es. Diese Aussagen dürfen nicht vermischt werden: Übergangscheckpoint und Core-Vertrag sind grün; der produktive Integrations-/E2E-Gate bleibt rot.
 
 ## 7. E2E-01 bis E2E-30
 
@@ -190,6 +196,8 @@ Keiner der 30 Fälle ist derzeit mit echter UI, Persistenz, Neustart und den jew
 - **11/30** teilweise vorhanden oder nicht Ende-zu-Ende verifiziert: 01, 02, 03, 05, 15, 17, 18, 23, 25, 26, 30
 - **11/30** fehlend oder dem Zielmodell widersprechend: 04, 06, 07, 11, 16, 19, 20, 22, 24, 27, 29
 
+Zusätzlich sind E2E-01 bis E2E-29 als **Domain-Vertragsszenarien** im isolierten Core automatisiert grün. Sie zählen hier nicht als vollständige Ziel-E2Es, weil Browser-UI, reale Persistenz, App-Neustart, Provider und Ausgabekanäle noch nicht beteiligt sind. E2E-30 bleibt bis zu einem unveränderten Live-Snapshot ausdrücklich ungeprüft.
+
 ## 8. Daten- und Migrationsstatus
 
 Der Repository-Importbestand ist statisch abgestimmt: 199 Kontakte, 307 Rechnungs-PDFs, 636 Positionen, 323 Aufträge und 67.908,96 EUR Bruttosumme; der Validator meldet keine Summenanomalie. Diese Aussage beweist weder die Richtigkeit der automatischen Kundencluster noch die Vollständigkeit einer laufenden Browser-/OneDrive-Instanz.
@@ -207,7 +215,7 @@ Eine Migration in eine neue Core-Persistenz darf deshalb erst nach P0-Absicherun
 
 ## 9. Offene fachliche Entscheidungen
 
-Vor Implementierung des kanonischen Cores müssen folgende Regeln verbindlich bestätigt und versioniert werden:
+Vor produktiver Aktivierung des kanonischen Referenzkerns müssen folgende Regeln verbindlich bestätigt und versioniert werden:
 
 1. Nummernformat, Startwert, Reservierung und Wiederverwendung für Kunde, Auftrag, KVA, Rechnung und Korrektur.
 2. Identitätsmerkmale und Review-Prozess für Kundendubletten; automatische Fusion muss ausgeschlossen sein.
@@ -226,19 +234,19 @@ Vor Implementierung des kanonischen Cores müssen folgende Regeln verbindlich be
 2. vollständigen unveränderlichen Live-Export samt Prüfsummen erzeugen.
 3. Integritätsreport zu Identitäten, Nummern, Referenzen, Papierkorb und OneDrive-Konflikten erstellen.
 
-### Phase 1 – Verträge vor Code
+### Phase 1 – Referenzverträge fachlich freigeben
 
-1. kanonisches Domainmodell und Beziehungsschema festlegen.
-2. getrennte Statusautomaten und Befehle/Ereignisse definieren.
-3. technische IDs, Geschäftsnummern, Money/Tax und Auditvertrag definieren.
-4. Migrationsmapping samt Review-Queue und Rollback spezifizieren.
+1. vorhandenes kanonisches Domainmodell und Beziehungsschema fachlich freigeben und versionieren.
+2. vorhandene Statusautomaten und Befehle/Ereignisse gegen die Geschäftsregeln bestätigen.
+3. technische IDs, Geschäftsnummern, Money/Tax und Auditvertrag für den Produktivbetrieb festschreiben.
+4. Migrationsmapping samt Review-Queue und Rollback ergänzen und freigeben.
 
-### Phase 2 – Persistenzkern
+### Phase 2 – Referenzkern produktionsfähig anbinden
 
-1. versioniertes Schema mit Transaktionen, FKs, Unique Constraints und Optimistic Locking implementieren.
-2. Customer und Appointment zuerst migrieren.
-3. Order, Refraction, Items und Fulfillment integrieren.
-4. Document, Invoice, InvoiceLine, Payment und Correction ergänzen.
+1. persistenten Adapter für das geprüfte Schema mit atomarem Schreiben und Restore-Verifikation implementieren.
+2. Customer und Appointment zunächst im Shadow-/Dry-run-Verfahren abgleichen.
+3. Order, Refraction, Items und Fulfillment verlustfrei projizieren und migrieren.
+4. Document, Invoice, InvoiceLine, Payment und Correction an produktive Ausgabe- und Speicherpfade anbinden.
 
 ### Phase 3 – Adapter und UI
 
@@ -262,6 +270,7 @@ Der nächste sinnvolle Gate ist **nicht** „weitere UI-Funktion sichtbar“, so
 - Domainmodell und getrennte Statusmaschinen freigegeben,
 - technische IDs/Geschäftsnummern eindeutig spezifiziert,
 - Migration kann als dry-run einen reproduzierbaren Integritätsbericht erzeugen,
-- bestehende 31 + 19 + 13 + 11 Harness-Prüfungen bleiben grün.
+- bestehende 31 + 19 + 13 + 11 + 17 Harness-Prüfungen sowie 96 Core-Vertragstests bleiben grün,
+- Core zunächst nur hinter einem Adapter/Feature-Flag integrieren; keine Ablösung der Live-Persistenz ohne Snapshot, Reconciliation und Rollback.
 
 Bis dahin bleibt Version 3.10.47 eine geschützte Übergangsbasis, nicht der abgeschlossene SehVia Core.
