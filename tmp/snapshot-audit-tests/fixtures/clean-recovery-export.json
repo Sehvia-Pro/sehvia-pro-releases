@@ -1,0 +1,124 @@
+{
+  "format": "sehvia-recovery-export-v1",
+  "exportedAt": "2026-08-22T10:00:00.000Z",
+  "currentInventory": {
+    "idb": {
+      "orders": [
+        {
+          "id": "order-1",
+          "status": "completed",
+          "workflowStatus": "Auftragsbestätigung",
+          "data": {
+            "recordId": "order-1",
+            "fields": {
+              "orderNo": "A-00001",
+              "customerId": "customer-1",
+              "customerNo": "K-00001",
+              "invoiceJson": "{\"invoiceNo\":\"R-00001\",\"customerNo\":\"K-00001\"}"
+            }
+          }
+        },
+        {
+          "id": "order-draft",
+          "status": "draft",
+          "workflowStatus": "Entwurf",
+          "data": {
+            "recordId": "order-draft",
+            "fields": {
+              "orderNo": "A-00002",
+              "customerId": "customer-1",
+              "customerNo": "K-00001"
+            }
+          }
+        }
+      ],
+      "draft": {
+        "recordId": "order-draft",
+        "fields": {
+          "orderNo": "A-00002",
+          "customerId": "customer-1",
+          "customerNo": "K-00001"
+        }
+      }
+    },
+    "runtime": {
+      "raw": [
+        {
+          "id": "order-1",
+          "status": "completed",
+          "workflowStatus": "Auftragsbestätigung",
+          "data": {
+            "recordId": "order-1",
+            "fields": {
+              "orderNo": "A-00001",
+              "customerId": "customer-1",
+              "customerNo": "K-00001",
+              "invoiceJson": "{\"invoiceNo\":\"R-00001\",\"customerNo\":\"K-00001\"}"
+            }
+          }
+        },
+        {
+          "id": "order-draft",
+          "status": "draft",
+          "workflowStatus": "Entwurf",
+          "data": {
+            "recordId": "order-draft",
+            "fields": {
+              "orderNo": "A-00002",
+              "customerId": "customer-1",
+              "customerNo": "K-00001"
+            }
+          }
+        }
+      ]
+    },
+    "customers": [
+      {
+        "id": "customer-1",
+        "customerNo": "K-00001",
+        "firstName": "Ada",
+        "lastName": "Lovelace"
+      }
+    ],
+    "local": {
+      "tombstones": {}
+    }
+  },
+  "immutableSnapshot": {
+    "format": "sehvia-recovery-v1",
+    "immutableKey": "sehvia-recovery-immutable-snapshot-v1",
+    "sources": {
+      "idb": {
+        "orders": [
+          {
+            "id": "order-1",
+            "status": "completed",
+            "workflowStatus": "Auftragsbestätigung",
+            "data": {
+              "recordId": "order-1",
+              "fields": {
+                "orderNo": "A-00001",
+                "customerId": "customer-1",
+                "customerNo": "K-00001",
+                "invoiceJson": "{\"invoiceNo\":\"R-00001\",\"customerNo\":\"K-00001\"}"
+              }
+            }
+          },
+          {
+            "id": "order-draft",
+            "status": "draft",
+            "workflowStatus": "Entwurf",
+            "data": {
+              "recordId": "order-draft",
+              "fields": {
+                "orderNo": "A-00002",
+                "customerId": "customer-1",
+                "customerNo": "K-00001"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

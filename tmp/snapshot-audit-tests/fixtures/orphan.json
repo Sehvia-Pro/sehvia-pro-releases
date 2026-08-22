@@ -1,0 +1,23 @@
+{
+  "orders": [
+    {
+      "id": "order-orphan",
+      "status": "completed",
+      "data": {
+        "fields": {
+          "orderNo": "A-00500",
+          "customerId": "missing-customer",
+          "customerNo": "K-00500"
+        }
+      }
+    }
+  ],
+  "customerMasters": [
+    {
+      "id": "customer-other",
+      "customerNo": "K-00999",
+      "firstName": "Andere",
+      "lastName": "Person"
+    }
+  ]
+}

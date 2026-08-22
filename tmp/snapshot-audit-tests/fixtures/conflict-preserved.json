@@ -1,0 +1,76 @@
+{
+  "currentInventory": {
+    "idb": {
+      "orders": [
+        {
+          "id": "order-conflict-source",
+          "status": "completed",
+          "data": {
+            "fields": {
+              "orderNo": "A-00800",
+              "customerId": "customer-conflict",
+              "customerNo": "K-00800",
+              "frame": "Variante A"
+            }
+          }
+        },
+        {
+          "id": "order-conflict-source__recovery_conflict_a1b2c3d4",
+          "status": "recycle-bin",
+          "workflowStatus": "Papierkorb",
+          "recycleBin": {
+            "deletedAt": "2026-08-21T12:00:00.000Z",
+            "previousStatus": "completed",
+            "previousWorkflowStatus": "Auftragsbestätigung",
+            "recoveryConflict": true
+          },
+          "sehviaRecoveryConflict": {
+            "originalId": "order-conflict-source",
+            "source": "OneDrive Konfliktkopie"
+          },
+          "data": {
+            "fields": {
+              "orderNo": "A-00800",
+              "customerId": "customer-conflict",
+              "customerNo": "K-00800",
+              "frame": "Variante B",
+              "workflowStatus": "Papierkorb"
+            }
+          }
+        }
+      ]
+    },
+    "customers": [
+      {
+        "id": "customer-conflict",
+        "customerNo": "K-00800",
+        "firstName": "Conny",
+        "lastName": "Konflikt"
+      }
+    ],
+    "local": {
+      "tombstones": {}
+    }
+  },
+  "oneDrive": {
+    "conflictSnapshots": [
+      {
+        "capturedAt": "2026-08-20T08:00:00.000Z",
+        "orders": [
+          {
+            "id": "order-conflict-source",
+            "status": "completed",
+            "data": {
+              "fields": {
+                "orderNo": "A-00800",
+                "customerId": "customer-conflict",
+                "customerNo": "K-00800",
+                "frame": "Variante B"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

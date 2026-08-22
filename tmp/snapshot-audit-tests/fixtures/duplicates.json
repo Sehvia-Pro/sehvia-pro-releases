@@ -1,0 +1,40 @@
+{
+  "orders": [
+    {
+      "id": "order-duplicate",
+      "status": "completed",
+      "data": {
+        "fields": {
+          "orderNo": "A-00400",
+          "customerId": "customer-duplicate",
+          "customerNo": "K-00400"
+        }
+      }
+    },
+    {
+      "id": "order-duplicate",
+      "status": "completed",
+      "data": {
+        "fields": {
+          "orderNo": "A-00400",
+          "customerId": "customer-duplicate",
+          "customerNo": "K-00400"
+        }
+      }
+    }
+  ],
+  "customerMasters": [
+    {
+      "id": "customer-duplicate",
+      "customerNo": "K-00400",
+      "firstName": "Erste",
+      "lastName": "Akte"
+    },
+    {
+      "id": "customer-duplicate",
+      "customerNo": "K-00400",
+      "firstName": "Zweite",
+      "lastName": "Akte"
+    }
+  ]
+}

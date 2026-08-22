@@ -33,3 +33,5 @@ tmp/*
 !tmp/scenario-harness/**
 !tmp/safety-tests/
 !tmp/safety-tests/**
+!tmp/snapshot-audit-tests/
+!tmp/snapshot-audit-tests/**
