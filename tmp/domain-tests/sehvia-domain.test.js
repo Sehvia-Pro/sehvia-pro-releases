@@ -528,6 +528,45 @@ test('house-visit-completed deckt alle nichtterminalen echten Hausbesuchsstatus 
   ), 'ACTION_NOT_ALLOWED');
 });
 
+test('Zahlungsverbuchung ist eine eigene idempotente und auditierte Aktion', () => {
+  const delivered = domain.normalizeOrder(order({
+    status: 'completed',
+    workflowStatus: 'Ausgeliefert',
+    paymentStatus: 'Offen',
+    fields: {
+      workflowStatus: 'Ausgeliefert',
+      paymentStatus: 'Offen'
+    }
+  }));
+  expectCode(() => domain.transitionOrder(delivered, 'Bezahlt', {}), 'MISSING_OPERATION_ID');
+  expectCode(() => domain.transitionOrder(delivered, 'Bezahlt', {
+    operationId: 'payment-wrong-action',
+    action: 'status-selected',
+    actor: 'Testperson'
+  }), 'ACTION_NOT_ALLOWED');
+  const paid = domain.transitionOrder(delivered, 'Bezahlt', {
+    operationId: 'payment-recorded-once',
+    action: 'payment-recorded',
+    actor: 'Testperson',
+    reason: 'Kartenzahlung bestätigt',
+    at: '2026-08-22T10:00:00.000Z'
+  });
+  assert.equal(paid.workflowStatus, 'Ausgeliefert');
+  assert.equal(paid.paymentStatus, 'Bezahlt');
+  assert.equal(paid.paidAt, '2026-08-22T10:00:00.000Z');
+  assert.equal(paid.auditTrail.at(-1).dimension, 'payment');
+  assert.equal(paid.auditTrail.at(-1).paymentFrom, 'Offen');
+  assert.equal(paid.auditTrail.at(-1).paymentTo, 'Bezahlt');
+  const replayed = domain.transitionOrder(JSON.parse(JSON.stringify(paid)), 'Bezahlt', {
+    operationId: 'payment-recorded-once',
+    action: 'payment-recorded',
+    actor: 'Testperson',
+    at: '2026-08-22T11:00:00.000Z'
+  });
+  assert.equal(replayed.auditTrail.length, paid.auditTrail.length);
+  assert.equal(replayed.paidAt, paid.paidAt);
+});
+
 test('Kontaktlinsenauftrag darf nur mit contact-order-placed direkt bestellt werden', () => {
   const contactDraft = domain.normalizeOrder(order({
     fields: {
@@ -687,6 +726,41 @@ test('Szenario B und C: Duplikat ist neuer Auftrag desselben stabilen Kunden', (
   });
 });
 
+test('Technische Kunden-ID und öffentliche Kundennummer bleiben beim Duplizieren getrennt', () => {
+  const source = domain.normalizeOrder(order({
+    customerId: 'customer-uuid-4711',
+    customerMasterId: 'customer-uuid-4711',
+    customerNo: 'K-00471',
+    fields: {
+      customerId: 'customer-uuid-4711',
+      customerMasterId: 'customer-uuid-4711',
+      customerNo: 'K-00471'
+    }
+  }));
+  assert.deepEqual(domain.getCustomerIdentity(source), {
+    customerId: 'customer-uuid-4711',
+    customerNo: 'K-00471'
+  });
+  assert.equal(domain.getCustomerReference(source), 'customer-uuid-4711');
+  const copy = domain.duplicateOrder(source, {
+    operationId: 'duplicate-separated-customer-identity',
+    records: [source],
+    id: 'copy-separated-customer-identity',
+    orderNo: '10141',
+    at: '2026-08-22T08:30:00.000Z'
+  });
+  assert.equal(copy.customerId, 'customer-uuid-4711');
+  assert.equal(copy.customerMasterId, 'customer-uuid-4711');
+  assert.equal(copy.customerNo, 'K-00471');
+  assert.equal(copy.data.fields.customerId, 'customer-uuid-4711');
+  assert.equal(copy.data.fields.customerMasterId, 'customer-uuid-4711');
+  assert.equal(copy.data.fields.customerNo, 'K-00471');
+  expectCode(() => domain.getCustomerIdentity(order({
+    customerId: 'customer-uuid-left',
+    fields: { customerId: 'customer-uuid-right' }
+  })), 'CUSTOMER_REFERENCE_CONFLICT');
+});
+
 test('Szenario G: gleiche Duplikat-operationId erzeugt höchstens einen Auftrag', () => {
   const source = domain.normalizeOrder(order());
   const first = domain.duplicateOrder(source, {
@@ -747,6 +821,33 @@ test('öffentliche Nummern reservieren aktive und Papierkorb-Datensätze', () =>
     fields: { customerNo: 'K-00201', customerMasterId: 'K-00201' }
   });
   assert.equal(domain.allocatePublicNumber('customer', [customerOrderOne, customerOrderTwo]), 'K-00202');
+
+  const canonicalCustomerOrder = order({
+    id: 'customer-order-canonical',
+    customerId: 'customer-uuid-201',
+    fields: {
+      customerId: 'customer-uuid-201',
+      customerNo: 'K-00201',
+      customerMasterId: 'customer-uuid-201'
+    }
+  });
+  assert.equal(
+    domain.allocatePublicNumber('customer', [customerOrderOne, canonicalCustomerOrder]),
+    'K-00202'
+  );
+  const conflictingCanonicalCustomer = order({
+    id: 'customer-order-conflicting-canonical',
+    customerId: 'customer-uuid-other',
+    fields: {
+      customerId: 'customer-uuid-other',
+      customerNo: 'K-00201',
+      customerMasterId: 'customer-uuid-other'
+    }
+  });
+  expectCode(() => domain.allocatePublicNumber('customer', [
+    canonicalCustomerOrder,
+    conflictingCanonicalCustomer
+  ]), 'DUPLICATE_PUBLIC_NUMBER');
 });
 
 test('bestehende doppelte öffentliche Nummern werden vor weiterer Vergabe gemeldet', () => {
@@ -811,6 +912,25 @@ test('Rechnungsidentität ist nummerneindeutig, operationId-idempotent und snaps
     operationId: 'invoice-create-once',
     records: []
   }), 'INVOICE_SNAPSHOT_TAMPERED');
+
+  const otherOrder = transition(
+    domain.normalizeOrder(order({ id: 'invoice-other-order', fields: { orderNo: '10142' } })),
+    'Auftragsbestätigung',
+    'invoice-other-confirm',
+    'order-confirmed'
+  );
+  expectCode(() => domain.ensureInvoiceIdentity(otherOrder, {
+    operationId: 'invoice-other-create',
+    invoiceId: invoiced.invoiceIdentity.invoiceId,
+    records: [invoiced],
+    invoiceNo: 'R-00239',
+    snapshot: { recipient: 'Andere Person', gross: 20 }
+  }), 'DUPLICATE_INVOICE_ID');
+  expectCode(() => domain.ensureInvoiceIdentity(invoiced, {
+    operationId: 'invoice-create-once',
+    invoiceId: 'invoice-reassigned-illegally',
+    records: []
+  }), 'INVOICE_IDENTITY_CONFLICT');
 });
 
 test('konfliktfreier Dreiwege-Merge kombiniert Inhalt und Statusfortschritt', () => {

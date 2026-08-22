@@ -7,7 +7,7 @@
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
   'use strict';
 
-  var DOMAIN_VERSION = '1.0.0';
+  var DOMAIN_VERSION = '1.0.1';
 
   function SehViaDomainError(code, message, details) {
     this.name = 'SehViaDomainError';
@@ -816,11 +816,85 @@
     }
 
     if (from === to) {
-      if (targetLookup.paymentStatus === 'Bezahlt') {
-        next.paymentStatus = 'Bezahlt';
-        next.data.fields.paymentStatus = 'Bezahlt';
+      if (targetLookup.paymentStatus !== 'Bezahlt' || next.paymentStatus === 'Bezahlt') return next;
+      if (!operationId) {
+        fail('MISSING_OPERATION_ID', 'Für eine Zahlungsänderung wird eine eindeutige operationId benötigt.', {
+          workflowStatus: from,
+          paymentFrom: next.paymentStatus,
+          paymentTo: 'Bezahlt'
+        });
       }
+      if (!action) {
+        fail('MISSING_ACTION', 'Für eine Zahlungsänderung wird die auslösende Aktion benötigt.', {
+          workflowStatus: from,
+          paymentFrom: next.paymentStatus,
+          paymentTo: 'Bezahlt'
+        });
+      }
+      if (!actor) {
+        fail('MISSING_ACTOR', 'Für eine Zahlungsänderung wird die handelnde Person benötigt.', {
+          workflowStatus: from,
+          paymentFrom: next.paymentStatus,
+          paymentTo: 'Bezahlt'
+        });
+      }
+      if (action !== 'payment-recorded' && action !== 'house-visit-completed') {
+        fail('ACTION_NOT_ALLOWED', 'Die angegebene Aktion darf keine Zahlung verbuchen.', {
+          workflowStatus: from,
+          paymentFrom: next.paymentStatus,
+          paymentTo: 'Bezahlt',
+          action: action,
+          allowedActions: ['payment-recorded', 'house-visit-completed']
+        });
+      }
+      if (action === 'house-visit-completed' && !isHouseVisitOrder(next)) {
+        fail('ACTION_NOT_ALLOWED', 'house-visit-completed ist ausschließlich für einen Hausbesuchsauftrag zulässig.', {
+          workflowStatus: from,
+          action: action,
+          orderType: next.data.fields.orderType || next.data.fields.glassesType || ''
+        });
+      }
+      var paymentAt = nowIso(context.at);
+      var paymentEventId = hasText(context.eventId)
+        ? String(context.eventId).trim()
+        : eventIdFor(next.id, operationId);
+      var paymentEventCollision = history.find(function (event) {
+        return String(event.eventId || '') === paymentEventId && String(event.operationId || '') !== operationId;
+      });
+      if (paymentEventCollision) {
+        fail('EVENT_ID_REUSED', 'Die eventId bezeichnet bereits ein anderes Ereignis.', {
+          eventId: paymentEventId,
+          existing: paymentEventCollision
+        });
+      }
+      var previousPaymentStatus = next.paymentStatus;
+      next.paymentStatus = 'Bezahlt';
+      next.data.fields.paymentStatus = 'Bezahlt';
+      next.paidAt = next.paidAt || paymentAt;
+      next.updatedAt = paymentAt;
+      next.auditTrail = history.concat([{
+        eventId: paymentEventId,
+        operationId: operationId,
+        orderId: next.id,
+        dimension: 'payment',
+        from: from,
+        to: to,
+        paymentFrom: previousPaymentStatus,
+        paymentTo: 'Bezahlt',
+        action: action,
+        actor: actor,
+        reason: hasText(context.reason) ? String(context.reason).trim() : '',
+        at: paymentAt
+      }]);
       return next;
+    }
+    if (targetLookup.paymentStatus === 'Bezahlt' && action !== 'house-visit-completed') {
+      fail('ACTION_NOT_ALLOWED', 'Zahlung und Auftragsfortschritt dürfen nur durch die dafür vorgesehene Fachaktion gemeinsam geändert werden.', {
+        from: from,
+        to: to,
+        action: action,
+        allowedAction: 'house-visit-completed'
+      });
     }
     if (!operationId) {
       fail('MISSING_OPERATION_ID', 'Für eine Statusänderung wird eine eindeutige operationId benötigt.', {
@@ -1136,7 +1210,19 @@
       var existing = byNumber.get(number);
       if (!existing) {
         byNumber.set(number, { identity: identity, record: record, value: raw });
-      } else if (existing.identity !== identity) {
+      } else {
+        var isDifferentOwner = existing.identity !== identity;
+        if (kind === 'customer') {
+          var firstCustomer = getCustomerIdentity(existing.record);
+          var secondCustomer = getCustomerIdentity(record);
+          // A legacy order may only carry the public customer number. It is
+          // compatible with a newer record of the same number. A collision is
+          // proven only when two distinct technical customer IDs claim it.
+          isDifferentOwner = !!(firstCustomer.customerId && secondCustomer.customerId) &&
+            String(firstCustomer.customerId).trim().toLocaleLowerCase('de') !==
+              String(secondCustomer.customerId).trim().toLocaleLowerCase('de');
+        }
+        if (!isDifferentOwner) return;
         conflicts.push({
           number: raw,
           normalizedNumber: number,
@@ -1208,27 +1294,66 @@
     return true;
   }
 
-  function getCustomerReference(order) {
+  function uniqueReferences(values) {
+    var byNormalizedValue = new Map();
+    values.filter(hasText).forEach(function (value) {
+      var trimmed = String(value).trim();
+      var normalized = trimmed.toLocaleLowerCase('de');
+      if (!byNormalizedValue.has(normalized)) byNormalizedValue.set(normalized, trimmed);
+    });
+    return Array.from(byNormalizedValue.values());
+  }
+
+  function getCustomerIdentity(order) {
     if (!isObject(order)) fail('INVALID_ORDER', 'Für die Kundenreferenz wird ein Auftrag benötigt.', { order: order });
     var fields = getFields(order);
-    var values = [
-      order.customerId,
-      order.customer_id,
+    var publicNumbers = uniqueReferences([
       order.customerNo,
-      order.customerMasterId,
-      fields.customerId,
-      fields.customer_id,
-      fields.customerNo,
-      fields.customerMasterId
-    ].filter(hasText).map(function (value) { return String(value).trim(); });
-    var unique = Array.from(new Set(values));
-    if (unique.length > 1) {
-      fail('CUSTOMER_REFERENCE_CONFLICT', 'Der Auftrag enthält widersprüchliche Kundenreferenzen.', {
-        references: unique,
+      fields.customerNo
+    ]);
+    if (publicNumbers.length > 1) {
+      fail('CUSTOMER_REFERENCE_CONFLICT', 'Der Auftrag enthält widersprüchliche öffentliche Kundennummern.', {
+        dimension: 'customerNo',
+        references: publicNumbers,
         orderId: order.id
       });
     }
-    return unique.length ? unique[0] : null;
+
+    var normalizedPublicNumbers = new Set(publicNumbers.map(function (value) {
+      return normalizedPublicNumber(value);
+    }));
+    var explicitTechnicalIds = uniqueReferences([
+      order.customerId,
+      order.customer_id,
+      fields.customerId,
+      fields.customer_id
+    ]);
+    var masterIds = uniqueReferences([
+      order.customerMasterId,
+      fields.customerMasterId
+    ]).filter(function (value) {
+      // Legacy records used customerMasterId as a mirror of customerNo. Such a
+      // mirror is not a second technical identity and must not conflict with a
+      // genuine UUID/customer_id.
+      return !normalizedPublicNumbers.has(normalizedPublicNumber(value));
+    });
+    var technicalIds = uniqueReferences(explicitTechnicalIds.concat(masterIds));
+    if (technicalIds.length > 1) {
+      fail('CUSTOMER_REFERENCE_CONFLICT', 'Der Auftrag enthält widersprüchliche technische Kunden-IDs.', {
+        dimension: 'customerId',
+        references: technicalIds,
+        orderId: order.id
+      });
+    }
+    return deepFreeze({
+      customerId: technicalIds.length ? technicalIds[0] : null,
+      customerNo: publicNumbers.length ? publicNumbers[0] : null
+    });
+  }
+
+  function getCustomerReference(order) {
+    var identity = getCustomerIdentity(order);
+    return identity.customerId || identity.customerNo || null;
   }
 
   var DUPLICATE_TOP_LEVEL_REMOVE = deepFreeze([
@@ -1300,10 +1425,8 @@
     }
     var sourceId = source.id;
     if (!hasText(sourceId)) fail('MISSING_ORDER_ID', 'Der Quellauftrag besitzt keine technische ID.', {});
-    var customerReference = hasText(context.customerReference)
-      ? String(context.customerReference).trim()
-      : getCustomerReference(source);
-    if (!customerReference) {
+    var customerIdentity = getCustomerIdentity(source);
+    if (!customerIdentity.customerId && !customerIdentity.customerNo) {
       fail('MISSING_CUSTOMER_REFERENCE', 'Der Auftrag kann ohne stabile Kundenreferenz nicht sicher dupliziert werden.', {
         sourceOrderId: sourceId
       });
@@ -1360,11 +1483,6 @@
     };
     if (Object.prototype.hasOwnProperty.call(source, 'orderNo')) copy.orderNo = orderNo;
     if (Object.prototype.hasOwnProperty.call(source, 'orderNumber')) copy.orderNumber = orderNo;
-    if (Object.prototype.hasOwnProperty.call(source, 'customerId')) copy.customerId = customerReference;
-    if (Object.prototype.hasOwnProperty.call(source, 'customer_id')) copy.customer_id = customerReference;
-    if (Object.prototype.hasOwnProperty.call(source, 'customerNo')) copy.customerNo = customerReference;
-    if (Object.prototype.hasOwnProperty.call(source, 'customerMasterId')) copy.customerMasterId = customerReference;
-
     if (!isObject(copy.data)) copy.data = {};
     if (!isObject(copy.data.fields)) copy.data.fields = {};
     DUPLICATE_FIELD_REMOVE.forEach(function (key) { delete copy.data.fields[key]; });
@@ -1373,8 +1491,6 @@
     copy.data.fields.date = at.slice(0, 10);
     copy.data.fields.workflowStatus = 'Entwurf';
     copy.data.fields.paymentStatus = 'Offen';
-    copy.data.fields.customerNo = customerReference;
-    copy.data.fields.customerMasterId = customerReference;
     copy.data.fields.deposit = '0';
     if (hasText(copy.data.fields.totalPrice)) {
       copy.data.fields.balance = String(copy.data.fields.totalPrice);
@@ -1421,6 +1537,36 @@
     return 'fnv1a-' + stableHash(identity.snapshot) === identity.snapshotHash;
   }
 
+  function invoiceTechnicalIdOf(record) {
+    var fields = getFields(record);
+    var legacy = parseInvoiceJson(fields);
+    return (record && record.invoiceIdentity && record.invoiceIdentity.invoiceId) ||
+      (record && record.invoiceId) ||
+      fields.invoiceId ||
+      (legacy && legacy.invoiceId) ||
+      '';
+  }
+
+  function assertInvoiceTechnicalIdUnique(invoiceId, records, excludeOrderId) {
+    if (!hasText(invoiceId)) {
+      fail('INVALID_INVOICE_ID', 'Die technische Rechnungs-ID darf nicht leer sein.', {
+        invoiceId: invoiceId
+      });
+    }
+    var normalized = String(invoiceId).trim();
+    var collisions = flattenRecords(records).filter(function (record) {
+      if (hasText(excludeOrderId) && String(record && record.id) === String(excludeOrderId)) return false;
+      return String(invoiceTechnicalIdOf(record)).trim() === normalized;
+    });
+    if (collisions.length) {
+      fail('DUPLICATE_INVOICE_ID', 'Die technische Rechnungs-ID ist bereits einer anderen Rechnung zugeordnet.', {
+        invoiceId: normalized,
+        conflictingOrderIds: collisions.map(function (record) { return record && record.id; })
+      });
+    }
+    return true;
+  }
+
   function ensureInvoiceIdentity(order, context) {
     context = context || {};
     var next = normalizeOrder(order);
@@ -1446,6 +1592,7 @@
       });
     }
 
+    var requestedInvoiceId = hasText(context.invoiceId) ? String(context.invoiceId).trim() : '';
     if (isObject(next.invoiceIdentity)) {
       if (!verifyInvoiceIdentity(next)) {
         fail('INVOICE_SNAPSHOT_TAMPERED', 'Der unveränderliche Rechnungssnapshot stimmt nicht mehr mit seinem Hash überein.', {
@@ -1460,6 +1607,13 @@
           requested: context.invoiceNo
         });
       }
+      if (requestedInvoiceId && requestedInvoiceId !== String(next.invoiceIdentity.invoiceId || '').trim()) {
+        fail('INVOICE_IDENTITY_CONFLICT', 'Dem Auftrag ist bereits eine andere technische Rechnungs-ID zugeordnet.', {
+          existing: next.invoiceIdentity.invoiceId,
+          requested: requestedInvoiceId
+        });
+      }
+      assertInvoiceTechnicalIdUnique(next.invoiceIdentity.invoiceId, records, next.id);
       next.invoiceIdentity = deepFreeze(deepClone(next.invoiceIdentity));
       return next;
     }
@@ -1478,10 +1632,10 @@
         snapshot: context.snapshot
       });
     }
+    var invoiceId = requestedInvoiceId || ('invoice-' + stableHash(String(next.id) + '|' + operationId));
+    assertInvoiceTechnicalIdUnique(invoiceId, records, next.id);
     var identity = {
-      invoiceId: hasText(context.invoiceId)
-        ? String(context.invoiceId).trim()
-        : 'invoice-' + stableHash(String(next.id) + '|' + operationId),
+      invoiceId: invoiceId,
       invoiceNo: invoiceNo,
       operationId: operationId,
       orderId: next.id,
@@ -1788,6 +1942,7 @@
     allocatePublicNumber: allocatePublicNumber,
     assertPublicNumberUnique: assertPublicNumberUnique,
     publicNumberConflicts: publicNumberConflicts,
+    getCustomerIdentity: getCustomerIdentity,
     getCustomerReference: getCustomerReference,
     duplicateOrder: duplicateOrder,
     ensureInvoiceIdentity: ensureInvoiceIdentity,

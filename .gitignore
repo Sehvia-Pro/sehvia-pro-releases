@@ -1,0 +1,35 @@
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+
+# Generated Android packages and extracted runtime checks
+apk_build_*/
+apk_runtime_check_*/
+native_pdf_fix/classes/
+native_pdf_fix/dex/
+*.apk
+*.idsig
+*.dex
+*.class
+
+# Historical extracted browser baseline (the maintained source is
+# browser_test_merge_31042/)
+browser_test_31042/
+
+# Local source documents already represented by the checked-in, reconciled
+# Papierkram import payload. They can contain customer data and must not enter
+# Git accidentally.
+papierkram_import_2025_2026/
+
+# Temporary browser profiles, compile outputs and QA scratch directories.
+# The three maintained test harness directories below are explicitly retained.
+tmp/*
+!tmp/domain-tests/
+!tmp/domain-tests/**
+!tmp/integration-qa/
+!tmp/integration-qa/integration-qa.test.js
+!tmp/integration-qa/static-server.js
+!tmp/scenario-harness/
+!tmp/scenario-harness/**
+!tmp/safety-tests/
+!tmp/safety-tests/**

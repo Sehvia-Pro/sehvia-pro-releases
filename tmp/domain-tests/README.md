@@ -36,6 +36,19 @@ Zwei fachlich begründete Direktübergänge besitzen eigene Aktionen:
 
 status-selected darf diese Direktübergänge nicht auslösen.
 
+Technische Identitäten und öffentliche Nummern sind getrennt. Für Kunden gibt
+`getCustomerIdentity(order)` deshalb `{ customerId, customerNo }` zurück;
+`getCustomerReference(order)` bleibt als kompatibler Primärlink erhalten und
+bevorzugt die technische ID. Beim Duplizieren werden beide Dimensionen
+unverändert übernommen und niemals ineinander kopiert.
+
+Eine reine Vollzahlung eines bereits ausgelieferten Auftrags wird mit
+`transitionOrder(order, 'Bezahlt', ...)` nur über die Aktion
+`payment-recorded` (oder den fachlichen Hausbesuchsabschluss) gespeichert. Sie
+benötigt operationId und actor und erzeugt ein eigenes Payment-Audit. Auch die
+technische `invoiceId` ist über alle aktiven und im Papierkorb liegenden
+Datensätze eindeutig.
+
 Tests unter Windows:
 
     & "C:\Users\konta\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" .\tmp\domain-tests\sehvia-domain.test.js
