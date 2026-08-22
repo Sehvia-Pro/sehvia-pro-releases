@@ -1,0 +1,21 @@
+{
+  "name": "SehVia Optikprogramm",
+  "short_name": "SehVia",
+  "description": "Offlinefähige Kunden-, Sehprüfungs- und Auftragsverwaltung für Hausbesuche",
+  "lang": "de-DE",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef7f5",
+  "theme_color": "#074f4a",
+  "categories": ["business", "productivity", "medical"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

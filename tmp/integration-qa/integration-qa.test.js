@@ -1,0 +1,351 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '../..');
+const web = path.join(root, 'browser_test_merge_31042');
+const domain = require(path.join(web, 'sehvia-domain.js'));
+const indexSource = fs.readFileSync(path.join(web, 'index.html'), 'utf8');
+const appSource = fs.readFileSync(path.join(web, 'sehvia-app.js'), 'utf8');
+const recoverySource = fs.readFileSync(path.join(web, 'sehvia-recovery.js'), 'utf8');
+
+const tests = [];
+function test(name, fn) { tests.push({ name, fn }); }
+function clone(value) { return JSON.parse(JSON.stringify(value)); }
+function baseOrder(status = 'Entwurf', id = 'order-qa-1', orderNo = '10140') {
+  return domain.normalizeOrder({
+    id,
+    status: status === 'Entwurf' ? 'draft' : 'completed',
+    workflowStatus: status,
+    createdAt: '2026-08-21T08:00:00.000Z',
+    updatedAt: '2026-08-21T08:00:00.000Z',
+    data: {
+      recordId: id,
+      fields: {
+        orderNo,
+        customerNo: 'K-00471',
+        customerMasterId: 'K-00471',
+        firstName: 'Max',
+        lastName: 'Mustermann',
+        workflowStatus: status,
+        totalPrice: '199.00'
+      },
+      checks: {},
+      results: {}
+    }
+  });
+}
+function transition(order, target, operationId, action = 'status-selected', extra = {}) {
+  return domain.transitionOrder(order, target, {
+    operationId,
+    action,
+    actor: 'QA',
+    reason: Object.prototype.hasOwnProperty.call(extra, 'reason') ? extra.reason : 'QA-Prüfung',
+    approvedBy: extra.approvedBy,
+    at: extra.at || '2026-08-21T09:00:00.000Z'
+  });
+}
+
+test('alle Inline-Skripte in index.html sind syntaktisch kompilierbar', () => {
+  const scripts = [];
+  const matcher = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match = matcher.exec(indexSource))) {
+    if (/\bsrc\s*=/.test(match[1])) continue;
+    scripts.push(match[2]);
+  }
+  assert.ok(scripts.length >= 5, `nur ${scripts.length} Inline-Skripte gefunden`);
+  scripts.forEach((source, index) => new vm.Script(source, { filename: `index-inline-${index + 1}.js` }));
+});
+
+test('Statusquelle bleibt nach Inhaltsänderung und JSON-Roundtrip unverändert', () => {
+  let order = baseOrder();
+  order = transition(order, 'Auftragsbestätigung', 'qa-confirmed', 'order-confirmed');
+  order = transition(order, 'Bestellt', 'qa-ordered');
+  order = transition(order, 'Fertigung', 'qa-production');
+  const auditBefore = clone(order.auditTrail);
+  const saved = domain.saveOrderContent(order, {
+    fields: { workflowStatus: 'Entwurf', orderNotes: 'geändert' },
+    order: { status: 'draft', workflowStatus: 'Entwurf', data: { schemaVersion: 34 } }
+  }, { at: '2026-08-21T10:00:00.000Z' });
+  const reloaded = domain.normalizeOrder(JSON.parse(JSON.stringify(saved)));
+  assert.equal(reloaded.workflowStatus, 'Fertigung');
+  assert.equal(reloaded.data.fields.workflowStatus, 'Fertigung');
+  assert.equal(reloaded.status, 'completed');
+  assert.deepEqual(reloaded.auditTrail, auditBefore);
+  assert.equal(reloaded.data.fields.orderNotes, 'geändert');
+});
+
+test('Abschlussintegration in index.html speichert Inhalt und überführt nur Entwurf', () => {
+  const completeLine = indexSource.split(/\r?\n/).find(line => line.includes("$('#completeOrder').onclick")) || '';
+  assert.match(completeLine, /saveOrderContent\(previous/);
+  assert.match(completeLine, /getWorkflowStatus\(entry\)==='Entwurf'/);
+  assert.match(completeLine, /transitionOrder\(entry,'Auftragsbestätigung'/);
+  assert.match(completeLine, /Der Status .* blieb unverändert/);
+});
+
+test('Rücksprung benötigt Korrekturaktion und dokumentierten Grund', () => {
+  let order = baseOrder();
+  order = transition(order, 'Auftragsbestätigung', 'qa-c-1', 'order-confirmed');
+  order = transition(order, 'Bestellt', 'qa-c-2');
+  assert.throws(
+    () => transition(order, 'Auftragsbestätigung', 'qa-c-3', 'status-selected'),
+    error => error && error.code === 'INVALID_TRANSITION'
+  );
+  assert.throws(
+    () => transition(order, 'Auftragsbestätigung', 'qa-c-4', 'status-correction', { reason: '' }),
+    error => error && error.code === 'CORRECTION_REASON_REQUIRED'
+  );
+  const corrected = transition(order, 'Auftragsbestätigung', 'qa-c-5', 'status-correction', { reason: 'Fehlbedienung korrigiert' });
+  const event = corrected.auditTrail.at(-1);
+  assert.equal(corrected.workflowStatus, 'Auftragsbestätigung');
+  assert.equal(event.action, 'status-correction');
+  assert.equal(event.reason, 'Fehlbedienung korrigiert');
+});
+
+test('Statusdialog bietet Korrekturgrund und übergibt ihn an das Audit', () => {
+  assert.match(indexSource, /id="statusCorrectionReason"/);
+  assert.match(indexSource, /needsReason[^;]*status-correction/);
+  assert.match(indexSource, /if\(needsReason&&!reason\)/);
+  assert.match(indexSource, /action:intent\.action,actor:'Benutzer',reason/);
+});
+
+test('Statusdialog blendet Spezialziele aus, die status-selected nicht ausführen darf', () => {
+  assert.ok(domain.allowedTransitions('Entwurf').includes('Bestellt'));
+  assert.equal(domain.isTransitionAllowed('Entwurf', 'Bestellt', 'status-selected'), false);
+  assert.ok(domain.allowedTransitions('Entwurf').includes('Ausgeliefert'));
+  assert.equal(domain.isTransitionAllowed('Entwurf', 'Ausgeliefert', 'status-selected'), false);
+  assert.match(indexSource, /allowedTransitions\(o\)[\s\S]{0,180}isTransitionAllowed\(current,status,'status-selected'\)/);
+});
+
+test('direkte Auftragsmasken bieten nur ausführbare Statusaktionen an', () => {
+  const selectBlock = appSource.match(/function configureWorkflowSelect\(select,order,orderType,preferred=''\)\{[\s\S]*?\n\s*\}/)?.[0] || '';
+  assert.ok(selectBlock, 'configureWorkflowSelect nicht gefunden');
+  assert.match(selectBlock, /isTransitionAllowed\(current,status,'status-selected'\)/,
+    'Direkte Statusauswahl filtert Domain-Spezialziele nicht nach der ausführbaren Aktion');
+  assert.match(selectBlock, /orderType==='Kontaktlinsen'[\s\S]*contact-order-placed|contact-order-placed[\s\S]*orderType==='Kontaktlinsen'/,
+    'Kontaktlinsen-Sonderaktion ist nicht typgebunden berücksichtigt');
+  assert.match(selectBlock, /orderType==='Hausbesuch'[\s\S]*house-visit-completed|house-visit-completed[\s\S]*orderType==='Hausbesuch'/,
+    'Hausbesuch-Sonderaktion ist nicht typgebunden berücksichtigt');
+
+  const sandbox = {
+    domainApi: () => domain,
+    orderWorkflow: order => order.workflowStatus,
+    html: value => String(value),
+    QUOTE_STATUS: 'Kostenvoranschlag'
+  };
+  vm.runInNewContext(`${selectBlock};globalThis.configure=configureWorkflowSelect`, sandbox);
+  const optionsFor = (status, orderType) => {
+    const select = { innerHTML: '', value: '', disabled: false };
+    sandbox.configure(select, { workflowStatus: status }, orderType, status);
+    return select.innerHTML;
+  };
+  assert.doesNotMatch(optionsFor('Bestellt', 'Reparatur'), /value="Ausgeliefert"/);
+  assert.doesNotMatch(optionsFor('Fertigung', 'Kontaktlinsen'), /value="Ausgeliefert"/);
+  assert.match(optionsFor('Entwurf', 'Kontaktlinsen'), /value="Bestellt"/);
+  assert.doesNotMatch(optionsFor('Entwurf', 'Reparatur'), /value="Bestellt"|value="Ausgeliefert"/);
+  assert.match(optionsFor('Entwurf', 'Hausbesuch'), /value="Ausgeliefert"/);
+});
+
+test('Storniert erzeugt keine falsche 20-Prozent-Statusmail', () => {
+  assert.match(indexSource, /function statusMailBody\(f,status\)\{[^\n]*index=stages\.indexOf\(status\);if\(index<0\)return ''/);
+  assert.match(indexSource, /function composeStatusEmail\(o,status\)\{[^\n]*body=statusMailBody\(f,status\);if\(!body\)return/);
+});
+
+test('Kostenvoranschlag zählt erst nach namentlich auditierter Freigabe als Auftrag', () => {
+  let quote = transition(baseOrder(), 'Kostenvoranschlag', 'qa-quote-created');
+  assert.equal(domain.STATUS_CATALOG.find(entry => entry.id === quote.workflowStatus).countsAsOrder, false);
+  assert.throws(
+    () => transition(quote, 'Auftragsbestätigung', 'qa-quote-approved-missing-name', 'quote-approved'),
+    error => error && error.code === 'APPROVAL_REQUIRED'
+  );
+  const approved = transition(quote, 'Auftragsbestätigung', 'qa-quote-approved', 'quote-approved', {
+    approvedBy: 'Erika Freigabe',
+    reason: 'Kostenvoranschlag namentlich freigegeben'
+  });
+  const event = approved.auditTrail.at(-1);
+  assert.equal(domain.STATUS_CATALOG.find(entry => entry.id === approved.workflowStatus).countsAsOrder, true);
+  assert.equal(approved.data.fields.quoteApprovedBy, 'Erika Freigabe');
+  assert.equal(event.action, 'quote-approved');
+  assert.equal(event.actor, 'QA');
+  assert.match(appSource, /if\(!name\)\{alert\('Bitte im Feld „Freigegeben durch“/);
+  assert.match(indexSource, /completed=all\.filter\(o=>o\.status!=='draft'&&!\['Entwurf','Kostenvoranschlag','Storniert'\]\.includes\(workflowOf\(o\)\)\)/);
+});
+
+test('Duplikat erhält denselben Kunden, aber eigene technische und öffentliche ID', () => {
+  const source = baseOrder('Auftragsbestätigung');
+  const duplicate = domain.duplicateOrder(source, {
+    operationId: 'qa-duplicate-1',
+    records: [source],
+    at: '2026-08-21T11:00:00.000Z'
+  });
+  assert.notEqual(duplicate.id, source.id);
+  assert.notEqual(duplicate.data.fields.orderNo, source.data.fields.orderNo);
+  assert.equal(duplicate.data.fields.customerNo, source.data.fields.customerNo);
+  assert.equal(duplicate.data.fields.customerMasterId, source.data.fields.customerMasterId);
+  assert.equal(duplicate.workflowStatus, 'Entwurf');
+  assert.equal(duplicate.status, 'draft');
+  const retry = domain.duplicateOrder(source, {
+    operationId: 'qa-duplicate-1',
+    records: [source, duplicate],
+    at: '2026-08-21T11:01:00.000Z'
+  });
+  assert.equal(retry.id, duplicate.id);
+});
+
+test('Nummernvergabe reserviert aktive und Papierkorb-Aufträge', () => {
+  const active = baseOrder('Auftragsbestätigung', 'active', '10140');
+  const trash = baseOrder('Entwurf', 'trash', '10141');
+  trash.recycleBin = { deletedAt: '2026-08-21T12:00:00.000Z', previousWorkflowStatus: 'Entwurf' };
+  trash.status = 'recycle-bin';
+  assert.equal(domain.allocatePublicNumber('order', { active: [active], trash: [trash] }), '10142');
+});
+
+test('Audit ist bei Wiederholung derselben operationId idempotent', () => {
+  const source = baseOrder();
+  const once = transition(source, 'Auftragsbestätigung', 'qa-idempotent', 'order-confirmed');
+  const twice = transition(JSON.parse(JSON.stringify(once)), 'Auftragsbestätigung', 'qa-idempotent', 'order-confirmed');
+  assert.equal(twice.auditTrail.length, once.auditTrail.length);
+  assert.deepEqual(twice.auditTrail, once.auditTrail);
+});
+
+test('erneute Statusauflösung setzt einen später fortgeschrittenen Auftrag nicht zurück', () => {
+  const inconsistent = {
+    id: 'qa-resolution-retry',
+    status: 'completed',
+    workflowStatus: 'Alter Importstatus',
+    data: { fields: { workflowStatus: 'Entwurf', orderNo: '10150', customerNo: 'K-00471' } }
+  };
+  let order = domain.resolveOrderStatus(inconsistent, 'Auftragsbestätigung', {
+    operationId: 'qa-resolve-once',
+    actor: 'QA',
+    reason: 'Importstatus geprüft',
+    at: '2026-08-21T09:00:00.000Z'
+  });
+  order = transition(order, 'Bestellt', 'qa-after-resolution', 'order-placed', {
+    at: '2026-08-21T10:00:00.000Z'
+  });
+  const retry = domain.resolveOrderStatus(order, 'Auftragsbestätigung', {
+    operationId: 'qa-resolve-once',
+    actor: 'QA',
+    reason: 'Importstatus geprüft',
+    at: '2026-08-21T11:00:00.000Z'
+  });
+  assert.equal(retry.workflowStatus, 'Bestellt');
+  assert.deepEqual(retry.auditTrail, order.auditTrail);
+});
+
+test('Papierkorbpfad speichert Löschmetadaten, bevor technisch gefiltert wird', () => {
+  const source = baseOrder('Bestellt');
+  const meta = {
+    deletedAt: '2026-08-21T12:00:00.000Z',
+    previousStatus: 'completed',
+    previousWorkflowStatus: 'Bestellt',
+    previousFieldsWorkflowStatus: 'Bestellt'
+  };
+  const contentSaved = domain.saveOrderContent(source, { order: { recycleBin: meta } }, { at: meta.deletedAt });
+  // Das Domain-Modul schützt Lifecycle-Metadaten vor gewöhnlichen Inhaltsupdates.
+  // Die App muss sie deshalb über eine eigene Lifecycle-Operation oder explizit
+  // am Resultat setzen; ein bloßes saveOrderContent reicht nicht.
+  const appHasExplicitLifecycleWrite = /saveOrderContent\([^\n]+\{\s*order:\s*\{\s*\}\s*\}[\s\S]{0,300}\{\s*\.\.\.saved\s*,\s*recycleBin:\s*meta\s*\}/m.test(appSource)
+    || /saveOrderContent\([^\n]+recycleBin[\s\S]{0,500}(?:\.recycleBin\s*=|moveOrderToRecycleBin\s*\()/m.test(appSource)
+    || /moveOrderToRecycleBin[^\n]+domainApi\(\)\.[A-Za-z]*Recycle/m.test(appSource);
+  assert.equal(contentSaved.recycleBin, undefined);
+  assert.equal(appHasExplicitLifecycleWrite, true, 'App setzt recycleBin nach dem geschützten Inhaltsupdate nicht explizit');
+});
+
+test('OneDrive-Konfliktmarker bleibt bis zur bewussten Auflösung erhalten', () => {
+  const normalizeBlock = appSource.match(/function normalizeOneDriveOrder\(order\)\{[\s\S]*?\n\s*\}/)?.[0] || '';
+  const ingestBlock = appSource.match(/function mergeCloudData\(remote\)\{[\s\S]{0,1200}/)?.[0] || '';
+  const normalizePreservesMarker = (normalizeBlock.match(/oneDriveMergeConflict/g) || []).length >= 2;
+  const ingestHandlesMarkerFirst = /oneDriveMergeConflict[\s\S]{0,260}normalizeOneDriveOrder\(order\)/.test(ingestBlock);
+  assert.equal(normalizePreservesMarker || ingestHandlesMarkerFirst, true,
+    'normalizeOneDriveOrder entfernt den requiresReview-Marker vor dem Merge');
+});
+
+test('OneDrive führt unterschiedliche Varianten ohne bekannte gemeinsame Basis nicht still zusammen', () => {
+  const mergeBlock = appSource.match(/function mergeOrderEntry\(remoteOrder,localOrder,knownBase=null\)\{[\s\S]*?(?=\n\s*function mergeCloudData\()/)?.[0] || '';
+  assert.ok(mergeBlock, 'mergeOrderEntry nicht gefunden');
+  assert.match(mergeBlock, /if\(!base(?:Digest)?\)return (?:markOneDriveConflict|marked)/);
+  assert.match(mergeBlock, /MERGE_BASE_UNKNOWN/);
+  assert.match(appSource, /ONEDRIVE_BASES_KEY/);
+  assert.match(appSource, /updateOneDriveBases\(merged\.orders\)/);
+});
+
+test('Recovery-UI hält Commit anklickbar, zeigt Einzelanforderungen und unterstützt Enter', () => {
+  assert.match(recoverySource, /id="sehviaRecoveryCommit"[\s\S]{0,180}\$\{state\.busy \? 'disabled' : ''\}/);
+  assert.match(recoverySource, /Bitte zuerst .*Rettungsdatei als JSON exportieren/);
+  assert.match(recoverySource, /Bitte das Kontrollkästchen aktivieren/);
+  assert.match(recoverySource, /Bitte exakt WIEDERHERSTELLEN eingeben/);
+  assert.match(recoverySource, /phrase\.onkeydown = event =>/);
+  assert.match(recoverySource, /event\.key !== 'Enter'/);
+  assert.match(recoverySource, /commit\.click\(\)/);
+});
+
+test('Recovery-Beleg ist an Snapshot, Inventar, Phase und Reload gebunden', () => {
+  for (const marker of [
+    'sehviaRecoveryExportReceipt31047V1',
+    'sehviaRecoveryPendingExport31047V1',
+    'snapshotSha256',
+    'inventorySha256',
+    'restoreResultSha256',
+    'sameExportBinding',
+    'restoreValidExportProof',
+    'Der lokale Datenbestand hat sich seit dem Export geändert'
+  ]) assert.ok(recoverySource.includes(marker), marker);
+  assert.match(recoverySource, /await restoreValidExportProof\(inventory\)/);
+  assert.match(recoverySource, /clearExportProof\(\)/);
+});
+
+test('aufgelöster Recovery-Modus startet nach Reload im normalen Betrieb', () => {
+  const values = new Map([['sehviaRecoveryResolved31046V1', '1']]);
+  const recoveryWindow = {
+    localStorage: {
+      getItem: key => values.has(key) ? values.get(key) : null,
+      setItem: (key, value) => values.set(key, String(value)),
+      removeItem: key => values.delete(key)
+    },
+    addEventListener() {},
+    dispatchEvent() {},
+    sehviaStorageReady: false
+  };
+  const sandbox = {
+    window: recoveryWindow,
+    setTimeout,
+    clearTimeout,
+    console,
+    Date,
+    JSON,
+    Map,
+    Set,
+    Promise,
+    TextEncoder,
+    TextDecoder
+  };
+  vm.runInNewContext(recoverySource, sandbox, { filename: 'sehvia-recovery-resolved.js' });
+  assert.equal(recoveryWindow.SEHVIA_RECOVERY_MODE, false);
+  assert.equal(recoveryWindow.__sehviaRecoveryBlocksNetwork, false);
+  assert.equal(recoveryWindow.sehviaRecovery.active, false);
+  assert.equal(recoveryWindow.sehviaRecovery.shouldBlock('onedrive'), false);
+  assert.match(recoverySource, /global\.localStorage\.setItem\(RESOLVE_KEY, '1'\)[\s\S]{0,260}global\.SEHVIA_RECOVERY_MODE = false/);
+  assert.match(recoverySource, /if \(!options \|\| options\.reload !== false\) global\.location\.reload\(\)/);
+});
+
+(async () => {
+  let passed = 0;
+  for (const entry of tests) {
+    try {
+      await entry.fn();
+      passed += 1;
+      console.log(`PASS  ${entry.name}`);
+    } catch (error) {
+      console.error(`FAIL  ${entry.name}`);
+      console.error(error && error.stack || error);
+    }
+  }
+  console.log(`\n${passed}/${tests.length} Integrations-QA-Tests erfolgreich.`);
+  if (passed !== tests.length) process.exitCode = 1;
+})();
