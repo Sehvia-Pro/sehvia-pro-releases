@@ -1597,10 +1597,10 @@ test('Produktverdrahtung lädt Core sicher, versioniert den Offline-Cache und nu
   const appSource = fs.readFileSync(path.join(webRoot, 'sehvia-app.js'), 'utf8');
   const workerSource = fs.readFileSync(path.join(webRoot, 'service-worker.js'), 'utf8');
   const integrationSource = fs.readFileSync(path.join(webRoot, 'sehvia-core-integration.js'), 'utf8');
-  const appIndex = indexSource.indexOf('<script src="sehvia-app.js?v=310.42"></script>');
-  const coreIndex = indexSource.indexOf('<script src="sehvia-core.js?v=310.42"></script>');
-  const adapterIndex = indexSource.indexOf('<script src="sehvia-core-adapter.js?v=310.42"></script>');
-  const integrationIndex = indexSource.indexOf('<script src="sehvia-core-integration.js?v=310.42"></script>');
+  const appIndex = indexSource.indexOf('<script src="sehvia-app.js?v=310.43"></script>');
+  const coreIndex = indexSource.indexOf('<script src="sehvia-core.js?v=310.43"></script>');
+  const adapterIndex = indexSource.indexOf('<script src="sehvia-core-adapter.js?v=310.43"></script>');
+  const integrationIndex = indexSource.indexOf('<script src="sehvia-core-integration.js?v=310.43"></script>');
   const finalWorkflowIndex = indexSource.indexOf('<script id="sehvia-prism-contact-workflow">');
 
   assert.ok(appIndex >= 0 && appIndex < coreIndex);
@@ -1610,17 +1610,19 @@ test('Produktverdrahtung lädt Core sicher, versioniert den Offline-Cache und nu
   assert.match(indexSource, /<option value="Auftragsbestätigung">Bestätigt<\/option>/);
   assert.match(indexSource, /function displayWorkflowOf\(o\)/);
   assert.match(indexSource, /sehvia-core-integration-status/);
-  assert.match(appSource, /SEHVIA_APP_VERSION=\{code:96,name:'3\.10\.42'\}/);
+  assert.match(appSource, /SEHVIA_APP_VERSION=\{code:97,name:'3\.10\.43'\}/);
   assert.match(appSource, /function orderDisplayStatus\(order\)/);
-  assert.match(integrationSource, /var MAX_VISIBLE_REVIEW_ROWS = 6/);
+  assert.match(integrationSource, /var MAX_VISIBLE_REVIEW_ROWS = 4/);
   assert.match(integrationSource, /function aggregateReviewItems\(items\)/);
   assert.match(integrationSource, /details\.open = false/);
   assert.match(integrationSource, /Stornierte Aufträge/);
+  assert.match(integrationSource, /topic \? topic\.label : 'Weitere Altbestandsprüfung'/);
+  assert.match(integrationSource, /max-height:32vh/);
   assert.match(integrationSource, /sehvia-core-collapsed/);
   assert.match(integrationSource, /@media print\{#sehviaCoreIntegrationPanel\{display:none!important\}\}/);
-  assert.match(workerSource, /sehvia-offline-v310-42/);
+  assert.match(workerSource, /sehvia-offline-v310-43/);
   ['sehvia-core.js', 'sehvia-core-adapter.js', 'sehvia-core-integration.js'].forEach(file => {
-    assert.match(workerSource, new RegExp(file.replace('.', '\\.') + '\\?v=310\\.42'));
+    assert.match(workerSource, new RegExp(file.replace('.', '\\.') + '\\?v=310\\.43'));
   });
   assert.doesNotMatch(indexSource, /sehvia-(?:domain|recovery|app|core|core-adapter|core-integration)\.js\?v=310\.40/);
 });

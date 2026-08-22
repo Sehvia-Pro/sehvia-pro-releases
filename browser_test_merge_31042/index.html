@@ -10,8 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SehVia Optikprogramm – Offline</title>
-<script src="sehvia-domain.js?v=310.42"></script>
-<script src="sehvia-recovery.js?v=310.42"></script>
+<script src="sehvia-domain.js?v=310.43"></script>
+<script src="sehvia-recovery.js?v=310.43"></script>
 <style>
 :root{--green:#074f4a;--mint:#7ce0c5;--orange:#cc672f;--paper:#fffdf9;--ink:#2f2723;--muted:#6d625d;--line:#d9d2cc;--soft:#eef7f5;--warn:#fff0e7}*{box-sizing:border-box}body{margin:0;background:#e9eef2;color:var(--ink);font:16px/1.4 Arial,sans-serif}.app{max-width:980px;margin:auto;background:var(--paper);min-height:100vh}.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--green);color:#fff}.brand{font-weight:800;font-size:1.2rem}.top small{opacity:.85}.nav{display:flex;gap:7px;overflow:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:55px;z-index:9}.nav button,.btn{border:0;border-radius:999px;padding:12px 16px;font-weight:700;cursor:pointer}.nav button{white-space:nowrap;background:#eee;color:#333}.nav button.active,.btn.primary{background:var(--orange);color:#fff}.btn.secondary{background:var(--soft);color:var(--green);border:1px solid var(--green)}main{padding:18px}.panel{display:none}.panel.active{display:block}h1{font-size:1.7rem;margin:.2em 0 .7em;color:var(--green)}h2{font-size:1.15rem;margin:1.2em 0 .6em;color:var(--green)}.intro,.notice{padding:14px;border-radius:12px;background:var(--soft);border-left:5px solid var(--green);margin:12px 0}.notice.warn{background:var(--warn);border-color:var(--orange)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:.88rem}input,select,textarea{width:100%;min-height:46px;border:1px solid #bdb5ae;border-radius:9px;padding:10px;background:#fff;color:#222;font:inherit}textarea{min-height:90px;resize:vertical}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.check{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff}.check input{width:22px;min-height:22px;margin:0;flex:0 0 auto}.measure-table{width:100%;border-collapse:collapse;background:#fff}.measure-table th,.measure-table td{border:1px solid var(--line);padding:6px;text-align:center}.measure-table input{min-width:62px;padding:6px;min-height:40px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.cal-wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.card{width:212px;height:134px;border:3px solid var(--green);border-radius:10px;background:#fff;position:relative}.card:after{content:'Bankkarte quer – 85,60 × 53,98 mm';position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:.78rem;padding:10px}.range{min-width:260px}.teststage{min-height:420px;display:grid;place-items:center;text-align:center;background:#fff;border:2px solid var(--green);border-radius:16px;padding:18px;overflow:auto}.optotypes{display:flex;align-items:center;justify-content:center;gap:var(--optotype-size);white-space:nowrap}.sloan-optotype{display:block;width:var(--optotype-size);height:var(--optotype-size);flex:0 0 auto}.testmeta{color:var(--muted);margin-top:14px}.score-buttons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:min(540px,100%);margin:14px auto}.score-buttons button{min-height:54px;font-size:1.1rem;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:800}.eye-switch{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px}.eye-switch button{padding:10px 14px}.resultbox{padding:13px;background:var(--soft);border-radius:12px;margin:12px 0}.footer-actions{position:sticky;bottom:0;background:#ffffffef;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:9px;justify-content:flex-end}.print-sheet{display:none}.small{font-size:.82rem;color:var(--muted)}
 @media(max-width:700px){.grid,.grid.three,.checks{grid-template-columns:1fr}.top small{display:none}.nav{top:51px}main{padding:14px}.score-buttons{grid-template-columns:repeat(3,1fr)}}
@@ -1809,11 +1809,11 @@ renderProductQuickSummary();
 })();
 </script>
 <script src="papierkram-import-data.js?v=2026.08.20.1"></script>
-<script src="sehvia-app.js?v=310.42"></script>
+<script src="sehvia-app.js?v=310.43"></script>
 <script>window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=true;</script>
-<script src="sehvia-core.js?v=310.42"></script>
-<script src="sehvia-core-adapter.js?v=310.42"></script>
-<script src="sehvia-core-integration.js?v=310.42"></script>
+<script src="sehvia-core.js?v=310.43"></script>
+<script src="sehvia-core-adapter.js?v=310.43"></script>
+<script src="sehvia-core-integration.js?v=310.43"></script>
 <script>
 window.addEventListener('sehvia-core-integration-status',()=>{
  if(document.querySelector('#orders.active')&&typeof renderOrders==='function')requestAnimationFrame(()=>renderOrders());
