@@ -1,4 +1,5 @@
 import json
+import hashlib
 import sys
 import zipfile
 
@@ -11,6 +12,12 @@ with zipfile.ZipFile(apk_path) as apk:
     javascript = apk.read("assets/www/sehvia-app.js").decode("utf-8")
     domain = apk.read("assets/www/sehvia-domain.js").decode("utf-8")
     recovery = apk.read("assets/www/sehvia-recovery.js").decode("utf-8")
+    core_bytes = apk.read("assets/www/sehvia-core.js")
+    adapter_bytes = apk.read("assets/www/sehvia-core-adapter.js")
+    integration_bytes = apk.read("assets/www/sehvia-core-integration.js")
+    core = core_bytes.decode("utf-8")
+    adapter = adapter_bytes.decode("utf-8")
+    integration = integration_bytes.decode("utf-8")
     html = apk.read("assets/www/index.html").decode("utf-8")
     service_worker = apk.read("assets/www/service-worker.js").decode("utf-8")
     import_script = apk.read("assets/www/papierkram-import-data.js").decode("utf-8").strip()
@@ -280,7 +287,7 @@ with zipfile.ZipFile(apk_path) as apk:
         "domain_status_integrated": all(
             marker in html
             for marker in (
-                'sehvia-domain.js?v=310.40',
+                'sehvia-domain.js?v=310.41',
                 "domainConsistencyError",
                 "api.resolveOrderStatus",
                 "api.isTransitionAllowed(current,status,'status-selected')",
@@ -338,8 +345,8 @@ with zipfile.ZipFile(apk_path) as apk:
             )
         ),
         "recovery_startup_guards": (
-            '<script src="sehvia-recovery.js?v=310.40"></script>' in html
-            and html.index('sehvia-recovery.js?v=310.40')
+            '<script src="sehvia-recovery.js?v=310.41"></script>' in html
+            and html.index('sehvia-recovery.js?v=310.41')
             < html.index('async function initStorage()')
             and html.count("!window.SEHVIA_RECOVERY_MODE") >= 4
             and javascript.count("if(!window.SEHVIA_RECOVERY_MODE)") >= 4
@@ -352,13 +359,90 @@ with zipfile.ZipFile(apk_path) as apk:
         "onedrive_initial_honors_auto_sync": (
             "if(config.autoSync&&config.refreshToken&&config.passphrase)" in javascript
         ),
+        "phase2_core_fingerprint": hashlib.sha256(core_bytes).hexdigest()
+        == "be91c91aa9714eb1461174c20ce3d579808d4189b8f0fd7858ea4a1db56eec0c",
+        "phase2_adapter_fingerprint": hashlib.sha256(adapter_bytes).hexdigest()
+        == "81ddbca2d1907626e827e8f7c32b5eb862808b63339987d702ce69edaf8c3559",
+        "phase2_integration_fingerprint": hashlib.sha256(integration_bytes).hexdigest()
+        == "1129e673971f2afdd495f02b41ccbc24826c0285f8b736c9bce863ae924de6e6",
+        "phase2_script_order": all(
+            marker in html
+            for marker in (
+                '<script src="sehvia-app.js?v=310.41"></script>',
+                "window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=true;",
+                '<script src="sehvia-core.js?v=310.41"></script>',
+                '<script src="sehvia-core-adapter.js?v=310.41"></script>',
+                '<script src="sehvia-core-integration.js?v=310.41"></script>',
+            )
+        )
+        and html.index('sehvia-app.js?v=310.41')
+        < html.index('window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=true;')
+        < html.index('sehvia-core.js?v=310.41')
+        < html.index('sehvia-core-adapter.js?v=310.41')
+        < html.index('sehvia-core-integration.js?v=310.41'),
+        "phase2_service_worker_assets": (
+            "sehvia-offline-v310-41" in service_worker
+            and all(
+                marker in service_worker
+                for marker in (
+                    "./sehvia-core.js?v=310.41",
+                    "./sehvia-core-adapter.js?v=310.41",
+                    "./sehvia-core-integration.js?v=310.41",
+                )
+            )
+        ),
+        "phase2_read_only_authority": all(
+            marker in adapter
+            for marker in (
+                "coreWrites: false",
+                "WRITE_ACTIVATION_FORBIDDEN",
+                "flags.coreWrites = false;",
+                "sehviaCorePreIntegrationSnapshotV1",
+            )
+        )
+        and all(
+            marker in integration
+            for marker in (
+                "SEHVIA_CORE_READ_AUTHORITY_APPROVED",
+                "coreWrites: false",
+                "READ_ACTIVE",
+                "REVIEW_REQUIRED",
+            )
+        ),
+        "phase2_draft_generation_guard": all(
+            marker in adapter
+            for marker in (
+                "function sourceMaterial(raw)",
+                "delete material.idb.draft;",
+                "String(record && record.key || '') !== 'draft'",
+                "function fullBackupSourceDigest(inventory)",
+                "backupSourceDigest: fullBackupSourceDigest(inventory)",
+                "format: 'sehvia-core-ephemeral-reconciliation-checkpoint-v1'",
+                "persistent: false",
+                "generation: false",
+                "writePerformed: false",
+            )
+        )
+        and all(
+            marker in integration
+            for marker in (
+                "AUTO_REFRESH_MAX_PROJECTED_ENTITIES = 250",
+                "AUTO_REFRESH_MAX_INCOMING_ORDERS = 100",
+                "AUTO_REFRESH_MAX_INCOMING_CUSTOMERS = 250",
+                "manualRefreshRequired: decision.allowed !== true",
+            )
+        ),
         "web_version_consistent": (
-            "SEHVIA_APP_VERSION={code:94,name:'3.10.40'}" in javascript
-            and "sehvia-offline-v310-40" in service_worker
-            and "sehvia-app.js?v=310.40" in html
-            and "sehvia-domain.js?v=310.40" in html
-            and "sehvia-recovery.js?v=310.40" in html
-            and b"SehViaAndroid/3.10.40" in dex
+            "SEHVIA_APP_VERSION={code:95,name:'3.10.41'}" in javascript
+            and "sehvia-offline-v310-41" in service_worker
+            and "sehvia-app.js?v=310.41" in html
+            and "sehvia-domain.js?v=310.41" in html
+            and "sehvia-recovery.js?v=310.41" in html
+            and "sehvia-core.js?v=310.41" in html
+            and "sehvia-core-adapter.js?v=310.41" in html
+            and "sehvia-core-integration.js?v=310.41" in html
+            and b"SehViaAndroid/3.10.41" in dex
+            and b"SehViaAndroid/3.10.40" not in dex
             and b"appVersion=3.10.37" in dex
         ),
     }

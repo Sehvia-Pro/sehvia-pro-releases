@@ -37,3 +37,5 @@ tmp/*
 !tmp/snapshot-audit-tests/**
 !tmp/core-tests/
 !tmp/core-tests/**
+!tmp/phase2-tests/
+!tmp/phase2-tests/**
