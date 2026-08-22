@@ -1,5 +1,5 @@
 /*
- * SehVia Core browser integration 1.0.1
+ * SehVia Core browser integration 1.0.2
  *
  * Read-authority bootstrap for the isolated SehViaCore and
  * SehViaCoreAdapter. The integration never writes domain data, never calls
@@ -16,7 +16,7 @@
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function (root) {
   'use strict';
 
-  var VERSION = '1.0.1';
+  var VERSION = '1.0.2';
   var BUILD_FLAG = 'SEHVIA_CORE_READ_AUTHORITY_APPROVED';
   var CUSTOMER_STORAGE_KEY = 'sehviaCustomerMastersV1';
   var FALLBACK_DRAFT_STORAGE_KEY = 'sehviaV23_draft';
@@ -33,7 +33,7 @@
   var AUTO_REFRESH_MAX_PROJECTED_ENTITIES = 250;
   var AUTO_REFRESH_MAX_INCOMING_ORDERS = 100;
   var AUTO_REFRESH_MAX_INCOMING_CUSTOMERS = 250;
-  var MAX_VISIBLE_REVIEW_ITEMS = 6;
+  var MAX_VISIBLE_REVIEW_ROWS = 6;
 
   var adapter = null;
   var projection = null;
@@ -776,18 +776,18 @@
 
   function phaseLabel() {
     if (integrationState.phase === 'STALE' && integrationState.manualRefreshRequired === true) {
-      return 'Manuelle Prüfung erforderlich';
+      return 'Manuelle Datenprüfung erforderlich';
     }
     var labels = {
-      WAITING_DEPENDENCIES: 'Core wartet',
+      WAITING_DEPENDENCIES: 'Datenprüfung wartet',
       WAITING_STORAGE: 'Daten werden geladen',
       WAITING_RUNTIME: 'App wird geladen',
-      CHECKING: 'Core prüft',
-      SHADOW_GREEN: 'Prüfung grün · Lesefreigabe aus',
-      READ_ACTIVE: 'Core-Lesen aktiv',
-      REVIEW_REQUIRED: 'Prüfung erforderlich',
-      STALE: 'Leseansicht wird erneuert',
-      BLOCKED: 'Core-Lesen sicher geschlossen'
+      CHECKING: 'Datenprüfung läuft',
+      SHADOW_GREEN: 'Datenprüfung abgeschlossen · Freigabe aus',
+      READ_ACTIVE: 'Sichere Datenansicht aktiv',
+      REVIEW_REQUIRED: 'Datenprüfung erforderlich',
+      STALE: 'Datenansicht wird erneuert',
+      BLOCKED: 'Sichere Datenansicht geschlossen'
     };
     return labels[integrationState.phase] || integrationState.phase;
   }
@@ -799,6 +799,92 @@
     return '#66736f';
   }
 
+  function aggregateReviewItems(items) {
+    var groups = [];
+    var byKey = Object.create(null);
+    array(items).forEach(function (item) {
+      item = object(item);
+      var code = clean(item.code) || 'REVIEW_REQUIRED';
+      var message = clean(item.message) || 'Dieser Datensatz muss geprüft werden.';
+      var key = code + '\u0000' + message;
+      var group = byKey[key];
+      if (!group) {
+        group = byKey[key] = { code: code, message: message, count: 0 };
+        groups.push(group);
+      }
+      group.count += 1;
+    });
+    return groups.sort(function (left, right) {
+      return right.count - left.count || left.code.localeCompare(right.code, 'de');
+    });
+  }
+
+  function reviewTopic(code) {
+    var topics = {
+      CANCELLED_FULFILMENT_UNRESOLVED: {
+        label: 'Stornierte Aufträge',
+        message: 'Der letzte Bearbeitungsstand vor der Stornierung ist nicht eindeutig.'
+      },
+      CORE_PROJECTION_REJECTED: {
+        label: 'Nicht eindeutig übernehmbare Bestandsdaten',
+        message: 'Mindestens ein Datensatz kann nicht eindeutig in die sichere Datenansicht übernommen werden.'
+      },
+      DUPLICATE_INVOICE_NUMBER: {
+        label: 'Doppelte Rechnungsnummern',
+        message: 'Eine Rechnungsnummer kommt mehrfach vor und muss eindeutig zugeordnet werden.'
+      },
+      INVOICE_FINALIZATION_UNVERIFIED: {
+        label: 'Rechnungsabschluss',
+        message: 'Es ist nicht eindeutig belegt, ob diese Rechnungen endgültig abgeschlossen wurden.'
+      },
+      PAYMENT_LEDGER_EVIDENCE_MISSING: {
+        label: 'Zahlungsnachweise',
+        message: 'Für diese Zahlungen fehlt ein eindeutiger Buchungsnachweis.'
+      },
+      PAYMENT_USED_AS_WORKFLOW_STATUS: {
+        label: 'Zahlungs- und Auftragsstatus',
+        message: 'Zahlungsstand und Bearbeitungsstand wurden vermischt und müssen getrennt geprüft werden.'
+      }
+    };
+    return topics[clean(code).toUpperCase()] || null;
+  }
+
+  function reviewCountLabel(count) {
+    return count === 1 ? '1 Hinweis' : count + ' Hinweise';
+  }
+
+  function reviewCountDativeLabel(count) {
+    return count === 1 ? '1 Hinweis' : count + ' Hinweisen';
+  }
+
+  function panelMessage(groupCount) {
+    var reviewCount = Number(integrationState.reviewCount) || 0;
+    if (integrationState.phase === 'REVIEW_REQUIRED') {
+      return 'Ihre Bestandsdaten bleiben unverändert. ' + reviewCountLabel(reviewCount) +
+        (reviewCount === 1 ? ' wurde' : ' wurden') + ' in ' + groupCount + (groupCount === 1 ? ' Thema' : ' Themen') +
+        ' zusammengefasst und müssen vor der Freigabe der sicheren Datenansicht geprüft werden.';
+    }
+    if (integrationState.phase === 'READ_ACTIVE') {
+      return 'Die sichere Datenansicht ist aktiv. Speichern erfolgt weiterhin über die bestehende App.';
+    }
+    if (integrationState.phase === 'SHADOW_GREEN') {
+      return 'Die Prüfung ist abgeschlossen. Die neue Leseansicht ist noch nicht freigeschaltet.';
+    }
+    if (integrationState.phase === 'STALE' && integrationState.manualRefreshRequired === true) {
+      return 'Seit der letzten Prüfung wurden Daten geändert. Bitte starten Sie die Prüfung erneut.';
+    }
+    if (integrationState.phase === 'STALE') {
+      return 'Änderungen werden gesammelt; danach wird die sichere Leseansicht erneut geprüft.';
+    }
+    if (integrationState.phase === 'BLOCKED') {
+      return 'Die neue sichere Datenansicht bleibt ausgeschaltet. Ihre bestehende App und Ihre Daten bleiben verfügbar.';
+    }
+    if (integrationState.phase === 'CHECKING') {
+      return 'Bestandsdaten werden sicher geprüft. Dabei werden keine Daten verändert.';
+    }
+    return 'Die sichere Datenprüfung wird vorbereitet. Dabei werden keine Daten verändert.';
+  }
+
   function ensurePanel() {
     if (!root || !root.document || !root.document.body) return null;
     if (panel && panel.isConnected) return panel;
@@ -806,14 +892,16 @@
     if (existing) { panel = existing; return panel; }
     var style = root.document.createElement('style');
     style.id = 'sehviaCoreIntegrationStyle';
-    style.textContent = '#sehviaCoreIntegrationPanel{position:fixed;right:10px;bottom:10px;z-index:2147482000;width:min(330px,calc(100vw - 20px));font:12px/1.35 Arial,sans-serif;color:#23312e;background:#fff;border:1px solid #b9c9c5;border-radius:10px;box-shadow:0 7px 22px #1233}#sehviaCoreIntegrationPanel details>summary{cursor:pointer;list-style:none;padding:8px 10px;font-weight:800;color:#fff;border-radius:9px}#sehviaCoreIntegrationPanel details[open]>summary{border-radius:9px 9px 0 0}#sehviaCoreIntegrationPanel summary::-webkit-details-marker{display:none}#sehviaCoreIntegrationBody{padding:9px 10px;max-height:45vh;overflow:auto}#sehviaCoreIntegrationBody p{margin:0 0 7px}#sehviaCoreIntegrationBody ul{margin:5px 0 8px;padding-left:18px}#sehviaCoreIntegrationBody button{padding:6px 9px;border:1px solid #0b746b;border-radius:7px;background:#eef8f6;color:#075b54;font:inherit;font-weight:700;cursor:pointer}@media print{#sehviaCoreIntegrationPanel{display:none!important}}';
+    style.textContent = '#sehviaCoreIntegrationPanel{position:fixed;right:10px;bottom:10px;z-index:2147482000;max-width:calc(100vw - 20px);font:12px/1.35 Arial,sans-serif;color:#23312e;background:#fff;border:1px solid #b9c9c5;border-radius:10px;box-shadow:0 7px 22px #1233}#sehviaCoreIntegrationPanel.sehvia-core-expanded{width:min(330px,calc(100vw - 20px))}#sehviaCoreIntegrationPanel.sehvia-core-collapsed{width:auto;border-radius:999px}#sehviaCoreIntegrationPanel details>summary{box-sizing:border-box;cursor:pointer;list-style:none;display:flex;align-items:center;min-height:44px;padding:8px 10px;font-weight:800;color:#fff;border-radius:9px}#sehviaCoreIntegrationPanel.sehvia-core-collapsed details>summary{max-width:calc(100vw - 20px);white-space:nowrap;border-radius:999px}#sehviaCoreIntegrationPanel details[open]>summary{border-radius:9px 9px 0 0}#sehviaCoreIntegrationPanel summary::-webkit-details-marker{display:none}#sehviaCoreIntegrationBody{padding:9px 10px;max-height:45vh;overflow:auto}#sehviaCoreIntegrationBody p{margin:0 0 7px}#sehviaCoreIntegrationBody ul{margin:5px 0 8px;padding-left:18px}#sehviaCoreIntegrationBody li{margin-bottom:5px}#sehviaCoreIntegrationBody button{box-sizing:border-box;min-height:44px;padding:8px 12px;border:1px solid #0b746b;border-radius:7px;background:#eef8f6;color:#075b54;font:inherit;font-weight:700;cursor:pointer}@media print{#sehviaCoreIntegrationPanel{display:none!important}}';
     root.document.head.appendChild(style);
     panel = root.document.createElement('aside');
     panel.id = 'sehviaCoreIntegrationPanel';
-    panel.setAttribute('aria-label', 'SehVia Core Integrationsstatus');
+    panel.setAttribute('aria-label', 'Status der sicheren Datenprüfung');
     var details = root.document.createElement('details');
+    details.open = false;
     var summary = root.document.createElement('summary');
     summary.id = 'sehviaCoreIntegrationSummary';
+    summary.setAttribute('aria-label', 'Prüfdetails anzeigen');
     var body = root.document.createElement('div');
     body.id = 'sehviaCoreIntegrationBody';
     var message = root.document.createElement('p');
@@ -825,6 +913,7 @@
     refreshButton.type = 'button';
     refreshButton.textContent = 'Erneut prüfen';
     refreshButton.addEventListener('click', function () { void refresh('manual'); });
+    details.addEventListener('toggle', renderPanel);
     body.appendChild(message);
     body.appendChild(list);
     body.appendChild(refreshButton);
@@ -843,20 +932,39 @@
     var message = host.querySelector('#sehviaCoreIntegrationMessage');
     var list = host.querySelector('#sehviaCoreIntegrationReviews');
     var refreshButton = host.querySelector('#sehviaCoreIntegrationRefresh');
+    var details = summary && summary.parentNode;
+    var reviewItems = getReviewItems();
+    var groups = aggregateReviewItems(reviewItems);
     if (summary) {
-      summary.textContent = '● ' + phaseLabel();
+      var expanded = !!(details && details.open);
+      var countSuffix = integrationState.reviewCount ? ' · ' + reviewCountLabel(integrationState.reviewCount) : '';
+      summary.textContent = '● ' + phaseLabel() + countSuffix + (expanded ? ' · Details schließen' : ' · Details anzeigen');
+      summary.setAttribute('aria-label', expanded ? 'Prüfdetails schließen' : 'Prüfdetails anzeigen');
       summary.style.background = phaseColor();
+      host.className = expanded ? 'sehvia-core-expanded' : 'sehvia-core-collapsed';
     }
     if (message) {
-      message.textContent = integrationState.reason + (integrationState.error ? ' ' + integrationState.error.message : '');
+      message.textContent = panelMessage(groups.length);
     }
     if (list) {
       while (list.firstChild) list.removeChild(list.firstChild);
-      getReviewItems().slice(0, MAX_VISIBLE_REVIEW_ITEMS).forEach(function (item) {
+      var visibleGroupCount = groups.length > MAX_VISIBLE_REVIEW_ROWS ? MAX_VISIBLE_REVIEW_ROWS - 1 : groups.length;
+      groups.slice(0, visibleGroupCount).forEach(function (group) {
         var row = root.document.createElement('li');
-        row.textContent = item.code + ': ' + item.message;
+        var topic = reviewTopic(group.code);
+        row.textContent = (group.count > 1 ? group.count + '× ' : '') +
+          (topic ? topic.label + ': ' + topic.message : 'Prüfhinweis: ' + group.message);
+        row.setAttribute('data-review-code', group.code);
         list.appendChild(row);
       });
+      if (groups.length > visibleGroupCount) {
+        var remainingGroups = groups.slice(visibleGroupCount);
+        var remainingItems = remainingGroups.reduce(function (sum, group) { return sum + group.count; }, 0);
+        var remaining = root.document.createElement('li');
+        remaining.textContent = 'Weitere ' + remainingGroups.length + (remainingGroups.length === 1 ? ' Thema mit ' : ' Themen mit ') +
+          reviewCountDativeLabel(remainingItems) + ' sind im Prüfprotokoll erhalten.';
+        list.appendChild(remaining);
+      }
       list.hidden = !list.childNodes.length;
     }
     if (refreshButton) {

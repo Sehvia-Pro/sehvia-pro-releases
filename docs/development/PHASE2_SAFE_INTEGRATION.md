@@ -28,7 +28,7 @@ Der Legacy-Writer bleibt während des gesamten Ablaufs alleinige Schreibinstanz.
 | `browser_test_merge_31042/sehvia-core-adapter.js` | read-only Bestandsinventar, Projektion, Reconciliation, Backup und Aktivierungsgate |
 | `browser_test_merge_31042/sehvia-core-integration.js` | Browser-Bootstrap, Schreibgrenzenbeobachtung, Statusanzeige und kanonische Auftragsansicht |
 | `browser_test_merge_31042/index.html` | versionierte Produktverdrahtung und explizite Build-Freigabe für das Lese-Gate |
-| `browser_test_merge_31042/service-worker.js` | Offline-Cache `sehvia-offline-v310-41` einschließlich aller drei Core-Dateien |
+| `browser_test_merge_31042/service-worker.js` | Offline-Cache `sehvia-offline-v310-42` einschließlich aller drei Core-Dateien |
 
 Die Build-Variable `window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=true` erlaubt lediglich, dass ein vollständig grüner Lauf die Leseansicht aktiviert. Sie umgeht keine Datenprüfung und schaltet niemals Core-Schreiben ein.
 

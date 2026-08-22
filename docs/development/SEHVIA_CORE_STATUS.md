@@ -36,7 +36,7 @@ Ein vollständiger produktiver Cutover ist **nicht freigegeben**:
 | Core-Schreiben | **deaktiviert** | `coreWrites=false`; kein Cutover- oder Dual-Write-Pfad vorhanden |
 | OneDrive | **Legacy bleibt führend** | Adapter liest nur lokale Inventar-/Konflikthinweise; kein eigener Netzwerkzugriff und kein automatischer Merge |
 | Auftragsbestätigung | **kanonisch getrennt** | sichtbare Core-Leseansicht heißt `Bestätigt`; Auftragsbestätigung bleibt Dokumentevidenz und wird nicht als finales Dokument erfunden |
-| Offline-Version | **aktualisiert** | App-Skripte und Core-Integrationsdateien sind im Cachestand `310.41` enthalten |
+| Offline-Version | **aktualisiert** | App-Skripte und Core-Integrationsdateien sind im Cachestand `310.42` enthalten |
 | Voll-Cutover | **nicht freigegeben** | historische Status-, Rechnungs-, Dokument- und Zahlungsevidenz muss zuerst reconciled werden |
 
 ## 3. Geschützte Schreibgrenze und Backup
