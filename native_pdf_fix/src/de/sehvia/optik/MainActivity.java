@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.10.52");
+        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.10.71");
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.setWebChromeClient(new WebChromeClient());
@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
             }
         });
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.10.52");
+        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.10.71");
     }
 
     @Override
@@ -168,6 +168,24 @@ public class MainActivity extends Activity {
                     startActivity(Intent.createChooser(intent, "Status-E-Mail senden"));
                 } catch (Exception e) {
                     Toast.makeText(MainActivity.this, "Keine E-Mail-App verfügbar.", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openWhatsApp(String phone, String message) {
+            runOnUiThread(() -> {
+                String digits = phone == null ? "" : phone.replaceAll("[^0-9]", "");
+                if (digits.length() < 8 || digits.length() > 15) {
+                    Toast.makeText(MainActivity.this, "Keine gültige WhatsApp-Telefonnummer hinterlegt.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                try {
+                    Uri uri = Uri.parse("https://wa.me/" + digits + "?text=" + Uri.encode(message == null ? "" : message));
+                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                    startActivity(Intent.createChooser(intent, "WhatsApp oder Browser öffnen"));
+                } catch (Exception ignored) {
+                    Toast.makeText(MainActivity.this, "WhatsApp oder ein geeigneter Browser ist nicht verfügbar.", Toast.LENGTH_LONG).show();
                 }
             });
         }
@@ -972,8 +990,16 @@ public class MainActivity extends Activity {
             visionFullscreen = false;
             getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_VISIBLE);
             webView.evaluateJavascript("window.sehviaExitVisionFullscreen()", null);
-        } else if (webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+            return;
+        }
+        webView.evaluateJavascript(
+            "Boolean(window.sehviaHandleAndroidBack && window.sehviaHandleAndroidBack())",
+            handled -> {
+                if ("true".equalsIgnoreCase(String.valueOf(handled).replace("\"", "").trim())) return;
+                if (webView.canGoBack()) webView.goBack();
+                else MainActivity.super.onBackPressed();
+            }
+        );
     }
 
     @Override

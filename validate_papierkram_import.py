@@ -46,6 +46,16 @@ for number, source in raw["contacts"].items():
 by_file = defaultdict(list)
 for order in payload["orders"]:
     fields = order["data"]["fields"]
+    source_status = fields["papierkramInvoiceStatus"]
+    expected_workflow = (
+        "Bezahlt" if source_status == "Bezahlt"
+        else "Entwurf" if source_status == "Entwurf"
+        else "Ausgeliefert"
+    )
+    check(
+        order["workflowStatus"] == fields["workflowStatus"] == expected_workflow,
+        f"Papierkram-Zahlungsstatus wurde als Auftragsstatus umgedeutet: {order['id']}",
+    )
     by_file[fields["papierkramInvoiceFile"]].append(order)
     check(fields["papierkramInvoiceNo"] == json.loads(fields["invoiceJson"])["invoiceNo"], f"Rechnungsnummer inkonsistent: {order['id']}")
     check(fields["customerNo"] == json.loads(fields["invoiceJson"])["customerNo"], f"Kundennummer inkonsistent: {order['id']}")

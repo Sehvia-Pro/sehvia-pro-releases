@@ -582,7 +582,6 @@ for invoice_index, invoice in enumerate(raw["invoices"]):
             "orderSubtype": group["label"],
             "workflowStatus": (
                 "Bezahlt" if csv_row.get("Status", "") == "Bezahlt"
-                else "Storniert" if csv_row.get("Status", "") == "Storniert"
                 else "Entwurf" if csv_row.get("Status", "") == "Entwurf"
                 else "Ausgeliefert"
             ),
@@ -668,7 +667,7 @@ audit = {
 }
 
 payload = {
-    "version": "2026-08-20-v1",
+    "version": "2026-08-22-v2-statusschutz",
     "contacts": list(contacts.values()),
     "orders": orders,
     "audit": audit,

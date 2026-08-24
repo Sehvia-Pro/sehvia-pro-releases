@@ -39,7 +39,11 @@ function fixture(overrides = {}) {
   const id = overrides.id || 'order-existing-1';
   const workflowStatus = overrides.workflowStatus || 'Entwurf';
   const fields = {
-    orderNo: '10140',
+    ...(workflowStatus === 'Entwurf'
+      ? { draftNo: 'E-00001' }
+      : workflowStatus === 'Kostenvoranschlag'
+        ? { quoteNo: 'KVA-00001' }
+        : { orderNo: '10140' }),
     customerNo: 'K-00471',
     customerMasterId: 'K-00471',
     firstName: 'Erika',
@@ -56,7 +60,7 @@ function fixture(overrides = {}) {
   };
   const value = {
     id,
-    status: workflowStatus === 'Entwurf' ? 'draft' : 'completed',
+    status: workflowStatus === 'Entwurf' || workflowStatus === 'Kostenvoranschlag' ? 'draft' : 'completed',
     workflowStatus,
     paymentStatus: overrides.paymentStatus || 'Offen',
     createdAt: overrides.createdAt || '2026-08-20T08:00:00.000Z',
@@ -89,7 +93,8 @@ function transition(order, target, operationId, action, extra = {}) {
     actor: 'Integrationsharness',
     reason: 'Automatisiertes Integrationsszenario',
     at: extra.at || '2026-08-21T10:00:00.000Z',
-    ...extra
+    ...extra,
+    records: extra.records || { active: [order], trash: [] }
   });
 }
 
@@ -153,18 +158,19 @@ scenario('B', 'Altauftrag bearbeiten, ohne seinen fortgeschrittenen Status zurü
   };
 });
 
-scenario('C', 'Duplikat erhält neue technische Identität und Auftragsnummer, aber denselben Kunden', () => {
+scenario('C', 'Duplikat erhält neue technische Identität und Entwurfsnummer, aber denselben Kunden', () => {
   let source = domain.normalizeOrder(fixture({ id: 'source-order' }));
   source = transition(source, 'Auftragsbestätigung', 'C-confirm', 'order-confirmed');
   source = transition(source, 'Bestellt', 'C-ordered', 'order-placed');
   source.invoiceIdentity = { invoiceId: 'invoice-source', invoiceNo: 'R-00240', snapshotHash: 'old' };
   source.data.fields.invoiceJson = '{"invoiceNo":"R-00240"}';
   source.data.fields.customerSignatureData = 'data:image/png;base64,old';
-  const active = fixture({ id: 'active-10141', fields: { orderNo: '10141' } });
+  const active = fixture({ id: 'active-10141', workflowStatus: 'Auftragsbestätigung', fields: { orderNo: '10141' } });
   const trash = fixture({
     id: 'trash-10142',
+    workflowStatus: 'Auftragsbestätigung',
     fields: { orderNo: '10142' },
-    recycleBin: { deletedAt: '2026-08-21T09:00:00.000Z', previousWorkflowStatus: 'Entwurf' }
+    recycleBin: { deletedAt: '2026-08-21T09:00:00.000Z', previousWorkflowStatus: 'Auftragsbestätigung' }
   });
   const duplicate = domain.duplicateOrder(source, {
     operationId: 'C-duplicate',
@@ -175,7 +181,8 @@ scenario('C', 'Duplikat erhält neue technische Identität und Auftragsnummer, a
   assert.equal(duplicate.id, 'copy-order');
   assert.equal(duplicate.data.recordId, 'copy-order');
   assert.notEqual(duplicate.id, source.id);
-  assert.equal(duplicate.data.fields.orderNo, '10143');
+  assert.equal(duplicate.data.fields.orderNo, undefined);
+  assert.match(duplicate.data.fields.draftNo, /^E-\d{5}$/);
   assert.equal(domain.getCustomerReference(duplicate), domain.getCustomerReference(source));
   assert.equal(duplicate.workflowStatus, 'Entwurf');
   assert.equal(duplicate.invoiceIdentity, undefined);
@@ -185,7 +192,7 @@ scenario('C', 'Duplikat erhält neue technische Identität und Auftragsnummer, a
     sourceId: source.id,
     duplicateId: duplicate.id,
     sourceOrderNo: source.data.fields.orderNo,
-    duplicateOrderNo: duplicate.data.fields.orderNo,
+    duplicateDraftNo: duplicate.data.fields.draftNo,
     customerReferenceSource: domain.getCustomerReference(source),
     customerReferenceDuplicate: domain.getCustomerReference(duplicate),
     duplicateStatus: duplicate.workflowStatus,
@@ -328,18 +335,18 @@ scenario('G', 'Doppelklick/operationId erzeugt höchstens eine Statusaktion und 
     operationId: 'G-same-duplicate',
     records: [draft],
     id: 'G-copy',
-    orderNo: '10141',
+    draftNo: 'E-00041',
     at: '2026-08-21T16:05:00.000Z'
   });
   const secondCopy = domain.duplicateOrder(draft, {
     operationId: 'G-same-duplicate',
     records: [draft, clone(firstCopy)],
     id: 'G-copy-should-not-exist',
-    orderNo: '10999',
+    draftNo: 'E-00099',
     at: '2026-08-21T16:06:00.000Z'
   });
   assert.equal(secondCopy.id, firstCopy.id);
-  assert.equal(secondCopy.data.fields.orderNo, firstCopy.data.fields.orderNo);
+  assert.equal(secondCopy.data.fields.draftNo, firstCopy.data.fields.draftNo);
   assert.equal(new Set([firstCopy.id, secondCopy.id]).size, 1);
 
   const appHarness = loadSehviaAppInternals({ appPath, domain, orders: [draft] });
@@ -428,7 +435,7 @@ scenario('S1', 'Kontaktlinsenauftrag darf als Spezialablauf direkt Entwurf → B
   };
 });
 
-scenario('S2', 'Hausbesuch wird fachlich Ausgeliefert und bezahlt, ohne Zwischenstatus zu fälschen', () => {
+scenario('S2', 'Hausbesuch wird fachlich ausgeliefert und Zahlung getrennt verbucht', () => {
   const stages = ['Entwurf', 'Auftragsbestätigung', 'Bestellt', 'Fertigung', 'Abholbereit', 'Versand'];
   const results = [];
   stages.forEach((stage, index) => {
@@ -442,21 +449,22 @@ scenario('S2', 'Hausbesuch wird fachlich Ausgeliefert und bezahlt, ohne Zwischen
         houseVisitItems: [{ label: 'Hausbesuch', amount: 19 }]
       }
     }));
-    const completed = transition(
+    const delivered = transition(
       visit,
-      'Bezahlt',
-      'S2-house-completed-' + index,
+      'Ausgeliefert',
+      'S2-house-delivered-' + index,
       'house-visit-completed'
     );
-    assert.equal(completed.workflowStatus, 'Ausgeliefert', stage);
-    assert.equal(completed.paymentStatus, 'Bezahlt', stage);
-    assert.equal(completed.data.fields.paymentStatus, 'Bezahlt', stage);
-    results.push({ from: stage, workflowStatus: completed.workflowStatus, paymentStatus: completed.paymentStatus });
+    const paid = transition(delivered, 'Bezahlt', 'S2-house-payment-' + index, 'payment-recorded');
+    assert.equal(paid.workflowStatus, 'Ausgeliefert', stage);
+    assert.equal(paid.paymentStatus, 'Bezahlt', stage);
+    assert.equal(paid.data.fields.paymentStatus, 'Bezahlt', stage);
+    results.push({ from: stage, workflowStatus: paid.workflowStatus, paymentStatus: paid.paymentStatus });
   });
   const nonVisit = domain.normalizeOrder(fixture({ id: 'not-a-house-visit' }));
   expectDomainError(() => transition(
     nonVisit,
-    'Bezahlt',
+    'Ausgeliefert',
     'S2-non-visit',
     'house-visit-completed'
   ), 'ACTION_NOT_ALLOWED');
@@ -554,7 +562,8 @@ scenario('S5', 'App-Verdrahtung nutzt die zentralen Spezialaktionen und persiste
   const domainScriptPosition = indexSource.indexOf('sehvia-domain.js');
   const appScriptPosition = indexSource.indexOf('sehvia-app.js');
   assert.ok(domainScriptPosition >= 0 && appScriptPosition > domainScriptPosition);
-  assert.match(appSource, /domainStatusTransition\(entry,'Bezahlt','house-visit-completed'/);
+  assert.match(appSource, /domainStatusTransition\(entry,'Ausgeliefert','house-visit-completed'/);
+  assert.match(appSource, /domainStatusTransition\(entry,'Bezahlt','payment-recorded'/);
   assert.match(appSource, /'contact-order-placed'/);
   assert.match(appSource, /all\[index\]=\{\.\.\.saved,recycleBin:meta\}/);
   assert.match(appSource, /localSnapshot,remoteSnapshot/);
@@ -564,7 +573,8 @@ scenario('S5', 'App-Verdrahtung nutzt die zentralen Spezialaktionen und persiste
   return {
     indexLoadsDomainBeforeApp: domainScriptPosition < appScriptPosition,
     verifiedContracts: [
-      'house-visit-completed → Bezahlt',
+      'house-visit-completed → Ausgeliefert',
+      'payment-recorded → Zahlungsstatus Bezahlt',
       'contact-order-placed',
       'recycleBin-Metadaten',
       'localSnapshot + remoteSnapshot',

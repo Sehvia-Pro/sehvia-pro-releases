@@ -7,7 +7,19 @@
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
   'use strict';
 
-  var DOMAIN_VERSION = '1.0.1';
+  var DOMAIN_VERSION = '1.2.0';
+  var PROFESSIONAL_ADMIN = deepFreeze({
+    userId: 'admin-jennifer-gruhne',
+    name: 'Jennifer Gruhne',
+    role: 'Administratorin'
+  });
+  var NON_OVERRIDABLE_CONFLICTS = deepFreeze([
+    'invalid-technical-id', 'duplicate-technical-id', 'duplicate-public-number',
+    'ambiguous-customer-link', 'ambiguous-order-link', 'invalid-number',
+    'invalid-axis-or-prism', 'invoice-snapshot-integrity', 'document-snapshot-integrity',
+    'storage-failure', 'encryption-failure', 'authentication-failure',
+    'authorization-failure', 'tenant-boundary', 'mandatory-legal-requirement'
+  ]);
 
   function SehViaDomainError(code, message, details) {
     this.name = 'SehViaDomainError';
@@ -143,7 +155,7 @@
       id: 'Abholbereit',
       countsAsOrder: true,
       terminal: false,
-      meaning: 'Auftrag ist fertig oder eingetroffen und kann übergeben werden.'
+      meaning: 'Auftrag ist fertig und kann übergeben werden.'
     },
     {
       id: 'Versand',
@@ -156,12 +168,6 @@
       countsAsOrder: true,
       terminal: true,
       meaning: 'Auftrag wurde der Kundin oder dem Kunden übergeben.'
-    },
-    {
-      id: 'Storniert',
-      countsAsOrder: false,
-      terminal: true,
-      meaning: 'Auftrag wurde bewusst storniert.'
     }
   ]);
 
@@ -181,7 +187,6 @@
     'auftrags bestatigung': 'Auftragsbestätigung',
     'auftrag bestatigt': 'Auftragsbestätigung',
     'auftrag bestatigung': 'Auftragsbestätigung',
-    'completed': 'Auftragsbestätigung',
     'bestatigt': 'Auftragsbestätigung',
     'bestellt': 'Bestellt',
     'order placed': 'Bestellt',
@@ -191,25 +196,23 @@
     'bearbeitung': 'Fertigung',
     'in anpassung': 'Fertigung',
     'anpassung': 'Fertigung',
-    'abholbereit': 'Abholbereit',
-    'abhol bereit': 'Abholbereit',
     'eingetroffen': 'Abholbereit',
     'termin vereinbart': 'Abholbereit',
+    'abholbereit': 'Abholbereit',
+    'abhol bereit': 'Abholbereit',
     'fertig': 'Abholbereit',
     'bereit': 'Abholbereit',
     'versand': 'Versand',
     'im versand': 'Versand',
     'versandt': 'Versand',
     'verschickt': 'Versand',
+    'versendet': 'Versand',
     'ausgeliefert': 'Ausgeliefert',
     'abgegeben': 'Ausgeliefert',
     'abgeschlossen': 'Ausgeliefert',
+    'completed': 'Ausgeliefert',
     'bezahlt': 'Ausgeliefert',
-    'paid': 'Ausgeliefert',
-    'storniert': 'Storniert',
-    'storno': 'Storniert',
-    'cancelled': 'Storniert',
-    'canceled': 'Storniert'
+    'paid': 'Ausgeliefert'
   });
 
   var PAYMENT_ALIASES = deepFreeze({
@@ -268,13 +271,17 @@
 
   function rawStatusCandidates(order) {
     var fields = getFields(order);
-    var candidates = [
+    var explicit = [
       { path: 'workflowStatus', value: order && order.workflowStatus },
       { path: 'data.fields.workflowStatus', value: fields.workflowStatus },
-      { path: 'data.fields.savedWorkflowStatus', value: fields.savedWorkflowStatus },
-      { path: 'status', value: order && order.status },
-      { path: 'data.fields.status', value: fields.status }
+      { path: 'data.fields.savedWorkflowStatus', value: fields.savedWorkflowStatus }
     ];
+    var candidates = explicit.some(function (candidate) { return hasText(candidate.value); })
+      ? explicit
+      : [
+        { path: 'status', value: order && order.status },
+        { path: 'data.fields.status', value: fields.status }
+      ];
     var topMarker = fold(order && order.workflowStatus);
     var technicalMarker = fold(order && order.status);
     if (topMarker === 'papierkorb' || technicalMarker === 'recycle bin' || technicalMarker === 'papierkorb') {
@@ -410,16 +417,18 @@
 
     var workflowStatus = getWorkflowStatus(order);
     var paymentStatus = resolvePaymentStatus(order);
-    normalized.workflowStatus = workflowStatus;
-    normalized.data.fields.workflowStatus = workflowStatus;
+    // Legacy-Bezeichnungen werden nur lesend aufgelöst. Bereits gespeicherte
+    // Rohwerte bleiben bis zu einer ausdrücklichen Statusaktion unverändert.
+    if (!hasText(order.workflowStatus)) normalized.workflowStatus = workflowStatus;
+    if (!hasText(getFields(order).workflowStatus)) normalized.data.fields.workflowStatus = workflowStatus;
     if (Object.prototype.hasOwnProperty.call(normalized.data.fields, 'savedWorkflowStatus')) {
-      normalized.data.fields.savedWorkflowStatus = workflowStatus;
+      if (!hasText(getFields(order).savedWorkflowStatus)) normalized.data.fields.savedWorkflowStatus = workflowStatus;
     }
     normalized.paymentStatus = paymentStatus;
     normalized.data.fields.paymentStatus = paymentStatus;
 
     if (fold(order.status) !== 'recycle bin' && fold(order.status) !== 'papierkorb') {
-      normalized.status = workflowStatus === 'Entwurf' ? 'draft' : 'completed';
+      normalized.status = workflowStatus === 'Entwurf' || workflowStatus === 'Kostenvoranschlag' ? 'draft' : 'completed';
     }
 
     var audit = ensureBaselineAudit(order, workflowStatus, getAuditHistory(order));
@@ -480,7 +489,8 @@
           });
         }
       });
-      if (fold(order.status) === 'draft' && authoritative !== 'Entwurf') {
+      var authoritativeDefinition = STATUS_CATALOG.find(function (entry) { return entry.id === authoritative; });
+      if (fold(order.status) === 'draft' && authoritativeDefinition && authoritativeDefinition.countsAsOrder) {
         issues.push({
           code: 'TECHNICAL_STATUS_CONFLICT',
           path: 'status',
@@ -488,12 +498,13 @@
           message: 'Der technische Altstatus draft widerspricht dem fachlichen Status.'
         });
       }
-      if (fold(order.status) === 'completed' && authoritative === 'Entwurf') {
+      if (fold(order.status) === 'completed' &&
+          (authoritative === 'Entwurf' || authoritative === 'Kostenvoranschlag')) {
         issues.push({
           code: 'TECHNICAL_STATUS_CONFLICT',
           path: 'status',
           value: order.status,
-          message: 'Der technische Altstatus completed widerspricht dem fachlichen Status Entwurf.'
+          message: 'Der technische Altstatus completed widerspricht einem noch nicht regulären Vorgang.'
         });
       }
     }
@@ -567,7 +578,7 @@
     resolved.paymentStatus = paymentStatus;
     resolved.data.fields.paymentStatus = paymentStatus;
     if (fold(resolved.status) !== 'recycle bin' && fold(resolved.status) !== 'papierkorb') {
-      resolved.status = target === 'Entwurf' ? 'draft' : 'completed';
+      resolved.status = target === 'Entwurf' || target === 'Kostenvoranschlag' ? 'draft' : 'completed';
     }
     resolved.workflowStatusUpdatedAt = at;
     resolved.updatedAt = at;
@@ -685,7 +696,13 @@
       at: at,
       rawStatusValues: rawStatusValues
     };
-    return applyResolvedStatus(order, requestedTarget, paymentStatus, history.concat([event]), at);
+    var resolvedSource = deepClone(order);
+    if (!isObject(resolvedSource.data)) resolvedSource.data = {};
+    if (!isObject(resolvedSource.data.fields)) resolvedSource.data.fields = {};
+    if (requestedTarget === 'Entwurf') ensureLifecycleNumber(resolvedSource, 'draft', 'draftNo', context);
+    if (requestedTarget === 'Kostenvoranschlag') ensureLifecycleNumber(resolvedSource, 'quote', 'quoteNo', context);
+    if (isRegularOrder(requestedTarget)) ensureLifecycleNumber(resolvedSource, 'order', 'orderNo', context);
+    return applyResolvedStatus(resolvedSource, requestedTarget, paymentStatus, history.concat([event]), at);
   }
 
   var TRANSITION_MATRIX = deepFreeze({
@@ -693,43 +710,31 @@
       'Kostenvoranschlag': ['quote-created', 'status-selected'],
       'Auftragsbestätigung': ['order-confirmed', 'status-selected'],
       'Bestellt': ['contact-order-placed'],
-      'Ausgeliefert': ['house-visit-completed'],
-      'Storniert': ['cancel', 'status-selected']
+      'Ausgeliefert': ['house-visit-completed']
     },
     'Kostenvoranschlag': {
-      'Auftragsbestätigung': ['quote-approved'],
-      'Storniert': ['cancel', 'status-selected']
+      'Auftragsbestätigung': ['quote-approved']
     },
     'Auftragsbestätigung': {
       'Bestellt': ['order-placed', 'status-selected'],
-      'Fertigung': ['production-started', 'status-selected'],
-      'Ausgeliefert': ['house-visit-completed'],
-      'Storniert': ['cancel', 'status-selected']
+      'Ausgeliefert': ['house-visit-completed']
     },
     'Bestellt': {
       'Fertigung': ['production-started', 'status-selected'],
-      'Abholbereit': ['ready-for-pickup', 'status-selected'],
-      'Versand': ['shipment-started', 'status-selected'],
-      'Ausgeliefert': ['house-visit-completed'],
-      'Storniert': ['cancel', 'status-selected']
+      'Ausgeliefert': ['house-visit-completed']
     },
     'Fertigung': {
       'Abholbereit': ['ready-for-pickup', 'status-selected'],
-      'Versand': ['shipment-started', 'status-selected'],
-      'Ausgeliefert': ['house-visit-completed'],
-      'Storniert': ['cancel', 'status-selected']
+      'Ausgeliefert': ['house-visit-completed']
     },
     'Abholbereit': {
       'Versand': ['shipment-started', 'status-selected'],
-      'Ausgeliefert': ['delivered', 'status-selected', 'house-visit-completed'],
-      'Storniert': ['cancel', 'status-selected']
+      'Ausgeliefert': ['delivered', 'status-selected', 'house-visit-completed']
     },
     'Versand': {
-      'Ausgeliefert': ['delivered', 'status-selected', 'house-visit-completed'],
-      'Storniert': ['cancel', 'status-selected']
+      'Ausgeliefert': ['delivered', 'status-selected', 'house-visit-completed']
     },
-    'Ausgeliefert': {},
-    'Storniert': {}
+    'Ausgeliefert': {}
   });
 
   var STATUS_RANK = deepFreeze({
@@ -740,8 +745,7 @@
     'Fertigung': 4,
     'Abholbereit': 5,
     'Versand': 6,
-    'Ausgeliefert': 7,
-    'Storniert': 99
+    'Ausgeliefert': 7
   });
 
   function allowedTransitions(orderOrStatus) {
@@ -790,16 +794,63 @@
       Array.isArray(fields.houseVisitItems);
   }
 
+  function statusDefinition(orderOrStatus) {
+    var status = typeof orderOrStatus === 'string'
+      ? normalizeWorkflowStatus(orderOrStatus)
+      : getWorkflowStatus(orderOrStatus);
+    return STATUS_CATALOG.find(function (entry) { return entry.id === status; }) || null;
+  }
+
+  function isRegularOrder(orderOrStatus) {
+    var definition = statusDefinition(orderOrStatus);
+    return !!(definition && definition.countsAsOrder);
+  }
+
+  function lifecycleRecords(context, orderId) {
+    if (!context || !context.records) {
+      fail('MISSING_NUMBERING_RECORDS', 'Für eine kollisionssichere Umwandlung werden aktive und gelöschte Vorgänge benötigt.', {
+        orderId: orderId
+      });
+    }
+    return context.records;
+  }
+
+  function ensureLifecycleNumber(next, kind, field, context) {
+    var records = lifecycleRecords(context, next.id);
+    var current = getFields(next)[field];
+    if (hasText(current)) {
+      assertPublicNumberUnique(kind, current, records, next.id);
+      return String(current).trim();
+    }
+    var number = hasText(context[field])
+      ? String(context[field]).trim()
+      : allocatePublicNumber(kind, records, {
+        allowExistingConflicts: context.allowExistingNumberConflicts === true
+      });
+    assertPublicNumberUnique(kind, number, records, next.id);
+    next.data.fields[field] = number;
+    return number;
+  }
+
   function transitionOrder(order, target, context) {
     context = context || {};
     var next = normalizeOrder(order);
-    var from = next.workflowStatus;
+    var from = getWorkflowStatus(next);
     var targetLookup = workflowLookup(target, false);
     var to = targetLookup.workflowStatus;
     var operationId = hasText(context.operationId) ? String(context.operationId).trim() : '';
     var action = hasText(context.action) ? String(context.action).trim() : '';
     var actor = hasText(context.actor) ? String(context.actor).trim() : '';
     var history = getAuditHistory(next);
+
+    if (hasText(context.expectedUpdatedAt) && hasText(next.updatedAt) &&
+        String(context.expectedUpdatedAt) !== String(next.updatedAt)) {
+      fail('STALE_ORDER_VERSION', 'Der Auftrag wurde zwischenzeitlich geändert. Der aktuelle Stand muss erneut geprüft werden.', {
+        orderId: next.id,
+        expectedUpdatedAt: context.expectedUpdatedAt,
+        actualUpdatedAt: next.updatedAt
+      });
+    }
 
     if (operationId) {
       var previous = history.find(function (event) {
@@ -888,12 +939,11 @@
       }]);
       return next;
     }
-    if (targetLookup.paymentStatus === 'Bezahlt' && action !== 'house-visit-completed') {
-      fail('ACTION_NOT_ALLOWED', 'Zahlung und Auftragsfortschritt dürfen nur durch die dafür vorgesehene Fachaktion gemeinsam geändert werden.', {
-        from: from,
-        to: to,
-        action: action,
-        allowedAction: 'house-visit-completed'
+    if (targetLookup.paymentStatus) {
+      fail('PAYMENT_STATUS_NOT_WORKFLOW', 'Der Zahlungsstatus darf keinen Auftragsstatus verändern.', {
+        workflowStatus: from,
+        requested: target,
+        resolvedWorkflowStatus: to
       });
     }
     if (!operationId) {
@@ -924,6 +974,12 @@
       });
     }
     if (isCorrection) {
+      if (isRegularOrder(from) && !isRegularOrder(to)) {
+        fail('NON_ORDER_CORRECTION_FORBIDDEN', 'Ein regulärer Auftrag darf nicht in einen Entwurf oder Kostenvoranschlag zurückgestuft werden.', {
+          from: from,
+          to: to
+        });
+      }
       if (STATUS_RANK[to] >= STATUS_RANK[from]) {
         fail('ACTION_NOT_ALLOWED', 'status-correction ist ausschließlich für einen bewussten Statusrücksprung zulässig.', {
           from: from,
@@ -962,6 +1018,27 @@
       }
     }
 
+    if (from === 'Entwurf') {
+      if (/^E-\d+$/i.test(String(next.data.fields.orderNo || '').trim())) {
+        if (!hasText(next.data.fields.draftNo)) next.data.fields.draftNo = String(next.data.fields.orderNo).trim();
+        delete next.data.fields.orderNo;
+      }
+      var draftNo = ensureLifecycleNumber(next, 'draft', 'draftNo', context);
+      next.data.fields.originDraftNo = next.data.fields.originDraftNo || draftNo;
+    }
+    if (to === 'Kostenvoranschlag') {
+      ensureLifecycleNumber(next, 'quote', 'quoteNo', context);
+    }
+    if (from === 'Kostenvoranschlag') {
+      ensureLifecycleNumber(next, 'quote', 'quoteNo', context);
+    }
+    if (!isRegularOrder(from) && isRegularOrder(to)) {
+      ensureLifecycleNumber(next, 'order', 'orderNo', context);
+      if (from === 'Kostenvoranschlag' && hasText(next.data.fields.quoteNo)) {
+        next.data.fields.originQuoteNo = next.data.fields.originQuoteNo || next.data.fields.quoteNo;
+      }
+    }
+
     var at = nowIso(context.at);
     var eventId = hasText(context.eventId) ? String(context.eventId).trim() : eventIdFor(next.id, operationId);
     var eventCollision = history.find(function (event) {
@@ -982,6 +1059,9 @@
       to: to,
       action: action,
       actor: actor,
+      actorUserId: hasText(context.actorUserId) ? String(context.actorUserId).trim() : '',
+      actorRole: hasText(context.actorRole) ? String(context.actorRole).trim() : '',
+      sourceMask: hasText(context.sourceMask) ? String(context.sourceMask).trim() : '',
       reason: hasText(context.reason) ? String(context.reason).trim() : '',
       at: at
     };
@@ -990,18 +1070,13 @@
     if (Object.prototype.hasOwnProperty.call(next.data.fields, 'savedWorkflowStatus')) {
       next.data.fields.savedWorkflowStatus = to;
     }
-    next.status = to === 'Entwurf' ? 'draft' : 'completed';
+    next.status = to === 'Entwurf' || to === 'Kostenvoranschlag' ? 'draft' : 'completed';
     next.workflowStatusUpdatedAt = at;
     next.updatedAt = at;
     next.auditTrail = history.concat([event]);
 
-    if (targetLookup.paymentStatus === 'Bezahlt') {
-      next.paymentStatus = 'Bezahlt';
-      next.data.fields.paymentStatus = 'Bezahlt';
-    }
     if (to === 'Kostenvoranschlag') {
       next.data.fields.quoteCreatedAt = next.data.fields.quoteCreatedAt || at;
-      next.data.fields.quoteNo = next.data.fields.quoteNo || ('KV-' + (next.data.fields.orderNo || next.id));
       next.data.fields.quoteApprovedBy = '';
       next.data.fields.quoteApprovedAt = '';
       delete next.quoteApproval;
@@ -1024,7 +1099,7 @@
     if (targetDefinition && targetDefinition.countsAsOrder && !next.completedAt) {
       next.completedAt = at;
     }
-    if (to === 'Entwurf') delete next.completedAt;
+    if (to === 'Entwurf' || to === 'Kostenvoranschlag') delete next.completedAt;
     return next;
   }
 
@@ -1040,6 +1115,9 @@
     'workflowHistory',
     'invoiceIdentity',
     'duplication',
+    'professionalApprovals',
+    'confirmedRevision',
+    'confirmedAt',
     'recycleBin',
     'trash'
   ]);
@@ -1078,6 +1156,14 @@
     context = context || {};
     patch = isObject(patch) ? patch : {};
     var base = normalizeOrder(order);
+    if (hasText(context.expectedUpdatedAt) && hasText(base.updatedAt) &&
+        String(context.expectedUpdatedAt) !== String(base.updatedAt)) {
+      fail('STALE_ORDER_VERSION', 'Der Auftrag wurde zwischenzeitlich geändert. Die Änderungen werden nicht still überschrieben.', {
+        orderId: base.id,
+        expectedUpdatedAt: context.expectedUpdatedAt,
+        actualUpdatedAt: base.updatedAt
+      });
+    }
     var structured = Object.prototype.hasOwnProperty.call(patch, 'fields') ||
       Object.prototype.hasOwnProperty.call(patch, 'order');
     var fieldsPatch = structured ? patch.fields : patch;
@@ -1097,12 +1183,19 @@
     next.auditTrail = deepClone(base.auditTrail || []);
     if (base.invoiceIdentity) next.invoiceIdentity = deepClone(base.invoiceIdentity);
     if (base.duplication) next.duplication = deepClone(base.duplication);
+    if (base.professionalApprovals) next.professionalApprovals = deepClone(base.professionalApprovals);
+    if (base.confirmedRevision) next.confirmedRevision = base.confirmedRevision;
+    if (base.confirmedAt) next.confirmedAt = base.confirmedAt;
     next.data.fields.workflowStatus = base.workflowStatus;
     next.data.fields.paymentStatus = base.paymentStatus;
     if (Object.prototype.hasOwnProperty.call(base.data.fields, 'savedWorkflowStatus')) {
       next.data.fields.savedWorkflowStatus = base.workflowStatus;
     }
     next.updatedAt = context.at ? nowIso(context.at) : new Date().toISOString();
+    if (context.confirmed === true) {
+      next.confirmedRevision = Number(base.confirmedRevision || 0) + 1;
+      next.confirmedAt = next.updatedAt;
+    }
     return normalizeOrder(next);
   }
 
@@ -1131,9 +1224,10 @@
   }
 
   var NUMBER_KINDS = deepFreeze({
+    draft: { minimum: 1, prefix: 'E-', pad: 5 },
     order: { minimum: 10140, prefix: '', pad: 0 },
     invoice: { minimum: 237, prefix: 'R-', pad: 5 },
-    quote: { minimum: 1, prefix: 'KV-', pad: 5 },
+    quote: { minimum: 1, prefix: 'KVA-', pad: 5 },
     customer: { minimum: 201, prefix: 'K-', pad: 5 }
   });
 
@@ -1150,6 +1244,9 @@
 
   function numberOf(record, kind) {
     var fields = getFields(record);
+    if (kind === 'draft') {
+      return fields.draftNo || record.draftNo || '';
+    }
     if (kind === 'order') {
       return fields.orderNo || record.orderNo || record.orderNumber || record.publicNumber || '';
     }
@@ -1177,15 +1274,18 @@
       .replace(/\s+/g, '');
   }
 
+  function standaloneCustomerTechnicalId(record) {
+    if (!isObject(record) || isObject(record.data)) return '';
+    if (hasText(record.orderNo) || hasText(record.workflowStatus) || hasText(record.status) || hasText(record.draftNo) || hasText(record.quoteNo)) return '';
+    var publicNumber = normalizedPublicNumber(record.customerNo);
+    var candidate = record.customerId || record.customer_id || record.customerMasterId || record.id || '';
+    return hasText(candidate) && normalizedPublicNumber(candidate) !== publicNumber ? String(candidate).trim() : '';
+  }
+
   function recordIdentity(record, index, kind) {
     if (kind === 'customer') {
-      var fields = getFields(record);
-      var customerReference = record && (
-        record.customerId ||
-        record.customer_id ||
-        record.customerNo ||
-        record.customerMasterId
-      ) || fields.customerId || fields.customer_id || fields.customerNo || fields.customerMasterId;
+      var identity = getCustomerIdentity(record);
+      var customerReference = identity.customerId || identity.customerNo;
       if (hasText(customerReference)) return 'customer:' + String(customerReference).trim();
     }
     if (hasText(record && record.id)) return 'id:' + record.id;
@@ -1237,7 +1337,11 @@
   function assertNoExistingNumberConflicts(kind, records) {
     var conflicts = publicNumberConflicts(kind, records);
     if (conflicts.length) {
-      fail('DUPLICATE_PUBLIC_NUMBER', 'Vor der Nummernvergabe wurden bereits doppelte öffentliche Nummern gefunden.', {
+      var first = conflicts[0];
+      var message = kind === 'customer'
+        ? 'Die Kundennummer ' + first.number + ' ist zwei unterschiedlichen Kundenstammsätzen zugeordnet.'
+        : 'Die ' + ({ draft: 'Entwurfsnummer', order: 'Auftragsnummer', invoice: 'Rechnungsnummer', quote: 'KVA-Nummer' }[kind] || 'öffentliche Nummer') + ' ' + first.number + ' ist unterschiedlichen Datensätzen zugeordnet.';
+      fail('DUPLICATE_PUBLIC_NUMBER', message, {
         kind: kind,
         conflicts: conflicts
       });
@@ -1250,12 +1354,13 @@
     return config.prefix + digits;
   }
 
-  function allocatePublicNumber(kind, records) {
+  function allocatePublicNumber(kind, records, options) {
     var config = NUMBER_KINDS[kind];
     if (!config) {
       fail('UNSUPPORTED_NUMBER_KIND', 'Diese Nummernart wird nicht unterstützt.', { kind: kind });
     }
-    assertNoExistingNumberConflicts(kind, records);
+    options = options || {};
+    if (options.allowExistingConflicts !== true) assertNoExistingNumberConflicts(kind, records);
     var used = new Set();
     var maximum = config.minimum - 1;
     flattenRecords(records).forEach(function (record) {
@@ -1325,6 +1430,7 @@
     var explicitTechnicalIds = uniqueReferences([
       order.customerId,
       order.customer_id,
+      standaloneCustomerTechnicalId(order),
       fields.customerId,
       fields.customer_id
     ]);
@@ -1368,6 +1474,9 @@
     'payment',
     'paymentPlan',
     'paidAt',
+    'draftNo',
+    'originDraftNo',
+    'originQuoteNo',
     'approval',
     'quoteApproval',
     'shipment',
@@ -1392,6 +1501,9 @@
     'paymentReference',
     'paymentTransactionId',
     'paidAt',
+    'draftNo',
+    'originDraftNo',
+    'originQuoteNo',
     'quoteNo',
     'quoteCreatedAt',
     'quoteApprovedBy',
@@ -1462,10 +1574,10 @@
         sourceOrderId: sourceId
       });
     }
-    var orderNo = hasText(context.orderNo)
-      ? String(context.orderNo).trim()
-      : allocatePublicNumber('order', records);
-    assertPublicNumberUnique('order', orderNo, records);
+    var draftNo = hasText(context.draftNo)
+      ? String(context.draftNo).trim()
+      : allocatePublicNumber('draft', records);
+    assertPublicNumberUnique('draft', draftNo, records);
 
     var copy = deepClone(source);
     DUPLICATE_TOP_LEVEL_REMOVE.forEach(function (key) { delete copy[key]; });
@@ -1481,13 +1593,14 @@
       operationId: operationId,
       createdAt: at
     };
-    if (Object.prototype.hasOwnProperty.call(source, 'orderNo')) copy.orderNo = orderNo;
-    if (Object.prototype.hasOwnProperty.call(source, 'orderNumber')) copy.orderNumber = orderNo;
+    delete copy.orderNo;
+    delete copy.orderNumber;
     if (!isObject(copy.data)) copy.data = {};
     if (!isObject(copy.data.fields)) copy.data.fields = {};
     DUPLICATE_FIELD_REMOVE.forEach(function (key) { delete copy.data.fields[key]; });
     copy.data.recordId = id;
-    copy.data.fields.orderNo = orderNo;
+    delete copy.data.fields.orderNo;
+    copy.data.fields.draftNo = draftNo;
     copy.data.fields.date = at.slice(0, 10);
     copy.data.fields.workflowStatus = 'Entwurf';
     copy.data.fields.paymentStatus = 'Offen';
@@ -1570,6 +1683,12 @@
   function ensureInvoiceIdentity(order, context) {
     context = context || {};
     var next = normalizeOrder(order);
+    if (!isRegularOrder(next)) {
+      fail('NON_BILLABLE_STATUS', 'Entwürfe und Kostenvoranschläge dürfen keine Rechnung oder Rechnungsposition erzeugen.', {
+        orderId: next.id,
+        workflowStatus: getWorkflowStatus(next)
+      });
+    }
     var operationId = hasText(context.operationId) ? String(context.operationId).trim() : '';
     if (!operationId) {
       fail('MISSING_OPERATION_ID', 'Für die Rechnungserstellung wird eine operationId benötigt.', {
@@ -1899,7 +2018,7 @@
     var paymentStatus = selectThreeWay(b.paymentStatus, l.paymentStatus, r.paymentStatus);
     merged.workflowStatus = workflowStatus;
     merged.paymentStatus = paymentStatus;
-    merged.status = workflowStatus === 'Entwurf' ? 'draft' : 'completed';
+    merged.status = workflowStatus === 'Entwurf' || workflowStatus === 'Kostenvoranschlag' ? 'draft' : 'completed';
     merged.auditTrail = unionAudits(l, r);
     merged.workflowStatusUpdatedAt = latestTimestamp([
       b.workflowStatusUpdatedAt,
@@ -1918,6 +2037,98 @@
     return { order: merged, conflicts: [] };
   }
 
+  function professionalApprovalFingerprint(order, input) {
+    input = input || {};
+    var completionStatus = String(input.conflictType || '') === 'order-completion-review' ? (input.newStatus || '') : null;
+    return stableHash(stableStringify({
+      orderId: order && order.id,
+      conflictType: String(input.conflictType || ''),
+      values: input.values || {},
+      previousStatus: completionStatus === null ? (input.previousStatus || '') : completionStatus,
+      newStatus: input.newStatus || ''
+    }));
+  }
+
+  function createProfessionalApproval(order, input) {
+    input = input || {};
+    var next = normalizeOrder(order);
+    var conflictType = String(input.conflictType || '').trim();
+    if (!hasText(next.id) || !conflictType || !isObject(input.values)) {
+      fail('INVALID_APPROVAL', 'Auftrag, Konfliktart und bestätigte Werte werden für die Freigabe benötigt.');
+    }
+    if (input.technical === true || NON_OVERRIDABLE_CONFLICTS.indexOf(conflictType) >= 0) {
+      fail('TECHNICAL_APPROVAL_FORBIDDEN', 'Dieser technische oder rechtlich zwingende Fehler kann nicht fachlich freigegeben werden.', {
+        orderId: next.id, conflictType: conflictType
+      });
+    }
+    if (input.identityConfirmed !== true || input.confirmed !== true ||
+        String(input.approvedBy || '').trim() !== PROFESSIONAL_ADMIN.name ||
+        String(input.approverUserId || '').trim() !== PROFESSIONAL_ADMIN.userId) {
+      fail('APPROVAL_IDENTITY_REQUIRED', 'Die Vorauswahl erteilt keine Freigabe. Jennifer Gruhne muss Identität und Entscheidung ausdrücklich bestätigen.');
+    }
+    var reason = String(input.reason || '').trim() || 'Fachlich bestätigt – keine Begründung angegeben.';
+    var fingerprint = professionalApprovalFingerprint(next, input);
+    if (hasText(input.fingerprint) && String(input.fingerprint) !== fingerprint) {
+      fail('APPROVAL_FINGERPRINT_MISMATCH', 'Die angezeigten Werte haben sich vor der Freigabe geändert.');
+    }
+    var operationId = String(input.operationId || '').trim();
+    if (!operationId) fail('MISSING_OPERATION_ID', 'Die Freigabe benötigt eine eindeutige operationId.');
+    var approvals = Array.isArray(next.professionalApprovals) ? deepClone(next.professionalApprovals) : [];
+    var existing = approvals.find(function (approval) { return approval.operationId === operationId; });
+    if (existing) {
+      if (existing.fingerprint === fingerprint) return next;
+      fail('OPERATION_ID_REUSED', 'Die operationId wurde bereits für eine andere Freigabe verwendet.');
+    }
+    var at = nowIso(input.at);
+    var approvalId = 'approval-' + stableHash(String(next.id) + '|' + conflictType + '|' + fingerprint + '|' + operationId);
+    var approval = {
+      approvalId: approvalId,
+      operationId: operationId,
+      orderId: next.id,
+      conflictType: conflictType,
+      values: deepClone(input.values),
+      previousStatus: input.previousStatus || '',
+      newStatus: input.newStatus || '',
+      fingerprint: fingerprint,
+      approvedBy: PROFESSIONAL_ADMIN.name,
+      approverUserId: PROFESSIONAL_ADMIN.userId,
+      role: PROFESSIONAL_ADMIN.role,
+      at: at,
+      sourceMask: String(input.sourceMask || '').trim(),
+      reason: reason,
+      appVersion: String(input.appVersion || '').trim()
+    };
+    next.professionalApprovals = approvals.concat([approval]);
+    next.auditTrail = getAuditHistory(next).concat([{
+      eventId: 'evt-' + stableHash(approvalId + '|audit'),
+      operationId: operationId,
+      orderId: next.id,
+      dimension: 'professional-approval',
+      action: 'professional-approved',
+      actor: PROFESSIONAL_ADMIN.name,
+      actorUserId: PROFESSIONAL_ADMIN.userId,
+      actorRole: PROFESSIONAL_ADMIN.role,
+      sourceMask: approval.sourceMask,
+      reason: reason,
+      conflictType: conflictType,
+      fingerprint: fingerprint,
+      approvalId: approvalId,
+      at: at
+    }]);
+    next.updatedAt = at;
+    return normalizeOrder(next);
+  }
+
+  function hasProfessionalApproval(order, input) {
+    input = input || {};
+    var fingerprint = professionalApprovalFingerprint(order, input);
+    return (Array.isArray(order && order.professionalApprovals) ? order.professionalApprovals : []).some(function (approval) {
+      return approval && approval.conflictType === String(input.conflictType || '') &&
+        approval.fingerprint === fingerprint && approval.approvedBy === PROFESSIONAL_ADMIN.name &&
+        approval.approverUserId === PROFESSIONAL_ADMIN.userId;
+    });
+  }
+
   return deepFreeze({
     version: DOMAIN_VERSION,
     SehViaDomainError: SehViaDomainError,
@@ -1925,6 +2136,8 @@
     WORKFLOW_STATUSES: WORKFLOW_STATUSES,
     PAYMENT_STATUSES: PAYMENT_STATUSES,
     STATUS_ALIASES: STATUS_ALIASES,
+    PROFESSIONAL_ADMIN: PROFESSIONAL_ADMIN,
+    NON_OVERRIDABLE_CONFLICTS: NON_OVERRIDABLE_CONFLICTS,
     TRANSITION_MATRIX: TRANSITION_MATRIX,
     normalizeWorkflowStatus: normalizeWorkflowStatus,
     normalizePaymentStatus: normalizePaymentStatus,
@@ -1934,6 +2147,7 @@
     requiresCorrection: requiresCorrection,
     resolveOrderStatus: resolveOrderStatus,
     getAuditHistory: getAuditHistory,
+    isRegularOrder: isRegularOrder,
     allowedTransitions: allowedTransitions,
     isTransitionAllowed: isTransitionAllowed,
     transitionOrder: transitionOrder,
@@ -1949,6 +2163,9 @@
     verifyInvoiceIdentity: verifyInvoiceIdentity,
     detectMergeConflicts: detectMergeConflicts,
     mergeOrder: mergeOrder,
+    professionalApprovalFingerprint: professionalApprovalFingerprint,
+    createProfessionalApproval: createProfessionalApproval,
+    hasProfessionalApproval: hasProfessionalApproval,
     stableStringify: stableStringify
   });
 });

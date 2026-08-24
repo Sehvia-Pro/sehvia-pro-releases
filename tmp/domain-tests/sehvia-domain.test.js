@@ -71,7 +71,8 @@ function transition(source, target, operationId, action, extra) {
     action: action,
     actor: 'Testperson',
     reason: 'Automatisierter Test',
-    at: '2026-08-21T09:00:00.000Z'
+    at: '2026-08-21T09:00:00.000Z',
+    records: { active: [source], trash: [] }
   }, extra || {}));
 }
 
@@ -96,23 +97,26 @@ test('kanonischer Statuskatalog ist vollständig und eindeutig', () => {
     'Fertigung',
     'Abholbereit',
     'Versand',
-    'Ausgeliefert',
-    'Storniert'
+    'Ausgeliefert'
   ]);
   assert.equal(new Set(domain.WORKFLOW_STATUSES).size, domain.WORKFLOW_STATUSES.length);
   assert.equal(domain.STATUS_CATALOG.find(item => item.id === 'Kostenvoranschlag').countsAsOrder, false);
   assert.equal(domain.STATUS_CATALOG.find(item => item.id === 'Ausgeliefert').terminal, true);
+  assert.equal(domain.STATUS_CATALOG.some(item => item.id === 'Bezahlt'), false);
 });
 
 test('Legacy-Statuswerte werden fachlich kanonisch abgebildet', () => {
   const cases = new Map([
     ['KVA', 'Kostenvoranschlag'],
+    ['Fertigung', 'Fertigung'],
     ['In Fertigung', 'Fertigung'],
     ['In Anpassung', 'Fertigung'],
     ['Eingetroffen', 'Abholbereit'],
     ['Termin vereinbart', 'Abholbereit'],
     ['Versandt', 'Versand'],
     ['Auftrag bestätigt', 'Auftragsbestätigung'],
+    ['Abgeschlossen', 'Ausgeliefert'],
+    ['completed', 'Ausgeliefert'],
     ['Bezahlt', 'Ausgeliefert']
   ]);
   cases.forEach((expected, legacy) => {
@@ -124,7 +128,8 @@ test('Legacy-Statuswerte werden fachlich kanonisch abgebildet', () => {
     fields: { workflowStatus: 'Bezahlt' }
   });
   const normalized = domain.normalizeOrder(paid);
-  assert.equal(normalized.workflowStatus, 'Ausgeliefert');
+  assert.equal(normalized.workflowStatus, 'Bezahlt');
+  assert.equal(domain.getWorkflowStatus(normalized), 'Ausgeliefert');
   assert.equal(normalized.paymentStatus, 'Bezahlt');
   assert.equal(normalized.data.fields.paymentStatus, 'Bezahlt');
 });
@@ -173,7 +178,8 @@ test('unbekannter Legacy-Status kann nur explizit und vollständig auditiert auf
     operationId: 'resolve-legacy',
     actor: 'Nelly Krystek',
     reason: 'Papierakte geprüft und Fertigungsstand bestätigt.',
-    at: '2026-08-21T10:15:00.000Z'
+    at: '2026-08-21T10:15:00.000Z',
+    records: { active: [legacy], trash: [] }
   });
   assert.deepEqual(legacy, before);
   assert.equal(resolved.workflowStatus, 'Fertigung');
@@ -232,7 +238,8 @@ test('bekannte widersprüchliche Statusspiegel besitzen denselben expliziten Rep
     operationId: 'resolve-conflicting-mirrors',
     actor: 'Nelly Krystek',
     reason: 'Auftragsakte und unterschriebene Bestätigung abgeglichen.',
-    at: '2026-08-21T10:20:00.000Z'
+    at: '2026-08-21T10:20:00.000Z',
+    records: { active: [inconsistent], trash: [] }
   });
   assert.equal(resolved.workflowStatus, 'Auftragsbestätigung');
   assert.equal(resolved.data.fields.workflowStatus, 'Auftragsbestätigung');
@@ -288,8 +295,8 @@ test('normalizeOrder verwendet top-level als Single Source und mutiert die Einga
   const normalized = domain.normalizeOrder(source);
   assert.deepEqual(source, before);
   assert.equal(normalized.workflowStatus, 'Bestellt');
-  assert.equal(normalized.data.fields.workflowStatus, 'Bestellt');
-  assert.equal(normalized.data.fields.savedWorkflowStatus, 'Bestellt');
+  assert.equal(normalized.data.fields.workflowStatus, 'Entwurf');
+  assert.equal(normalized.data.fields.savedWorkflowStatus, 'In Anpassung');
   assert.equal(normalized.data.fields.note, 'bleibt erhalten');
   assert.equal(normalized.status, 'completed');
   assert.equal(normalized.paymentStatus, 'Offen');
@@ -301,7 +308,7 @@ test('Legacy completed und draft haben rückwärtskompatible Fallbacks', () => {
   const completed = order({ workflowStatus: undefined, status: 'completed', fields: { workflowStatus: undefined } });
   delete completed.workflowStatus;
   delete completed.data.fields.workflowStatus;
-  assert.equal(domain.getWorkflowStatus(completed), 'Auftragsbestätigung');
+  assert.equal(domain.getWorkflowStatus(completed), 'Ausgeliefert');
   const draft = order({ workflowStatus: undefined, status: 'draft', fields: { workflowStatus: undefined } });
   delete draft.workflowStatus;
   delete draft.data.fields.workflowStatus;
@@ -311,14 +318,14 @@ test('Legacy completed und draft haben rückwärtskompatible Fallbacks', () => {
 test('erstmalige Normalisierung erzeugt genau einen idempotenten Baseline-Audit', () => {
   const legacy = order({
     status: 'completed',
-    workflowStatus: 'In Fertigung',
-    fields: { workflowStatus: 'In Fertigung' }
+    workflowStatus: 'Fertigung',
+    fields: { workflowStatus: 'Fertigung' }
   });
   const first = domain.normalizeOrder(legacy);
   assert.equal(first.auditTrail.length, 1);
   assert.equal(first.auditTrail[0].action, 'baseline-normalized');
   assert.match(first.auditTrail[0].operationId, /^baseline-normalized:/);
-  assert.match(first.auditTrail[0].reason, /Legacy-Status/);
+  assert.match(first.auditTrail[0].reason, /Ausgangsstand/);
   assert.deepEqual(Object.keys(first.auditTrail[0]).sort(), [
     'action', 'actor', 'at', 'eventId', 'from', 'operationId', 'orderId', 'reason', 'to'
   ]);
@@ -331,8 +338,7 @@ test('erstmalige Normalisierung erzeugt genau einen idempotenten Baseline-Audit'
 
 test('Übergangsmatrix liefert nur explizit erlaubte Ziele', () => {
   assert.deepEqual(domain.allowedTransitions('Kostenvoranschlag'), [
-    'Auftragsbestätigung',
-    'Storniert'
+    'Auftragsbestätigung'
   ]);
   assert.equal(domain.isTransitionAllowed('Bestellt', 'Fertigung', 'status-selected'), true);
   assert.equal(domain.isTransitionAllowed('Bestellt', 'Entwurf', 'status-selected'), false);
@@ -402,7 +408,7 @@ test('Rücksprung ist nur als begründete status-correction erlaubt', () => {
   }), 'MISSING_OPERATION_ID');
 });
 
-test('Hausbesuch kann nur mit house-visit-completed direkt ausgeliefert werden', () => {
+test('Hausbesuch wird fachlich ausgeliefert; Zahlung bleibt eine getrennte Dimension', () => {
   const visitDraft = domain.normalizeOrder(order({
     paymentStatus: 'Bezahlt',
     fields: {
@@ -441,6 +447,30 @@ test('Hausbesuch kann nur mit house-visit-completed direkt ausgeliefert werden',
     'house-visit-completed'
   );
   assert.equal(deliveredFromConfirmation.workflowStatus, 'Ausgeliefert');
+
+  const unpaidDraft = domain.normalizeOrder(order({
+    id: 'house-paid-separately',
+    paymentStatus: 'Offen',
+    fields: { orderType: 'Hausbesuch', paymentStatus: 'Offen' }
+  }));
+  expectCode(() => transition(
+    unpaidDraft,
+    'Bezahlt',
+    'visit-paid-direct',
+    'house-visit-completed'
+  ), 'PAYMENT_STATUS_NOT_WORKFLOW');
+  const delivered = transition(unpaidDraft, 'Ausgeliefert', 'visit-delivered', 'house-visit-completed');
+  const paid = domain.transitionOrder(delivered, 'Bezahlt', {
+    operationId: 'visit-payment-recorded',
+    action: 'payment-recorded',
+    actor: 'Testperson',
+    at: '2026-08-21T10:00:00.000Z'
+  });
+  assert.equal(paid.workflowStatus, 'Ausgeliefert');
+  assert.equal(paid.paymentStatus, 'Bezahlt');
+  assert.equal(paid.data.fields.workflowStatus, 'Ausgeliefert');
+  assert.equal(paid.data.fields.paymentStatus, 'Bezahlt');
+  assert.equal(paid.auditTrail.at(-1).dimension, 'payment');
 });
 
 test('house-visit-completed deckt alle nichtterminalen echten Hausbesuchsstatus ab', () => {
@@ -488,22 +518,13 @@ test('house-visit-completed deckt alle nichtterminalen echten Hausbesuchsstatus 
     'house-visit-completed'
   ), 'INVALID_TRANSITION');
 
-  const cancelled = domain.normalizeOrder(order({
+  const cancelledLegacy = order({
     status: 'completed',
-    workflowStatus: 'Storniert',
-    fields: {
-      workflowStatus: 'Storniert',
-      orderType: 'Hausbesuch'
-    }
-  }));
-  expectCode(() => transition(
-    cancelled,
-    'Ausgeliefert',
-    'house-cancelled-terminal',
-    'house-visit-completed'
-  ), 'INVALID_TRANSITION');
+    workflowStatus: 'cancelled',
+    fields: { workflowStatus: 'cancelled', orderType: 'Hausbesuch' }
+  });
+  expectCode(() => domain.normalizeOrder(cancelledLegacy), 'UNKNOWN_STATUS');
   assert.deepEqual(domain.allowedTransitions('Ausgeliefert'), []);
-  assert.deepEqual(domain.allowedTransitions('Storniert'), []);
 
   assert.equal(domain.isTransitionAllowed('Entwurf', 'Ausgeliefert', 'status-selected'), false);
   assert.equal(domain.isTransitionAllowed('Auftragsbestätigung', 'Ausgeliefert', 'status-selected'), false);
@@ -541,7 +562,7 @@ test('Zahlungsverbuchung ist eine eigene idempotente und auditierte Aktion', () 
   expectCode(() => domain.transitionOrder(delivered, 'Bezahlt', {}), 'MISSING_OPERATION_ID');
   expectCode(() => domain.transitionOrder(delivered, 'Bezahlt', {
     operationId: 'payment-wrong-action',
-    action: 'status-selected',
+    action: 'delivered',
     actor: 'Testperson'
   }), 'ACTION_NOT_ALLOWED');
   const paid = domain.transitionOrder(delivered, 'Bezahlt', {
@@ -704,7 +725,8 @@ test('Szenario B und C: Duplikat ist neuer Auftrag desselben stabilen Kunden', (
   });
   assert.equal(copy.id, 'copy-1');
   assert.equal(copy.data.recordId, 'copy-1');
-  assert.equal(copy.data.fields.orderNo, '10142');
+  assert.equal(copy.data.fields.orderNo, undefined);
+  assert.equal(copy.data.fields.draftNo, 'E-00001');
   assert.equal(copy.workflowStatus, 'Entwurf');
   assert.equal(copy.status, 'draft');
   assert.equal(copy.paymentStatus, 'Offen');
@@ -724,6 +746,12 @@ test('Szenario B und C: Duplikat ist neuer Auftrag desselben stabilen Kunden', (
     operationId: 'duplicate-once',
     createdAt: '2026-08-22T08:30:00.000Z'
   });
+});
+
+test('Reparaturstand exportiert keine Messwertvorschlagslogik', () => {
+  assert.equal(domain.selectLatestMeasurementSources, undefined);
+  assert.equal(domain.REFRACTION_SUGGESTION_FIELDS, undefined);
+  assert.equal(domain.CENTERING_SUGGESTION_FIELDS, undefined);
 });
 
 test('Technische Kunden-ID und öffentliche Kundennummer bleiben beim Duplizieren getrennt', () => {
@@ -746,7 +774,7 @@ test('Technische Kunden-ID und öffentliche Kundennummer bleiben beim Dupliziere
     operationId: 'duplicate-separated-customer-identity',
     records: [source],
     id: 'copy-separated-customer-identity',
-    orderNo: '10141',
+    draftNo: 'E-00041',
     at: '2026-08-22T08:30:00.000Z'
   });
   assert.equal(copy.customerId, 'customer-uuid-4711');
@@ -767,18 +795,18 @@ test('Szenario G: gleiche Duplikat-operationId erzeugt höchstens einen Auftrag'
     operationId: 'dup-idempotent',
     records: [source],
     id: 'copy-idempotent',
-    orderNo: '10141',
+    draftNo: 'E-00041',
     at: '2026-08-22T09:00:00.000Z'
   });
   const second = domain.duplicateOrder(source, {
     operationId: 'dup-idempotent',
     records: [source, JSON.parse(JSON.stringify(first))],
     id: 'would-have-been-another-id',
-    orderNo: '10999',
+    draftNo: 'E-00099',
     at: '2026-08-22T10:00:00.000Z'
   });
   assert.equal(second.id, first.id);
-  assert.equal(second.data.fields.orderNo, first.data.fields.orderNo);
+  assert.equal(second.data.fields.draftNo, first.data.fields.draftNo);
   assert.deepEqual(second.duplication, first.duplication);
   const third = domain.duplicateOrder(source, {
     operationId: 'dup-conscious-second',
@@ -787,7 +815,7 @@ test('Szenario G: gleiche Duplikat-operationId erzeugt höchstens einen Auftrag'
     at: '2026-08-22T10:00:00.000Z'
   });
   assert.notEqual(third.id, first.id);
-  assert.notEqual(third.data.fields.orderNo, first.data.fields.orderNo);
+  assert.notEqual(third.data.fields.draftNo, first.data.fields.draftNo);
 });
 
 test('Duplizieren ohne stabile Kundenreferenz wird nicht als Kundenanlage missverstanden', () => {
@@ -811,7 +839,8 @@ test('öffentliche Nummern reservieren aktive und Papierkorb-Datensätze', () =>
     fields: { invoiceJson: JSON.stringify({ invoiceNo: 'R-00239' }) }
   });
   assert.equal(domain.allocatePublicNumber('invoice', { active: [invoiceActive], trash: [invoiceTrash] }), 'R-00240');
-  assert.equal(domain.allocatePublicNumber('quote', []), 'KV-00001');
+  assert.equal(domain.allocatePublicNumber('draft', []), 'E-00001');
+  assert.equal(domain.allocatePublicNumber('quote', []), 'KVA-00001');
   const customerOrderOne = order({
     id: 'customer-order-one',
     fields: { customerNo: 'K-00201', customerMasterId: 'K-00201' }
@@ -857,6 +886,10 @@ test('bestehende doppelte öffentliche Nummern werden vor weiterer Vergabe gemel
     active: [first],
     trash: [second]
   }), 'DUPLICATE_PUBLIC_NUMBER');
+  assert.equal(domain.allocatePublicNumber('order', {
+    active: [first],
+    trash: [second]
+  }, { allowExistingConflicts: true }), '10141');
   expectCode(() => domain.allocatePublicNumber('unknown', []), 'UNSUPPORTED_NUMBER_KIND');
 });
 
@@ -958,7 +991,7 @@ test('konfliktfreier Dreiwege-Merge kombiniert Inhalt und Statusfortschritt', ()
   assert.ok(result.order.auditTrail.some(event => event.operationId === 'merge-order-placed'));
 });
 
-test('Merge erkennt Inhaltskonflikte, divergente Status und unbestätigte Rücksprünge', () => {
+test('Merge erkennt Inhaltskonflikte, divergente Statusstände und unbestätigte Rücksprünge', () => {
   const base = transition(
     domain.normalizeOrder(order()),
     'Auftragsbestätigung',
@@ -978,7 +1011,7 @@ test('Merge erkennt Inhaltskonflikte, divergente Status und unbestätigte Rücks
   ));
 
   const localStatus = transition(base, 'Bestellt', 'merge-left-status', 'order-placed');
-  const remoteStatus = transition(base, 'Fertigung', 'merge-right-status', 'production-started');
+  const remoteStatus = transition(localStatus, 'Fertigung', 'merge-right-status', 'production-started');
   const statusResult = domain.mergeOrder(base, localStatus, remoteStatus);
   assert.equal(statusResult.order, null);
   assert.ok(statusResult.conflicts.some(conflict => conflict.code === 'WORKFLOW_STATUS_CONFLICT'));

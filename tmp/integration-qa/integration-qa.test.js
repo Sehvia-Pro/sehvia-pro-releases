@@ -16,6 +16,11 @@ const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function baseOrder(status = 'Entwurf', id = 'order-qa-1', orderNo = '10140') {
+  const lifecycle = status === 'Entwurf'
+    ? { draftNo: 'E-00001' }
+    : status === 'Kostenvoranschlag'
+      ? { quoteNo: 'KVA-00001' }
+      : { orderNo };
   return domain.normalizeOrder({
     id,
     status: status === 'Entwurf' ? 'draft' : 'completed',
@@ -25,7 +30,7 @@ function baseOrder(status = 'Entwurf', id = 'order-qa-1', orderNo = '10140') {
     data: {
       recordId: id,
       fields: {
-        orderNo,
+        ...lifecycle,
         customerNo: 'K-00471',
         customerMasterId: 'K-00471',
         firstName: 'Max',
@@ -45,7 +50,8 @@ function transition(order, target, operationId, action = 'status-selected', extr
     actor: 'QA',
     reason: Object.prototype.hasOwnProperty.call(extra, 'reason') ? extra.reason : 'QA-Prüfung',
     approvedBy: extra.approvedBy,
-    at: extra.at || '2026-08-21T09:00:00.000Z'
+    at: extra.at || '2026-08-21T09:00:00.000Z',
+    records: extra.records || { active: [order], trash: [] }
   });
 }
 
@@ -79,12 +85,13 @@ test('Statusquelle bleibt nach Inhaltsänderung und JSON-Roundtrip unverändert'
   assert.equal(reloaded.data.fields.orderNotes, 'geändert');
 });
 
-test('Abschlussintegration in index.html speichert Inhalt und überführt nur Entwurf', () => {
-  const completeLine = indexSource.split(/\r?\n/).find(line => line.includes("$('#completeOrder').onclick")) || '';
-  assert.match(completeLine, /saveOrderContent\(previous/);
-  assert.match(completeLine, /getWorkflowStatus\(entry\)==='Entwurf'/);
-  assert.match(completeLine, /transitionOrder\(entry,'Auftragsbestätigung'/);
-  assert.match(completeLine, /Der Status .* blieb unverändert/);
+test('Abschlussintegration speichert zentral und erhält den bewusst gewählten Status', () => {
+  const completeBlock = indexSource.match(/async function saveCentralCompletion\([\s\S]*?\n\$\('#completeOrder'\)\.onclick=/)?.[0] || '';
+  assert.match(completeBlock, /saveOrderContent\(previous/);
+  assert.match(completeBlock, /requestedStatus=val\('workflowStatus'\)/);
+  assert.match(completeBlock, /workflowOf\(previous\)==='Entwurf'&&requestedStatus==='Entwurf'\?'Auftragsbestätigung':requestedStatus/);
+  assert.match(completeBlock, /if\(selectedStatus!==current\)/);
+  assert.match(completeBlock, /quoteConversion=!!\(originalPrevious&&api\.getWorkflowStatus\(originalPrevious\)==='Kostenvoranschlag'\)/);
 });
 
 test('Rücksprung benötigt Korrekturaktion und dokumentierten Grund', () => {
@@ -106,11 +113,14 @@ test('Rücksprung benötigt Korrekturaktion und dokumentierten Grund', () => {
   assert.equal(event.reason, 'Fehlbedienung korrigiert');
 });
 
-test('Statusdialog bietet Korrekturgrund und übergibt ihn an das Audit', () => {
+test('Statusdialog bietet einen optionalen Korrekturgrund und übergibt einen neutralen Auditgrund', () => {
   assert.match(indexSource, /id="statusCorrectionReason"/);
-  assert.match(indexSource, /needsReason[^;]*status-correction/);
-  assert.match(indexSource, /if\(needsReason&&!reason\)/);
-  assert.match(indexSource, /action:intent\.action,actor:'Benutzer',reason/);
+  assert.match(indexSource, /showReason[^;]*status-correction/);
+  assert.doesNotMatch(indexSource, /if\(needsReason&&!reason\)/);
+  assert.match(indexSource, /Fachlich bestätigt – keine Begründung angegeben\./);
+  assert.match(indexSource, /context=\{operationId,actor:'Jennifer Gruhne',actorUserId:'admin-jennifer-gruhne',actorRole:'Administratorin',sourceMask:/);
+  assert.match(indexSource, /expectedUpdatedAt:statusDialogSnapshot\?\.updatedAt/);
+  assert.match(indexSource, /transitionOrder\(o,next,\{\.\.\.context,action:intent\.action\}\)/);
 });
 
 test('Statusdialog blendet Spezialziele aus, die status-selected nicht ausführen darf', () => {
@@ -148,10 +158,27 @@ test('direkte Auftragsmasken bieten nur ausführbare Statusaktionen an', () => {
   assert.match(optionsFor('Entwurf', 'Kontaktlinsen'), /value="Bestellt"/);
   assert.doesNotMatch(optionsFor('Entwurf', 'Reparatur'), /value="Bestellt"|value="Ausgeliefert"/);
   assert.match(optionsFor('Entwurf', 'Hausbesuch'), /value="Ausgeliefert"/);
+  assert.doesNotMatch(optionsFor('Entwurf', 'Hausbesuch'), /value="Bezahlt"/);
 });
 
-test('Storniert erzeugt keine falsche 20-Prozent-Statusmail', () => {
-  assert.match(indexSource, /function statusMailBody\(f,status\)\{[^\n]*index=stages\.indexOf\(status\);if\(index<0\)return ''/);
+test('alle sichtbaren Statusquellen werden aus dem zentralen Acht-Status-Katalog synchronisiert', () => {
+  assert.doesNotMatch(appSource, /status==='Auftragsbestätigung'\?'Bestätigt'/);
+  assert.match(appSource, /function synchronizeCanonicalStatusSources\(\)/);
+  assert.match(appSource, /domainApi\(\)\.STATUS_CATALOG\.map\(item=>item\.id\)/);
+  const filter = indexSource.match(/<select id="statusFilter">([\s\S]*?)<\/select>/)?.[1] || '';
+  assert.deepEqual([...filter.matchAll(/<option(?: value="[^"]*")?>([^<]*)<\/option>/g)].map(match => match[1]), ['alle', ...domain.WORKFLOW_STATUSES]);
+});
+
+test('Reparaturstand enthält keine Messwertvorschlags-Hooks oder automatische Altwertübernahme', () => {
+  assert.doesNotMatch(appSource, /installMeasurementSuggestion|previousMeasurementSuggestion|applyMeasurementSuggestion|restoreMeasurementSuggestion/);
+  assert.doesNotMatch(appSource, /__sehviaMeasurementSuggestion|previousMeasurementSnapshot|visibleMeasurementSuggestion/);
+  assert.doesNotMatch(appSource, /legacyMeasurements|customerMeasurementFields\.forEach\(field=>measurements/);
+  assert.doesNotMatch(indexSource, /sichtbarer Vorschlag gekennzeichnet/);
+  assert.match(appSource, /dataset\.sehviaMeasurementSuggestion='disabled-statistics-cockpit-31068'/);
+});
+
+test('unklare Legacy-Status erzeugen keine Fortschrittsmail', () => {
+  assert.match(indexSource, /statusMailBody=function\(f,status\)\{[^\n]*canonical=canonicalLegacyStatusLabel\(status\)[^\n]*if\(index<0\)return''/);
   assert.match(indexSource, /function composeStatusEmail\(o,status\)\{[^\n]*body=statusMailBody\(f,status\);if\(!body\)return/);
 });
 
@@ -171,8 +198,9 @@ test('Kostenvoranschlag zählt erst nach namentlich auditierter Freigabe als Auf
   assert.equal(approved.data.fields.quoteApprovedBy, 'Erika Freigabe');
   assert.equal(event.action, 'quote-approved');
   assert.equal(event.actor, 'QA');
-  assert.match(appSource, /if\(!name\)\{alert\('Bitte im Feld „Freigegeben durch“/);
-  assert.match(indexSource, /completed=all\.filter\(o=>o\.status!=='draft'&&!\['Entwurf','Kostenvoranschlag','Storniert'\]\.includes\(workflowOf\(o\)\)\)/);
+  assert.match(appSource, /name!=='Jennifer Gruhne'\|\|!identityConfirmed/);
+  assert.match(appSource, /createProfessionalApproval\(order,\{conflictType:'quote-release'/);
+  assert.match(indexSource, /regular=all\.filter\(o=>\{try\{return !!api\?\.isRegularOrder\(o\)\}/);
 });
 
 test('Duplikat erhält denselben Kunden, aber eigene technische und öffentliche ID', () => {
@@ -184,6 +212,7 @@ test('Duplikat erhält denselben Kunden, aber eigene technische und öffentliche
   });
   assert.notEqual(duplicate.id, source.id);
   assert.notEqual(duplicate.data.fields.orderNo, source.data.fields.orderNo);
+  assert.match(duplicate.data.fields.draftNo, /^E-\d{5}$/);
   assert.equal(duplicate.data.fields.customerNo, source.data.fields.customerNo);
   assert.equal(duplicate.data.fields.customerMasterId, source.data.fields.customerMasterId);
   assert.equal(duplicate.workflowStatus, 'Entwurf');
@@ -198,8 +227,8 @@ test('Duplikat erhält denselben Kunden, aber eigene technische und öffentliche
 
 test('Nummernvergabe reserviert aktive und Papierkorb-Aufträge', () => {
   const active = baseOrder('Auftragsbestätigung', 'active', '10140');
-  const trash = baseOrder('Entwurf', 'trash', '10141');
-  trash.recycleBin = { deletedAt: '2026-08-21T12:00:00.000Z', previousWorkflowStatus: 'Entwurf' };
+  const trash = baseOrder('Auftragsbestätigung', 'trash', '10141');
+  trash.recycleBin = { deletedAt: '2026-08-21T12:00:00.000Z', previousWorkflowStatus: 'Auftragsbestätigung' };
   trash.status = 'recycle-bin';
   assert.equal(domain.allocatePublicNumber('order', { active: [active], trash: [trash] }), '10142');
 });
@@ -223,7 +252,8 @@ test('erneute Statusauflösung setzt einen später fortgeschrittenen Auftrag nic
     operationId: 'qa-resolve-once',
     actor: 'QA',
     reason: 'Importstatus geprüft',
-    at: '2026-08-21T09:00:00.000Z'
+    at: '2026-08-21T09:00:00.000Z',
+    records: { active: [inconsistent], trash: [] }
   });
   order = transition(order, 'Bestellt', 'qa-after-resolution', 'order-placed', {
     at: '2026-08-21T10:00:00.000Z'
@@ -332,6 +362,61 @@ test('aufgelöster Recovery-Modus startet nach Reload im normalen Betrieb', () =
   assert.equal(recoveryWindow.sehviaRecovery.shouldBlock('onedrive'), false);
   assert.match(recoverySource, /global\.localStorage\.setItem\(RESOLVE_KEY, '1'\)[\s\S]{0,260}global\.SEHVIA_RECOVERY_MODE = false/);
   assert.match(recoverySource, /if \(!options \|\| options\.reload !== false\) global\.location\.reload\(\)/);
+});
+
+test('normaler Reparaturstart aktiviert weder Recovery-Vollscan noch blockierende Oberfläche', () => {
+  const values = new Map();
+  let scheduled = 0;
+  const recoveryWindow = {
+    localStorage: {
+      getItem: key => values.has(key) ? values.get(key) : null,
+      setItem: (key, value) => values.set(key, String(value)),
+      removeItem: key => values.delete(key)
+    },
+    addEventListener() {},
+    dispatchEvent() {},
+    sehviaStorageReady: true
+  };
+  const sandbox = {
+    window: recoveryWindow,
+    setTimeout: (...args) => { scheduled += 1; return setTimeout(...args); },
+    clearTimeout,
+    console,
+    Date,
+    JSON,
+    Map,
+    Set,
+    Promise,
+    TextEncoder,
+    TextDecoder
+  };
+  vm.runInNewContext(recoverySource, sandbox, { filename: 'sehvia-recovery-repair-normal.js' });
+  assert.equal(recoveryWindow.SEHVIA_RECOVERY_MODE, false);
+  assert.equal(recoveryWindow.__sehviaRecoveryBlocksNetwork, false);
+  assert.equal(recoveryWindow.sehviaRecovery.active, false);
+  assert.equal(recoveryWindow.sehviaRecovery.networkAllowed, true);
+  assert.equal(scheduled, 0);
+  assert.match(recoverySource, /readLocalRaw\(EXPLICIT_REQUEST_KEY\) === '1' && readLocalRaw\(RESOLVE_KEY\) !== '1'/);
+  assert.match(recoverySource, /#sehviaRecoveryOverlay\[hidden\],#sehviaRecoveryOpen\[hidden\]\{display:none!important;pointer-events:none!important\}/);
+  assert.match(recoverySource, /overlay\.style\.display = visible \? 'block' : 'none'/);
+  assert.match(recoverySource, /overlay\.style\.pointerEvents = visible \? 'auto' : 'none'/);
+});
+
+test('Reparaturstart lädt keinen Core und führt keine automatische Bestandskorrektur aus', () => {
+  assert.match(indexSource, /window\.SEHVIA_CORE_READ_AUTHORITY_APPROVED=false/);
+  assert.doesNotMatch(indexSource, /<script src="sehvia-core(?:-adapter|-integration)?\.js/);
+  assert.doesNotMatch(indexSource, /addEventListener\('sehvia-core-integration-status'/);
+  assert.doesNotMatch(appSource, /void installPapierkramUpdates\(/);
+  assert.doesNotMatch(appSource, /\)installCustomerMasterLifecycle\(\);/);
+  assert.match(appSource, /dataset\.sehviaPapierkramStartupUpdates='disabled-statistics-cockpit-31068'/);
+  assert.match(appSource, /dataset\.sehviaCustomerLifecycleStartup='disabled-statistics-cockpit-31068'/);
+});
+
+test('flüchtig abgeleiteter Zahlungsstatus wird beim Entwurfsspeichern nicht in den Altbestand geschrieben', () => {
+  assert.match(indexSource, /hadTopPayment=Object\.prototype\.hasOwnProperty\.call\(order,'paymentStatus'\)/);
+  assert.match(indexSource, /hadFieldPayment=Object\.prototype\.hasOwnProperty\.call\(originalFields,'paymentStatus'\)/);
+  assert.match(indexSource, /if\(!hadTopPayment\)delete normalized\.paymentStatus/);
+  assert.match(indexSource, /if\(!hadFieldPayment\)delete normalized\.data\.fields\.paymentStatus/);
 });
 
 (async () => {

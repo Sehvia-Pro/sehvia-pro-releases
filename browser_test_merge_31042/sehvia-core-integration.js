@@ -694,7 +694,49 @@
     var lifecycle = clean(order.lifecycle_status).toUpperCase();
     var fulfilmentStatus = clean((fulfilment && fulfilment.fulfilment_status) || order.fulfilment_status).toUpperCase();
     var raw = normalizeStatus(order.legacy_workflow_status);
+    var preservedLegacyLabels = {
+      'entwurf': 'Entwurf',
+      'draft': 'Entwurf',
+      'kostenvoranschlag': 'Kostenvoranschlag',
+      'kosten voranschlag': 'Kostenvoranschlag',
+      'kva': 'Kostenvoranschlag',
+      'kv': 'Kostenvoranschlag',
+      'angebot': 'Kostenvoranschlag',
+      'auftragsbestatigung': 'Auftragsbestätigung',
+      'auftrags bestatigung': 'Auftragsbestätigung',
+      'auftrag bestatigt': 'Auftragsbestätigung',
+      'completed': 'Auftragsbestätigung',
+      'bestatigt': 'Auftragsbestätigung',
+      'bestellt': 'Bestellt',
+      'order placed': 'Bestellt',
+      'fertigung': 'In Fertigung',
+      'in fertigung': 'In Fertigung',
+      'in bearbeitung': 'In Fertigung',
+      'bearbeitung': 'In Fertigung',
+      'anpassung': 'In Fertigung',
+      'in anpassung': 'In Fertigung',
+      'eingetroffen': 'Eingetroffen',
+      'termin vereinbart': 'Termin vereinbart',
+      'abholbereit': 'Abholbereit',
+      'abhol bereit': 'Abholbereit',
+      'fertig': 'Abholbereit',
+      'bereit': 'Abholbereit',
+      'versand': 'Versand',
+      'im versand': 'Versand',
+      'versandt': 'Versand',
+      'verschickt': 'Versand',
+      'ausgeliefert': 'Ausgeliefert',
+      'abgegeben': 'Ausgeliefert',
+      'abgeschlossen': 'Ausgeliefert',
+      'bezahlt': 'Bezahlt',
+      'paid': 'Bezahlt',
+      'storniert': 'Storniert',
+      'storno': 'Storniert',
+      'cancelled': 'Storniert',
+      'canceled': 'Storniert'
+    };
     var hasEstimate = documents.some(function (document) { return clean(document.document_type).toUpperCase() === 'COST_ESTIMATE'; });
+    if (preservedLegacyLabels[raw]) return preservedLegacyLabels[raw];
     if (lifecycle === 'CANCELLED') return 'Storniert';
     if (lifecycle === 'DRAFT' && hasEstimate) return 'Kostenvoranschlag';
     if (lifecycle === 'DRAFT') return 'Entwurf';
@@ -704,10 +746,10 @@
     if (lifecycle === 'CONFIRMED' && fulfilmentStatus === 'HANDED_OVER') return 'Ausgeliefert/Übergeben';
     if (lifecycle === 'CONFIRMED' && fulfilmentStatus === 'READY_FOR_HANDOVER') return 'Abholbereit';
     if (lifecycle === 'CONFIRMED' && fulfilmentStatus === 'PARTIALLY_READY') return 'Teilweise bereit';
-    if (lifecycle === 'CONFIRMED' && fulfilmentStatus === 'IN_PRODUCTION') return 'In Bearbeitung';
+    if (lifecycle === 'CONFIRMED' && fulfilmentStatus === 'IN_PRODUCTION') return 'In Fertigung';
     if (lifecycle === 'CONFIRMED' && fulfilmentStatus === 'ORDERED') return 'Bestellt';
     if (lifecycle === 'CONFIRMED' && fulfilmentStatus === 'PARTIALLY_ORDERED') return 'Teilbestellt';
-    if (lifecycle === 'CONFIRMED') return 'Bestätigt';
+    if (lifecycle === 'CONFIRMED') return 'Auftragsbestätigung';
     return 'Prüfung erforderlich';
   }
 

@@ -14,6 +14,7 @@
   const DB_STORE = 'kv';
   const SNAPSHOT_KEY = 'sehviaRecoveryPre31046V1';
   const RESOLVE_KEY = 'sehviaRecoveryResolved31046V1';
+  const EXPLICIT_REQUEST_KEY = 'sehviaRecoveryExplicitRequest31057V1';
   const RESTORE_DONE_KEY = 'sehviaRecoveryRestoreDone31046V1';
   const EXPORT_PROOF_KEY = 'sehviaRecoveryExportReceipt31047V1';
   const PENDING_EXPORT_KEY = 'sehviaRecoveryPendingExport31047V1';
@@ -37,7 +38,7 @@
   // The resolve key is unique to this recovery release. These markers are
   // intentionally resolved before any asynchronous work. The host page uses
   // them to stop startup migration/autosave/cloud paths.
-  let recoveryActive = readLocalRaw(RESOLVE_KEY) !== '1';
+  let recoveryActive = readLocalRaw(EXPLICIT_REQUEST_KEY) === '1' && readLocalRaw(RESOLVE_KEY) !== '1';
   global.SEHVIA_RECOVERY_MODE = recoveryActive;
   global.SEHVIA_RECOVERY_MARKER = RECOVERY_VERSION;
   global.SEHVIA_RECOVERY_RESOLVE_KEY = RESOLVE_KEY;
@@ -1006,6 +1007,7 @@
       recoveryActive = false;
       global.SEHVIA_RECOVERY_MODE = false;
       global.__sehviaRecoveryBlocksNetwork = false;
+      disableRecoverySurfaces();
       if (typeof document !== 'undefined' && document.documentElement) {
         document.documentElement.dataset.sehviaRecoveryMode = 'false';
         document.documentElement.dataset.sehviaRecoveryResolved = 'true';
@@ -1028,14 +1030,39 @@
     }[character]));
   }
 
+  function setRecoveryOverlayVisible(overlay, visible) {
+    if (!overlay) return;
+    overlay.hidden = !visible;
+    overlay.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    overlay.style.display = visible ? 'block' : 'none';
+    overlay.style.pointerEvents = visible ? 'auto' : 'none';
+  }
+
+  function disableRecoverySurfaces() {
+    if (typeof document === 'undefined') return;
+    const overlay = document.querySelector('#sehviaRecoveryOverlay');
+    const opener = document.querySelector('#sehviaRecoveryOpen');
+    setRecoveryOverlayVisible(overlay, false);
+    if (opener) {
+      opener.hidden = true;
+      opener.style.display = 'none';
+      opener.style.pointerEvents = 'none';
+    }
+  }
+
   function ensureOverlay() {
     if (typeof document === 'undefined' || !document.body) return null;
     let overlay = document.querySelector('#sehviaRecoveryOverlay');
+    if (!recoveryActive) {
+      disableRecoverySurfaces();
+      return null;
+    }
     if (overlay) return overlay;
     const style = document.createElement('style');
     style.id = 'sehvia-recovery-style';
     style.textContent = `
       #sehviaRecoveryOverlay{position:fixed;inset:0;z-index:2147483000;background:rgba(13,30,29,.78);padding:16px;overflow:auto;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#172321}
+      #sehviaRecoveryOverlay[hidden],#sehviaRecoveryOpen[hidden]{display:none!important;pointer-events:none!important}
       #sehviaRecoveryDialog{width:min(980px,100%);margin:0 auto;background:#fff;border:3px solid #0a5d56;border-radius:18px;box-shadow:0 24px 70px #0007;padding:20px}
       #sehviaRecoveryDialog h1{margin:0 0 6px;color:#0a5d56;font-size:1.55rem}#sehviaRecoveryDialog h2{font-size:1.05rem;margin:18px 0 8px}
       .sehvia-recovery-warning{background:#fff4d7;border:1px solid #d69c24;border-radius:12px;padding:12px}.sehvia-recovery-ok{background:#e8f7f1;border:1px solid #2b8c72;border-radius:12px;padding:12px}.sehvia-recovery-error{background:#fff0f0;border:1px solid #b84040;border-radius:12px;padding:12px;color:#7e1717}
@@ -1061,7 +1088,7 @@
       opener.type = 'button';
       opener.textContent = 'Datenrettung öffnen';
       opener.hidden = true;
-      opener.onclick = () => { overlay.hidden = false; opener.hidden = true; renderOverlay(); };
+      opener.onclick = () => { setRecoveryOverlayVisible(overlay, true); opener.hidden = true; opener.style.display = 'none'; opener.style.pointerEvents = 'none'; renderOverlay(); };
       document.body.append(opener);
     }
     return overlay;
@@ -1070,6 +1097,7 @@
   function renderOverlay() {
     const overlay = ensureOverlay();
     if (!overlay) return;
+    setRecoveryOverlayVisible(overlay, true);
     const host = overlay.querySelector('#sehviaRecoveryDialog');
     const inventory = state.inventory;
     const counts = inventory && inventory.counts;
@@ -1125,9 +1153,9 @@
     `;
 
     host.querySelector('#sehviaRecoveryMinimize').onclick = () => {
-      overlay.hidden = true;
+      setRecoveryOverlayVisible(overlay, false);
       const opener = document.querySelector('#sehviaRecoveryOpen');
-      if (opener) opener.hidden = false;
+      if (opener) { opener.hidden = false; opener.style.display = ''; opener.style.pointerEvents = 'auto'; }
     };
     const exportButton = host.querySelector('#sehviaRecoveryExport');
     if (exportButton) exportButton.onclick = () => {
@@ -1230,9 +1258,9 @@
     }
     const overlay = ensureOverlay();
     if (overlay) {
-      overlay.hidden = false;
+      setRecoveryOverlayVisible(overlay, true);
       const opener = document.querySelector('#sehviaRecoveryOpen');
-      if (opener) opener.hidden = true;
+      if (opener) { opener.hidden = true; opener.style.display = 'none'; opener.style.pointerEvents = 'none'; }
       renderOverlay();
     }
   }
@@ -1240,9 +1268,10 @@
   const api = {
     version: RECOVERY_VERSION,
     get active() { return recoveryActive; },
-    networkAllowed: false,
+    get networkAllowed() { return !recoveryActive; },
     snapshotKey: SNAPSHOT_KEY,
     resolveKey: RESOLVE_KEY,
+    explicitRequestKey: EXPLICIT_REQUEST_KEY,
     preflightCapture,
     guards: Object.freeze({
       oneDriveSync: true,

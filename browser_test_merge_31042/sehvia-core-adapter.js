@@ -354,8 +354,8 @@
       return result;
     }
     if (['bezahlt', 'paid'].indexOf(normalized) !== -1) {
-      result.known = false;
-      result.inconsistent_payment_workflow = true;
+      result.lifecycle_status = 'CONFIRMED';
+      result.fulfilment_status = 'HANDED_OVER';
       return result;
     }
     if (['storniert', 'storno', 'cancelled', 'canceled'].indexOf(normalized) !== -1) {

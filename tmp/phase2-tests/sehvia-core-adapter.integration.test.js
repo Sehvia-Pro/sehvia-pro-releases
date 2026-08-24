@@ -918,10 +918,14 @@ test('Alle Legacy-Statusdimensionen bleiben ueber wiederholten Shadow-Reload sta
     ['quote', 'KVA', 'DRAFT', 'NOT_ORDERED'],
     ['confirmed', 'Auftragsbestätigung', 'CONFIRMED', 'NOT_ORDERED'],
     ['ordered', 'Bestellt', 'CONFIRMED', 'ORDERED'],
-    ['production', 'Fertigung', 'CONFIRMED', 'IN_PRODUCTION'],
+    ['production', 'In Fertigung', 'CONFIRMED', 'IN_PRODUCTION'],
+    ['production-alias', 'Fertigung', 'CONFIRMED', 'IN_PRODUCTION'],
+    ['arrived', 'Eingetroffen', 'CONFIRMED', 'READY_FOR_HANDOVER'],
+    ['appointment', 'Termin vereinbart', 'CONFIRMED', 'READY_FOR_HANDOVER'],
     ['ready', 'Abholbereit', 'CONFIRMED', 'READY_FOR_HANDOVER'],
     ['shipping', 'Versand', 'CONFIRMED', 'READY_FOR_HANDOVER'],
     ['delivered', 'Ausgeliefert', 'CONFIRMED', 'HANDED_OVER'],
+    ['paid', 'Bezahlt', 'CONFIRMED', 'HANDED_OVER'],
     ['cancelled', 'Storniert', 'CANCELLED', 'ORDERED']
   ];
   const orders = cases.map((entry, index) => {
@@ -1262,7 +1266,7 @@ test('Vollhistorie Customer→Appointment→Refraction→Order→Document→Fulf
   assertNoWrites(environment);
 });
 
-test('Browser-Bootstrap aktiviert nur ein gruendes Gate und zeigt AB als Bestaetigt mit Evidenz', async () => {
+test('Browser-Bootstrap aktiviert nur ein gruendes Gate und bewahrt Auftragsbestätigung mit Evidenz', async () => {
   const customer = legacyCustomer('customer-browser-green', 'K-11000');
   const order = legacyOrder('order-browser-green', 'A-11000', customer, 'Auftragsbestätigung');
   const environment = createBrowserIntegrationEnvironment({ customers: [customer], orders: [order] });
@@ -1278,7 +1282,7 @@ test('Browser-Bootstrap aktiviert nur ein gruendes Gate und zeigt AB als Bestaet
     assert.equal(status.stale, false);
     assert.equal(status.gateAllowed, true);
     assert.equal(status.coreWrites, false);
-    assert.equal(view.display_status, 'Bestätigt');
+    assert.equal(view.display_status, 'Auftragsbestätigung');
     assert.equal(view.lifecycle_status, 'CONFIRMED');
     assert.equal(view.fulfilment_status, 'NOT_ORDERED');
     assert.equal(view.quarantined, false);
@@ -1385,7 +1389,7 @@ test('Kleine Orderwrites markieren synchron STALE und koaleszieren auf genau ein
     await waitFor(() => integration.getStatus().phase === 'READ_ACTIVE', 'Koaleszierter Async Refresh blieb aus');
 
     assert.equal(environment.adapterTelemetry.runShadowCalls, initialRuns + 1);
-    assert.equal(integration.getCanonicalOrderView(order.id).display_status, 'Bestätigt');
+    assert.equal(integration.getCanonicalOrderView(order.id).display_status, 'Auftragsbestätigung');
     assert.equal(integration.getStatus().authoritative, true);
     assert.notEqual(integration.getStatus().sourceDigest, initialDigest);
     assert.equal(environment.persistence.rawBytes(adapterModule.SNAPSHOT_KEY), initialBackup);
@@ -1575,8 +1579,7 @@ test('Realer Papierkram-Fixture bleibt erwartbar fail-closed und schreibt nur da
     CORE_PROJECTION_REJECTED: 1,
     DUPLICATE_INVOICE_NUMBER: 18,
     INVOICE_FINALIZATION_UNVERIFIED: 323,
-    PAYMENT_LEDGER_EVIDENCE_MISSING: 268,
-    PAYMENT_USED_AS_WORKFLOW_STATUS: 274
+    PAYMENT_LEDGER_EVIDENCE_MISSING: 268
   });
   assert.equal(run.projection.payments.length, 0);
   assert.equal(run.projection.invoices.filter(invoice => invoice.invoice_status === 'FINALIZED').length, 0);
@@ -1591,40 +1594,31 @@ test('Realer Papierkram-Fixture bleibt erwartbar fail-closed und schreibt nur da
   assertNoWrites(environment);
 });
 
-test('Produktverdrahtung lädt Core sicher, versioniert den Offline-Cache und nutzt nur kanonische Anzeigenamen', () => {
+test('Navigationsverdrahtung hält Core vollständig aus dem Laufzeitpfad und versioniert den Web-Cache einheitlich', () => {
   const webRoot = path.join(repositoryRoot, 'browser_test_merge_31042');
   const indexSource = fs.readFileSync(path.join(webRoot, 'index.html'), 'utf8');
   const appSource = fs.readFileSync(path.join(webRoot, 'sehvia-app.js'), 'utf8');
   const workerSource = fs.readFileSync(path.join(webRoot, 'service-worker.js'), 'utf8');
-  const integrationSource = fs.readFileSync(path.join(webRoot, 'sehvia-core-integration.js'), 'utf8');
-  const appIndex = indexSource.indexOf('<script src="sehvia-app.js?v=310.52"></script>');
-  const coreIndex = indexSource.indexOf('<script src="sehvia-core.js?v=310.52"></script>');
-  const adapterIndex = indexSource.indexOf('<script src="sehvia-core-adapter.js?v=310.52"></script>');
-  const integrationIndex = indexSource.indexOf('<script src="sehvia-core-integration.js?v=310.52"></script>');
-  const finalWorkflowIndex = indexSource.indexOf('<script id="sehvia-prism-contact-workflow">');
+  const appIndex = indexSource.indexOf('<script src="sehvia-app.js?v=310.66"></script>');
+  const disabledFlagIndex = indexSource.indexOf('window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=false;');
 
-  assert.ok(appIndex >= 0 && appIndex < coreIndex);
-  assert.ok(coreIndex < adapterIndex && adapterIndex < integrationIndex);
-  assert.ok(integrationIndex < finalWorkflowIndex);
-  assert.match(indexSource, /window\.SEHVIA_CORE_READ_AUTHORITY_APPROVED=true/);
-  assert.match(indexSource, /<option value="Auftragsbestätigung">Bestätigt<\/option>/);
+  assert.ok(disabledFlagIndex >= 0 && disabledFlagIndex < appIndex);
+  assert.doesNotMatch(indexSource, /<script src="sehvia-core\.js/);
+  assert.doesNotMatch(indexSource, /<script src="sehvia-core-adapter\.js/);
+  assert.doesNotMatch(indexSource, /<script src="sehvia-core-integration\.js/);
+  assert.doesNotMatch(indexSource, /addEventListener\('sehvia-core-integration-status'/);
+  assert.match(indexSource, /SEHVIA_CORE_RUNTIME_DISABLED='statistics-cockpit-3\.10\.65'/);
+  assert.match(indexSource, /<select id="workflowStatus"><option>Entwurf<\/option><option>Kostenvoranschlag<\/option><option>Auftragsbestätigung<\/option><option>Bestellt<\/option><option>Fertigung<\/option><option>Abholbereit<\/option><option>Versand<\/option><option>Ausgeliefert<\/option><\/select>/);
   assert.match(indexSource, /function displayWorkflowOf\(o\)/);
-  assert.match(indexSource, /sehvia-core-integration-status/);
-  assert.match(appSource, /SEHVIA_APP_VERSION=\{code:99,name:'3\.10\.52'\}/);
+  assert.match(appSource, /SEHVIA_APP_VERSION=\{code:31066,name:'3\.10\.65'\}/);
   assert.match(appSource, /function orderDisplayStatus\(order\)/);
-  assert.match(integrationSource, /var MAX_VISIBLE_REVIEW_ROWS = 4/);
-  assert.match(integrationSource, /function aggregateReviewItems\(items\)/);
-  assert.match(integrationSource, /details\.open = false/);
-  assert.match(integrationSource, /Stornierte Aufträge/);
-  assert.match(integrationSource, /topic \? topic\.label : 'Weitere Altbestandsprüfung'/);
-  assert.match(integrationSource, /max-height:32vh/);
-  assert.match(integrationSource, /sehvia-core-collapsed/);
-  assert.match(integrationSource, /@media print\{#sehviaCoreIntegrationPanel\{display:none!important\}\}/);
-  assert.match(workerSource, /sehvia-offline-v310-52/);
-  ['sehvia-core.js', 'sehvia-core-adapter.js', 'sehvia-core-integration.js'].forEach(file => {
-    assert.match(workerSource, new RegExp(file.replace('.', '\\.') + '\\?v=310\\.52'));
+  assert.match(appSource, /dataset\.sehviaPapierkramStartupUpdates='disabled-statistics-cockpit-31066'/);
+  assert.match(appSource, /dataset\.sehviaCustomerLifecycleStartup='disabled-statistics-cockpit-31066'/);
+  assert.match(workerSource, /sehvia-offline-v310-66/);
+  ['index.html', 'sehvia-domain.js', 'sehvia-recovery.js', 'sehvia-invoice-cockpit-core.js', 'sehvia-statistics-core.js', 'sehvia-statistics-cockpit.js', 'papierkram-import-data.js', 'sehvia-app.js', 'sehvia-core.js', 'sehvia-core-adapter.js', 'sehvia-core-integration.js'].forEach(file => {
+    assert.match(workerSource, new RegExp(file.replace('.', '\\.') + '\\?v=310\\.65'));
   });
-  assert.doesNotMatch(indexSource, /sehvia-(?:domain|recovery|app|core|core-adapter|core-integration)\.js\?v=310\.40/);
+  assert.doesNotMatch(indexSource + workerSource, /310\.54|v310-54/);
 });
 
 async function runWithTimeout(entry) {
