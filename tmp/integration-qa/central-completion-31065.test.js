@@ -90,7 +90,7 @@ test('nur technische Integritätsfehler bleiben hart; fachliche Hinweise sind ge
 });
 
 test('bewusster Abschluss wandelt einen Entwurf in Auftragsbestätigung um und lässt spätere Status unverändert', () => {
-  sourceHas("workflowOf(previous)==='Entwurf'&&requestedStatus==='Entwurf'?'Auftragsbestätigung':requestedStatus");
+  sourceHas("wasDraft&&requestedStatus==='Entwurf'?'Auftragsbestätigung':requestedStatus");
   sourceHas('if(selectedStatus!==current)');
   sourceHas("$('#workflowStatus').value=api.getWorkflowStatus(entry)");
   sourceHas("const quoteConversion=!!(originalPrevious&&api.getWorkflowStatus(originalPrevious)==='Kostenvoranschlag')");
@@ -98,10 +98,17 @@ test('bewusster Abschluss wandelt einen Entwurf in Auftragsbestätigung um und l
   assert.doesNotMatch(html, /saveCentralCompletion[\s\S]*?selectedStatus\s*=\s*['\"]Bezahlt['\"]/);
 });
 
-test('Abbrechen, Erfolg und technische Fehler bleiben im selben Dialog', () => {
+test('Abbrechen und technische Fehler bleiben im Dialog; Erfolg schließt mit eindeutiger Meldung', () => {
   sourceHas("$('#completionCancel').onclick=closeCompletionDialog");
-  sourceHas('Auftrag erfolgreich gespeichert.');
+  sourceHas('Der Entwurf wurde als Auftrag gespeichert.');
   sourceHas('Der Auftrag konnte technisch nicht gespeichert werden.');
-  sourceHas("$('#completionCancel').textContent='Schließen'");
+  sourceHas('closeCompletionDialog();showCompletionSuccess(');
   sourceHas("overlay.hidden=false;overlay.style.display='grid'");
+});
+
+test('fachliche Abschlussfreigabe bleibt bei systemischer Nummern- und Statusvergabe gültig', () => {
+  sourceHas("signatureRelevantFieldIds.filter(id=>id!=='orderNo')");
+  const fingerprintBlock = html.match(/function completionFingerprint\(items\)[\s\S]*?\n}/)?.[0] || '';
+  assert.doesNotMatch(fingerprintBlock, /status:val\('workflowStatus'\)/);
+  assert.doesNotMatch(fingerprintBlock, /orderFingerprint\(\)/);
 });

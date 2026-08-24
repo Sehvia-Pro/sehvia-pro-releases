@@ -96,7 +96,7 @@ test('UI benutzt genau den zentralen Dialog und schließt erst nach erfolgreiche
   assert.match(html, /Freigeben und als Auftrag speichern/);
   assert.match(html, /Dieser Kostenvoranschlag wird verbindlich als Auftrag übernommen\./);
   assert.match(html, /await saveOrders\(list\)/);
-  assert.match(html, /if\(quoteConversion\)\{closeCompletionDialog\(\);showCompletionSuccess\('Der Kostenvoranschlag wurde freigegeben und als Auftrag gespeichert\.'\)\}/);
+  assert.match(html, /closeCompletionDialog\(\);showCompletionSuccess\(quoteConversion\?'Der Kostenvoranschlag wurde freigegeben und als Auftrag gespeichert\.'/);
   assert.doesNotMatch(app, /button\.id==='completeOrder'.*QUOTE_STATUS/);
 });
 

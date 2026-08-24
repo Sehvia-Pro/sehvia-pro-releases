@@ -6,7 +6,7 @@ const html = fs.readFileSync('browser_test_merge_31042/index.html', 'utf8');
 
 test('Abschluss eines Entwurfs setzt als bewusste Standardaktion Auftragsbestätigung', () => {
   assert.match(html, /currentStatus==='Entwurf'&&val\('workflowStatus'\)==='Entwurf'.*statusInput\.value='Auftragsbestätigung'/s);
-  assert.match(html, /workflowOf\(previous\)==='Entwurf'&&requestedStatus==='Entwurf'\?'Auftragsbestätigung':requestedStatus/);
+  assert.match(html, /wasDraft&&requestedStatus==='Entwurf'\?'Auftragsbestätigung':requestedStatus/);
 });
 
 test('eigener Autosave verwirft eine geöffnete Fachfreigabe nicht mehr über updatedAt', () => {

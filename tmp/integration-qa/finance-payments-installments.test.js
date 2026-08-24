@@ -126,7 +126,7 @@ test('38 Ratenzahlung bleibt bei einem Kostenvoranschlag zugänglich', () => {
 test('39 Rechnung am KVA führt über genau eine Adminfreigabe direkt weiter', () => {
   assert.match(appSource, /button\.id==='createInvoice'&&isQuoteOrder\(order\)/);
   assert.match(indexSource, /assessment\.isQuoteConversion\|\|assessment\.technical\.length/);
-  assert.match(indexSource, /selectedStatus=quoteConversion\?'Auftragsbestätigung'/);
+  assert.match(indexSource, /selectedStatus=quoteConversion\|\|wasDraft&&requestedStatus==='Entwurf'\?'Auftragsbestätigung':requestedStatus/);
   assert.match(appSource, /openQuoteApproval\(order\.id,'Auftragsbestätigung','invoice'\)/);
   assert.match(appSource, /if\(afterAction==='invoice'\).*openInvoice\(order\.id\)/);
   assert.doesNotMatch(appSource, /Eine Rechnung kann erst nach der namentlichen Freigabe des Kostenvoranschlags erstellt werden/);

@@ -89,7 +89,7 @@ test('Abschlussintegration speichert zentral und erhält den bewusst gewählten 
   const completeBlock = indexSource.match(/async function saveCentralCompletion\([\s\S]*?\n\$\('#completeOrder'\)\.onclick=/)?.[0] || '';
   assert.match(completeBlock, /saveOrderContent\(previous/);
   assert.match(completeBlock, /requestedStatus=val\('workflowStatus'\)/);
-  assert.match(completeBlock, /workflowOf\(previous\)==='Entwurf'&&requestedStatus==='Entwurf'\?'Auftragsbestätigung':requestedStatus/);
+  assert.match(completeBlock, /wasDraft&&requestedStatus==='Entwurf'\?'Auftragsbestätigung':requestedStatus/);
   assert.match(completeBlock, /if\(selectedStatus!==current\)/);
   assert.match(completeBlock, /quoteConversion=!!\(originalPrevious&&api\.getWorkflowStatus\(originalPrevious\)==='Kostenvoranschlag'\)/);
 });

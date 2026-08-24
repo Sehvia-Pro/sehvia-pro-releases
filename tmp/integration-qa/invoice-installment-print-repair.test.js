@@ -14,6 +14,7 @@ test('Rechnungsdruck verwendet einen zentralen gespeicherten Snapshot und den na
   assert.match(app, /function printStoredInvoiceSnapshot\(invoice,mode='print'\)/);
   assert.match(app, /printInvoiceCockpitSnapshot=function\(record,mode\)\{return printStoredInvoiceSnapshot\(record\?\.invoice,mode\)\}/);
   assert.match(app, /AndroidBridge\.printHtml\(title,documentHtml,'A4_PORTRAIT'\)/);
+  assert.match(app, /orderOverviewOverlay \[data-repair-overview\],\[data-invoice-cockpit-action\]/);
   assert.doesNotMatch(app, /#houseVisitSavePrint,#paymentPlanPrint,#printClVisit,#invoicePrint/);
 });
 
