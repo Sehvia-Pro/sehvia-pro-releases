@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sehvia-offline-v310-71';
+const CACHE_NAME = 'sehvia-offline-v310-72';
 const APP_FILES = ['./', './index.html?v=310.71', './sehvia-domain.js?v=310.71', './sehvia-recovery.js?v=310.71', './sehvia-invoice-cockpit-core.js?v=310.71', './sehvia-statistics-core.js?v=310.71', './sehvia-statistics-cockpit.js?v=310.71', './papierkram-import-data.js?v=310.71', './sehvia-app.js?v=310.71', './sehvia-core.js?v=310.71', './sehvia-core-adapter.js?v=310.71', './sehvia-core-integration.js?v=310.71', './sehvia-stempel.png?v=310.71', './sehvia-unterschrift.png?v=310.71', './sehvia-invoice-logo.png?v=310.71', './sehvia-invoice-footer.png?v=310.71', './sehvia-invoice-qr.png?v=310.71', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
