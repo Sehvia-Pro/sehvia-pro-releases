@@ -24,8 +24,11 @@ assert.match(app, /Array\.from\(\{length:8\}/);
 assert.match(app, /grid-template-columns:85\.6mm 85\.6mm/);
 assert.match(app, /grid-template-rows:repeat\(4,53\.98mm\)/);
 assert.match(app, /\.batch-pass-card\{position:relative;width:85\.6mm;height:53\.98mm/);
-assert.match(app, /column-gap:8\.8mm/);
+assert.match(app, /padding:25mm 16mm 0/);
+assert.match(app, /column-gap:6\.8mm/);
 assert.match(app, /row-gap:5mm/);
+assert.match(app, /sehviaGlassesPassCalibrationV1/);
+assert.match(app, /Brillenpass-Druck kalibrieren/);
 assert.match(app, /batch-pass-backs/);
 assert.match(app, /batch-pass-fronts/);
 assert.match(app, /A4_PORTRAIT/);
@@ -87,6 +90,7 @@ const sandbox = {
   glassesPassSphere: (fields, prefix) => fields[prefix + 'Sph'] || '–',
   lensCatalog: [['VD Free 1.6 UV 420', 'Kunststoff', {}]],
   brandProducts: []
+  ,localStorage:{getItem:()=>null}
 };
 vm.createContext(sandbox);
 vm.runInContext([
@@ -97,6 +101,7 @@ vm.runInContext([
   functionSource('glassesPassFrontThemeCss'),
   functionSource('batchGlassesPassFront'),
   functionSource('batchGlassesPassBack'),
+  functionSource('glassesPassCalibration'),
   functionSource('batchGlassesPassDocument'),
   `result=batchGlassesPassDocument(Array.from({length:9},(_,index)=>({id:'id-'+index,data:{fields:{orderNo:'20'+index,firstName:index===0?'Anika':'Sehrlangerkundenvorname',lastName:index===0?'Steinmann':'Sehrlangerkundennachname',date:'2026-08-31',advisor:'Jennifer Gruhne · Administratorin',glassesType:'Gleitsichtbrille',lensProductName:index===0?'O’Clever Digital 1.6 UV 420':'',lensLine:'oclever',lensType:'0',frameModel:'Modell',frameColor:'Farbe',frameSize:'52-18',rSph:'+2,00',rCyl:'-1,00',rAxis:'90',rAdd:'+3,00',rPd:'31,5',rH:'25',lSph:'+1,50',lCyl:'-0,75',lAxis:'85',lAdd:'+3,00',lPd:'32',lH:'24'}}})));`
 ].join('\n'), sandbox);
@@ -113,6 +118,6 @@ assert.match(sandbox.result, /customer customer-small/);
 assert.match(sandbox.result, /sehvia-logo-transparent\.png/);
 assert.match(sandbox.result, /sehvia-website-qr\.png/);
 assert.doesNotMatch(sandbox.result, /brillenpass-(?:vorderseite|rueckseite)\.svg/);
-assert.ok(sandbox.result.indexOf('batch-pass-fronts') < sandbox.result.indexOf('batch-pass-backs'));
+assert.ok(sandbox.result.indexOf('<section class="batch-pass-page batch-pass-fronts"') < sandbox.result.indexOf('<section class="batch-pass-page batch-pass-backs"'));
 
 console.log('brillenpass-batch-print: ok');

@@ -204,7 +204,7 @@ test('Pflicht 22–24: Rechnung, Druck und E-Mail sind statusneutral', () => {
   assert.deepEqual(invoiced.auditTrail, confirmed.auditTrail);
   const statusOutputOverrides = indexSource.match(/function regularStatusStages\(\)[\s\S]*?const statusProgressPdfHtmlBase/)?.[0] || '';
   assert.doesNotMatch(statusOutputOverrides, /transitionOrder|resolveOrderStatus/);
-  const mailInstaller = appSource.match(/function installTwoPdfOrderEmail\(\)[\s\S]*?\n\s*\}/)?.[0] || '';
+  const mailInstaller = appSource.match(/function installTwoPdfOrderEmail\(\)[\s\S]*?(?=\r?\n\s*function )/)?.[0] || '';
   assert.doesNotMatch(mailInstaller, /domainStatusTransition|transitionOrder/);
 });
 

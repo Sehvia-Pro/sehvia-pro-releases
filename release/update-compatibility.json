@@ -1,0 +1,8 @@
+{
+  "oldPackage": "package: name='de.sehvia.optik' versionCode='31201' versionName='3.12.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "newPackage": "package: name='de.sehvia.optik' versionCode='31300' versionName='3.13.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "oldCertificate": "Signer #1 certificate SHA-256 digest: a82ea6bf684e07b8b41bd75f1abca95660449e39fec690f726355911790e11ef",
+  "newCertificate": "Signer #1 certificate SHA-256 digest: a82ea6bf684e07b8b41bd75f1abca95660449e39fec690f726355911790e11ef",
+  "sameCertificate": true,
+  "versionIncreases": true
+}

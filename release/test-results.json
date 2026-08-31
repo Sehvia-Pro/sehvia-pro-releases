@@ -1,0 +1,86 @@
+[
+  {
+    "test": "admin-unblocked-workflows.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "brillenpass-batch-print.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "central-completion-31065.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "customer-speech-input.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "draft-completion-p0.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "draft-delete-refraction-preservation.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "existing-customer-numbering-fix.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "final-installment-agreement.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "finance-payments-installments.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "integration-qa.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "invoice-installment-print-repair.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "kva-central-conversion.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "lens-catalog-2026-menu.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "near-vision-presentations.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "pilot-release-safety.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "refraction-speech-input.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "retina-care-vk20.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "simplybook-customer-link.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "status-approval-authority.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "status-catalog-31060.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "touch-response-performance.test.js",
+    "exitCode": 0
+  }
+]
