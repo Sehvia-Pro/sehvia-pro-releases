@@ -102,7 +102,7 @@ test('25 Sonderleistungen erscheinen vollständig', () => {
 test('26 Rechnungssumme entspricht Summe der Positionen', () => assert.equal(core.validateInvoicePositions(core.buildInvoiceItems({ totalPrice: 139.5, framePrice: 100, travelCharge: 10, shippingCost: 4.5, otherPrice: 25 }), 139.5).valid, true));
 test('27 negative manuelle Anpassung erscheint als Preisnachlass', () => assert.equal(core.buildInvoiceItems({ totalPrice: 90, framePrice: 100 }).at(-1).kind, 'discount'));
 test('28 positive manuelle Anpassung erscheint als Zusatzposition', () => assert.equal(core.buildInvoiceItems({ totalPrice: 110, framePrice: 100 }).at(-1).kind, 'manual-adjustment'));
-test('29 Versandkosten sind in Autosave-Feldliste enthalten', () => assert.match(indexSource, /ids\.includes\('shippingCost'\)/));
+test('29 Versandkosten sind in Autosave-Feldliste enthalten', () => assert.match(indexSource, /\['shippingCost','discountAmount','discountNote'\]/));
 test('30 Versandkosten bleiben im serialisierten Auftrag erhalten', () => assert.equal(JSON.parse(JSON.stringify({ fields: { shippingCost: '7,50' } })).fields.shippingCost, '7,50'));
 test('31 Duplikatpfad kopiert keine Rechnungskopie', () => assert.match(appSource, /invoiceJson|invoiceIdentity/));
 test('32 Kostenvoranschlag nutzt zentrale Rechnungspositionen', () => assert.match(appSource, /quoteDataForOrder[\s\S]{0,1200}items:defaultInvoiceItems/));
@@ -132,10 +132,11 @@ test('39 Rechnung am KVA führt über genau eine Adminfreigabe direkt weiter', (
   assert.doesNotMatch(appSource, /Eine Rechnung kann erst nach der namentlichen Freigabe des Kostenvoranschlags erstellt werden/);
 });
 
-test('40 Ratenentwurf kann bewusst gespeichert und gedruckt werden', () => {
+test('40 Ratenvereinbarung kann bewusst final gespeichert und gedruckt werden', () => {
   assert.match(indexSource, /\$\('#paymentPlanPrint'\)\.onclick=\(\)=>savePaymentPlan\(true\)/);
   assert.match(indexSource, /if\(printNow\)printPaymentPlan\(plan\)/);
-  assert.match(indexSource, /Entwurf – rechtliche Freigabe ausstehend/);
+  assert.match(indexSource, /Final speichern und drucken/);
+  assert.match(indexSource, /state!==\'FINAL_CONFIRMED\'/);
 });
 
 test('41 Ratenplan-Druck wird nicht vom allgemeinen Druckdialog abgefangen', () => {
@@ -147,4 +148,35 @@ test('42 KVA-Freigabe vergibt trotz unveränderter Altbestandsdubletten eine fre
   assert.match(appSource, /operationId:domainOperationId\('quote-approved',id\+'-'\+name\),allowExistingNumberConflicts:true/);
   assert.match(domainSource, /allowExistingConflicts: context\.allowExistingNumberConflicts === true/);
   assert.match(domainSource, /if \(options\.allowExistingConflicts !== true\) assertNoExistingNumberConflicts\(kind, records\)/);
+});
+
+test('43 spontane Teilzahlung reduziert den offenen Rechnungsbetrag', () => {
+  const first=payment({amount:35,operationId:'spontan-1',bookingId:'spontan-b1'});
+  const second=core.createPaymentBooking(first.ledger,{amount:20,paymentDate:'2026-09-01',paymentMethod:'Barzahlung',reference:'Rate 2 und Teil Rate 3',confirmed:true,operationId:'spontan-2',bookingId:'spontan-b2'});
+  const projection=core.paymentProjection(100,second.ledger,0);
+  assert.equal(projection.paid,55);
+  assert.equal(projection.open,45);
+  assert.equal(projection.status,'partial');
+});
+
+test('44 finaler Ratenplan bietet freie oder ratengenaue Zahlungsbuchung', () => {
+  assert.match(appSource,/Zuordnung zum Ratenplan/);
+  assert.match(appSource,/Freie Teilzahlung \/ mehrere Raten zusammen/);
+  assert.match(appSource,/zwei oder drei Raten gemeinsam bezahlt werden/);
+  assert.match(appSource,/Rate oder Teilzahlung erfassen/);
+});
+
+test('45 Ratenansicht zeigt Zahlungsverlauf und heruntergerechneten Restbetrag', () => {
+  assert.match(appSource,/Zahlungsverlauf/);
+  assert.match(appSource,/Verbleibender Gesamtbetrag/);
+  assert.match(appSource,/Rechnerisch gezahlt/);
+  assert.match(appSource,/invoicePaymentStatus:status/);
+  assert.match(appSource,/balance:projection\.open\.toFixed\(2\)/);
+});
+
+test('46 Zahlungsbuchung verändert weiterhin keinen Auftragsstatus', () => {
+  const start=appSource.indexOf('persistInvoicePaymentLedger=async function');
+  const end=appSource.indexOf('showInvoiceCockpitPlan=function',start);
+  assert.ok(start>=0&&end>start);
+  assert.doesNotMatch(appSource.slice(start,end),/workflowStatus|statusTransition|changeStatus/);
 });

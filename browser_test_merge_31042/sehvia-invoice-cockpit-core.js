@@ -70,6 +70,23 @@
     var actual = invoiceItemsTotal(items), difference = expected - actual;
     return { valid: difference === 0, expectedCents: expected, actualCents: actual, differenceCents: difference, expected: cents(expected), actual: cents(actual), difference: cents(difference) };
   }
+  function completeInvoiceItemsForTotal(items, total) {
+    var completed = clone(Array.isArray(items) ? items : []), expected = toCents(total) || 0, actual = invoiceItemsTotal(completed), difference = expected - actual;
+    if (!difference) return completed;
+    completed.push(line(difference < 0 ? 'discount' : 'order-total-reconciliation', difference < 0 ? 'Preisnachlass / Korrektur laut Auftragsendbetrag' : 'Weitere Auftragsposition laut Auftragsendbetrag', 1, 'Position', cents(difference), 'stored-invoice-total-reconciliation', 19, difference));
+    return completed;
+  }
+  function invoiceItemsForCurrentOrder(savedItems, currentItems, total) {
+    var saved = clone(Array.isArray(savedItems) ? savedItems : []), current = clone(Array.isArray(currentItems) ? currentItems : []);
+    if (!saved.length) return completeInvoiceItemsForTotal(current, total);
+    if (!validateInvoicePositions(saved, total).valid) return completeInvoiceItemsForTotal(current, total);
+    var structuredCurrent = current.filter(function (item) { return text(item && item.origin) !== 'totalPrice-difference' && text(item && item.origin) !== 'stored-invoice-total-reconciliation'; });
+    var changed = structuredCurrent.some(function (expected) {
+      var origin = text(expected && expected.origin), kind = text(expected && expected.kind), actual = saved.find(function (item) { return origin && text(item && item.origin) === origin || !origin && kind && text(item && item.kind) === kind; });
+      return !actual || invoiceItemCents(actual) !== invoiceItemCents(expected);
+    });
+    return changed ? completeInvoiceItemsForTotal(current, total) : saved;
+  }
   function line(kind, description, quantity, unit, unitPrice, origin, vat, lineTotalCents) {
     var item = { kind: kind, description: text(description), quantity: Number(quantity) || 0, unit: text(unit) || 'Leistung', vat: vat == null ? 19 : Number(vat), unitPrice: Number(unitPrice) || 0, origin: text(origin) };
     if (Number.isSafeInteger(lineTotalCents)) item.lineTotalCents = lineTotalCents;
@@ -81,7 +98,7 @@
       if (!totalCents) return;
       items.push(line(kind, description, quantity, unit, price, origin, vat, totalCents));
     };
-    var orderType = text(f.orderType), total = amount(f.totalPrice) || amount(f.clPrice), isContact = orderType === 'Kontaktlinsen' || text(f.glassesType) === 'Kontaktlinsen', isRepair = orderType === 'Reparatur', isHouse = orderType === 'Hausbesuch' || Array.isArray(f.houseVisitItems);
+    var orderType = text(f.orderType), total = amount(f.totalPrice) || amount(f.clPrice), discount = Math.max(0, amount(f.discountAmount)), grossBeforeDiscount = Math.max(0, total + discount), isContact = orderType === 'Kontaktlinsen' || text(f.glassesType) === 'Kontaktlinsen', isRepair = orderType === 'Reparatur', isHouse = orderType === 'Hausbesuch' || Array.isArray(f.houseVisitItems);
     if (isHouse) {
       (Array.isArray(f.houseVisitItems) ? f.houseVisitItems : []).forEach(function (item, index) {
         var description = text(item && (item.label || item.description)) || 'Hausbesuchsleistung';
@@ -99,7 +116,7 @@
       });
       push('contact-care', ['Pflegemittel', f.clCare].filter(Boolean).join(' · '), 1, 'Stück', amount(f.clCarePrice), 'clCarePrice');
       push('contact-additional', text(f.clAdditionalServices) || 'Zusatzleistung Kontaktlinsenversorgung', 1, 'Leistung', amount(f.clAdditionalPrice), 'clAdditionalPrice');
-      if (!items.length) push('contact-lenses', ['Kontaktlinsenversorgung', f.clBrand, f.clProduct].filter(Boolean).join(' · '), 1, 'Versorgung', total, 'clPrice');
+      if (!items.length) push('contact-lenses', ['Kontaktlinsenversorgung', f.clBrand, f.clProduct].filter(Boolean).join(' · '), 1, 'Versorgung', grossBeforeDiscount, 'clPrice');
     } else if (isRepair) {
       push('repair-glass', ['Brillenglas', f.glassSide, f.glassSelection].filter(Boolean).join(' · '), 1, 'Position', amount(f.glassPrice), 'glassPrice');
       push('repair-grinding', 'Einschleifgebühr · vorhandene Fassung', 1, 'Leistung', amount(f.grindingFee), 'grindingFee');
@@ -120,6 +137,8 @@
       var quantity = amount(item && item.quantity) || 1, unitPrice = amount(item && item.unitPrice);
       push('manual', text(item && item.description) || 'Manuelle Zusatzposition', quantity, text(item && item.unit) || 'Leistung', unitPrice, 'manualInvoiceItems[' + index + ']', item && item.vat, item && item.totalPrice);
     });
+    if (!items.length && grossBeforeDiscount) push('order-service', text(f.invoiceSubject) || text(f.glassesType) || text(f.orderType) || 'Versorgung / Leistung', 1, 'Leistung', grossBeforeDiscount, 'totalPrice-before-discount');
+    if (discount) items.push(line('discount', ['Gutschein / Gutschrift', text(f.discountNote)].filter(Boolean).join(' · '), 1, 'Position', -discount, 'discountAmount', 19, -toCents(discount)));
     var covered = invoiceItemsTotal(items), totalCents = toCents(total) || 0, delta = totalCents - covered;
     if (delta) items.push(line(delta < 0 ? 'discount' : 'manual-adjustment', delta < 0 ? 'Preisnachlass / manuelle Gesamtpreisanpassung' : 'Manuelle Gesamtpreisanpassung', 1, 'Position', cents(delta), 'totalPrice-difference', 19, delta));
     return items;
@@ -253,10 +272,11 @@
     }
     var scheduleCents = schedule.reduce(function (sum, entry) { return sum + entry.amountCents; }, 0), allPaymentsCents = depositCents + scheduleCents;
     if (allPaymentsCents !== totalCents) throw new Error('Der Zahlungsplan stimmt nicht centgenau mit dem Gesamtpreis überein.');
-    var now = text(input.createdAt) || new Date().toISOString(), id = text(input.planId) || generatedId('installment');
+    var now = text(input.createdAt) || new Date().toISOString(), id = text(input.planId) || generatedId('installment'), finalConfirmed = input.finalConfirmed === true;
     return {
-      id: id, planId: id, version: Math.max(1, Number(input.version) || 1), state: 'DRAFT_LEGAL_REVIEW', legalApprovalStatus: 'PENDING', productionEligible: false,
-      legalLabel: INSTALLMENT_LEGAL_CONFIG.label, legalTextVersion: INSTALLMENT_LEGAL_CONFIG.textVersion, createdAt: now, updatedAt: now,
+      id: id, planId: id, version: Math.max(1, Number(input.version) || 1), state: finalConfirmed ? 'FINAL_CONFIRMED' : 'DRAFT_LEGAL_REVIEW', legalApprovalStatus: finalConfirmed ? 'BUSINESS_CONFIRMED' : 'PENDING', productionEligible: finalConfirmed,
+      legalLabel: finalConfirmed ? 'Finale Ratenzahlungsvereinbarung' : INSTALLMENT_LEGAL_CONFIG.label, legalTextVersion: finalConfirmed ? 'SEHVIA-RATE-FINAL-DE-2026-08-28-02' : INSTALLMENT_LEGAL_CONFIG.textVersion, createdAt: now, updatedAt: now,
+      finalizedAt: finalConfirmed ? now : '', finalizedBy: finalConfirmed ? (text(input.finalizedBy) || 'Jennifer Gruhne') : '', finalizationSource: finalConfirmed ? 'Ratenzahlungsdialog' : '',
       totalPriceCents: totalCents, totalPrice: cents(totalCents), depositCents: depositCents, deposit: cents(depositCents), handoverAmountCents: handoverCents,
       handoverAmount: cents(handoverCents), financedAmountCents: financeCents, financedAmount: cents(financeCents), monthlyCount: count,
       regularRateCents: baseCents, regularRate: cents(baseCents), firstRateDate: firstDate, dueDay: dueDay, deliveryDate: deliveryDate,
@@ -402,7 +422,7 @@
   return Object.freeze({
     safeJson: safeJson, parseMoney: parseMoney, toCents: toCents, cents: cents, isoDate: isoDate, normalizePhone: normalizePhone, validEmail: validEmail,
     bankConfig: function () { return clone(BANK_CONFIG); }, installmentLegalConfig: function () { return clone(INSTALLMENT_LEGAL_CONFIG); },
-    invoiceTotal: invoiceTotal, invoiceItemCents: invoiceItemCents, invoiceItemsTotal: invoiceItemsTotal, validateInvoicePositions: validateInvoicePositions, buildInvoiceItems: buildInvoiceItems,
+    invoiceTotal: invoiceTotal, invoiceItemCents: invoiceItemCents, invoiceItemsTotal: invoiceItemsTotal, validateInvoicePositions: validateInvoicePositions, completeInvoiceItemsForTotal: completeInvoiceItemsForTotal, invoiceItemsForCurrentOrder: invoiceItemsForCurrentOrder, buildInvoiceItems: buildInvoiceItems,
     ledgerArray: ledgerArray, mergePaymentLedgers: mergePaymentLedgers, paymentLedgerTotalCents: paymentLedgerTotalCents, paymentProjection: paymentProjection,
     createPaymentBooking: createPaymentBooking, createPaymentReversal: createPaymentReversal,
     paymentPurpose: paymentPurpose, addDueMonths: addDueMonths, buildInstallmentPlan: buildInstallmentPlan, createInstallmentPlanVersion: createInstallmentPlanVersion,

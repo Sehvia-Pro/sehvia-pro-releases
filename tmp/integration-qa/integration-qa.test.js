@@ -85,12 +85,37 @@ test('Statusquelle bleibt nach Inhaltsänderung und JSON-Roundtrip unverändert'
   assert.equal(reloaded.data.fields.orderNotes, 'geändert');
 });
 
+test('statusneutraler Neukunden-Autosave blockiert die anschließende bestätigte Statuswahl nicht', () => {
+  let order = baseOrder('Auftragsbestätigung', 'new-customer-order-qa', '10471');
+  const dialogSnapshot = { updatedAt: order.updatedAt, status: domain.getWorkflowStatus(order) };
+  order = domain.saveOrderContent(order, {
+    fields: { firstName: 'Neue', lastName: 'Testkundin', orderNotes: 'Autosave nach Kundeneingabe' }
+  }, { expectedUpdatedAt: order.updatedAt, at: '2026-08-21T08:30:00.000Z' });
+
+  assert.notEqual(order.updatedAt, dialogSnapshot.updatedAt);
+  assert.equal(domain.getWorkflowStatus(order), dialogSnapshot.status);
+  const updated = domain.transitionOrder(order, 'Bestellt', {
+    operationId: 'qa-new-customer-status',
+    action: 'status-selected',
+    actor: 'Jennifer Gruhne',
+    expectedUpdatedAt: order.updatedAt,
+    at: '2026-08-21T09:00:00.000Z',
+    records: { active: [order], trash: [] }
+  });
+  assert.equal(domain.getWorkflowStatus(updated), 'Bestellt');
+});
+
 test('Abschlussintegration speichert zentral und erhält den bewusst gewählten Status', () => {
   const completeBlock = indexSource.match(/async function saveCentralCompletion\([\s\S]*?\n\$\('#completeOrder'\)\.onclick=/)?.[0] || '';
   assert.match(completeBlock, /saveOrderContent\(previous/);
   assert.match(completeBlock, /requestedStatus=val\('workflowStatus'\)/);
   assert.match(completeBlock, /wasDraft&&requestedStatus==='Entwurf'\?'Auftragsbestätigung':requestedStatus/);
   assert.match(completeBlock, /if\(selectedStatus!==current\)/);
+  assert.match(completeBlock, /intent\.action==='draft-conversion'/);
+  assert.match(completeBlock, /operationId:operationId\+'-confirmed'.*action:'status-selected'/);
+  assert.match(completeBlock, /operationId:operationId\+'-target'.*action:'admin-status-selected'/);
+  assert.match(completeBlock, /saveOrders\(list,\{throwOnError:true\}\)/);
+  assert.match(completeBlock, /api\.getWorkflowStatus\(stored\)!==selectedStatus/);
   assert.match(completeBlock, /quoteConversion=!!\(originalPrevious&&api\.getWorkflowStatus\(originalPrevious\)==='Kostenvoranschlag'\)/);
 });
 
@@ -119,16 +144,25 @@ test('Statusdialog bietet einen optionalen Korrekturgrund und übergibt einen ne
   assert.doesNotMatch(indexSource, /if\(needsReason&&!reason\)/);
   assert.match(indexSource, /Fachlich bestätigt – keine Begründung angegeben\./);
   assert.match(indexSource, /context=\{operationId,actor:'Jennifer Gruhne',actorUserId:'admin-jennifer-gruhne',actorRole:'Administratorin',sourceMask:/);
-  assert.match(indexSource, /expectedUpdatedAt:statusDialogSnapshot\?\.updatedAt/);
+  assert.match(indexSource, /statusDialogSnapshot&&workflowOf\(o\)!==statusDialogSnapshot\.status/);
+  assert.doesNotMatch(indexSource, /String\(o\.updatedAt\|\|''\)!==String\(statusDialogSnapshot\.updatedAt\|\|''\)/);
+  assert.match(indexSource, /expectedUpdatedAt:o\.updatedAt\|\|''/);
+  assert.match(indexSource, /saveOrders\(list,\{throwOnError:true\}\)/);
+  assert.match(indexSource, /storedOrders=await dbGet\('orders'\)/);
+  assert.match(indexSource, /workflowOf\(stored\)!==next/);
   assert.match(indexSource, /transitionOrder\(o,next,\{\.\.\.context,action:intent\.action\}\)/);
 });
 
-test('Statusdialog blendet Spezialziele aus, die status-selected nicht ausführen darf', () => {
+test('Statusdialog übernimmt die bestätigte Entwurfsumwandlung bis zum gewählten regulären Zielstatus', () => {
   assert.ok(domain.allowedTransitions('Entwurf').includes('Bestellt'));
   assert.equal(domain.isTransitionAllowed('Entwurf', 'Bestellt', 'status-selected'), false);
   assert.ok(domain.allowedTransitions('Entwurf').includes('Ausgeliefert'));
   assert.equal(domain.isTransitionAllowed('Entwurf', 'Ausgeliefert', 'status-selected'), false);
-  assert.match(indexSource, /allowedTransitions\(o\)[\s\S]{0,180}isTransitionAllowed\(current,status,'status-selected'\)/);
+  assert.match(indexSource, /api\?\.isRegularOrder\(o\)\)catalog\.filter\(status=>api\.isRegularOrder\(status\)\)/);
+  assert.match(indexSource, /action:'admin-status-selected'/);
+  assert.match(indexSource, /current==='Entwurf'&&api\?\.isRegularOrder\(next\).*action:'draft-conversion'/);
+  assert.match(indexSource, /transitionOrder\(o,'Auftragsbestätigung'.*action:'status-selected'/);
+  assert.match(indexSource, /next!=='Auftragsbestätigung'.*action:'admin-status-selected'/);
 });
 
 test('direkte Auftragsmasken bieten nur ausführbare Statusaktionen an', () => {
@@ -161,7 +195,7 @@ test('direkte Auftragsmasken bieten nur ausführbare Statusaktionen an', () => {
   assert.doesNotMatch(optionsFor('Entwurf', 'Hausbesuch'), /value="Bezahlt"/);
 });
 
-test('alle sichtbaren Statusquellen werden aus dem zentralen Acht-Status-Katalog synchronisiert', () => {
+test('alle sichtbaren Statusquellen werden aus dem zentralen Statuskatalog synchronisiert', () => {
   assert.doesNotMatch(appSource, /status==='Auftragsbestätigung'\?'Bestätigt'/);
   assert.match(appSource, /function synchronizeCanonicalStatusSources\(\)/);
   assert.match(appSource, /domainApi\(\)\.STATUS_CATALOG\.map\(item=>item\.id\)/);
@@ -231,6 +265,53 @@ test('Nummernvergabe reserviert aktive und Papierkorb-Aufträge', () => {
   trash.recycleBin = { deletedAt: '2026-08-21T12:00:00.000Z', previousWorkflowStatus: 'Auftragsbestätigung' };
   trash.status = 'recycle-bin';
   assert.equal(domain.allocatePublicNumber('order', { active: [active], trash: [trash] }), '10142');
+});
+
+test('bestätigter Nummernkonflikt erhält die nächste freie Unternummer', () => {
+  const original = baseOrder('Auftragsbestätigung', 'original', '10147');
+  const firstVariant = baseOrder('Auftragsbestätigung', 'variant', '10147-1');
+  const edited = baseOrder('Kostenvoranschlag', 'edited', '10147');
+  const records = [original, firstVariant, edited];
+  const before = JSON.stringify(records);
+  assert.equal(domain.allocateOrderVariantNumber('10147', records, edited.id), '10147-2');
+  assert.equal(domain.allocateOrderVariantNumber('10147-8', [original, edited], edited.id), '10147-1');
+  assert.equal(JSON.stringify(records), before);
+  assert.match(indexSource, /data-resolve-order-number="1"/);
+  assert.match(indexSource, /beginOrderAction\(key\)/);
+  assert.match(indexSource, /code:'ORDER_NUMBER_CONFLICT'/);
+  assert.match(indexSource, /allocateOrderVariantNumber\(orderNo,records,currentId\)/);
+  assert.doesNotMatch(indexSource, /if\(quoteConversion\)delete snapshot\.fields\.orderNo/);
+});
+
+test('bestehende doppelte Auftragsnummern werden idempotent und nachvollziehbar bereinigt', () => {
+  const delivered = baseOrder('Ausgeliefert', 'delivered-10147', '10147');
+  delivered.createdAt = '2026-08-20T08:00:00.000Z';
+  delivered.data.fields.customerMasterId = 'customer-nelly';
+  delivered.data.fields.invoiceJson = JSON.stringify({ invoiceNo: 'R-10147', orderNo: '10147' });
+  const quote = baseOrder('Kostenvoranschlag', 'quote-10147', '10147');
+  quote.createdAt = '2026-08-20T09:00:00.000Z';
+  quote.data.fields.orderNo = '10147';
+  delete quote.data.fields.quoteNo;
+  quote.data.fields.customerMasterId = 'customer-nelly';
+  const occupiedVariant = baseOrder('Auftragsbestätigung', 'variant-10147-1', '10147-1');
+  const result = domain.reconcileDuplicateOrderNumbers([delivered, quote, occupiedVariant], {
+    at: '2026-08-25T10:00:00.000Z', actor: 'QA'
+  });
+  const kept = result.records.find(order => order.id === delivered.id);
+  const repaired = result.records.find(order => order.id === quote.id);
+  assert.equal(kept.data.fields.orderNo, '10147');
+  assert.equal(JSON.parse(kept.data.fields.invoiceJson).orderNo, '10147');
+  assert.equal(repaired.data.fields.orderNo, '10147-2');
+  assert.equal(repaired.data.fields.originOrderNo, '10147');
+  assert.equal(repaired.workflowStatus, 'Kostenvoranschlag');
+  assert.equal(repaired.data.fields.customerMasterId, 'customer-nelly');
+  assert.equal(result.changes.length, 1);
+  assert.equal(repaired.auditTrail.at(-1).action, 'duplicate-order-number-reconciled');
+  const repeated = domain.reconcileDuplicateOrderNumbers(result.records, { at: '2026-08-25T11:00:00.000Z' });
+  assert.equal(repeated.changes.length, 0);
+  assert.deepEqual(repeated.records, result.records);
+  assert.match(indexSource, /reconcileDuplicateOrderNumbers\(loadedOrders/);
+  assert.match(indexSource, /reconcileDuplicateOrderNumbers\(incoming/);
 });
 
 test('Audit ist bei Wiederholung derselben operationId idempotent', () => {
@@ -417,6 +498,47 @@ test('flüchtig abgeleiteter Zahlungsstatus wird beim Entwurfsspeichern nicht in
   assert.match(indexSource, /hadFieldPayment=Object\.prototype\.hasOwnProperty\.call\(originalFields,'paymentStatus'\)/);
   assert.match(indexSource, /if\(!hadTopPayment\)delete normalized\.paymentStatus/);
   assert.match(indexSource, /if\(!hadFieldPayment\)delete normalized\.data\.fields\.paymentStatus/);
+});
+
+test('Bezahlt wird festgeschrieben und bleibt ausdrücklich stornierbar', () => {
+  let delivered = baseOrder('Ausgeliefert', 'paid-lock-order', '10801');
+  const paid = transition(delivered, 'Bezahlt', 'qa-paid-status');
+  assert.equal(paid.workflowStatus, 'Bezahlt');
+  assert.equal(paid.paymentStatus, 'Offen', 'Auftrags- und Zahlungsstatus bleiben getrennt');
+  assert.throws(
+    () => domain.saveOrderContent(paid, { fields: { orderNotes: 'unzulässige Änderung' } }),
+    error => error && error.code === 'PAID_ORDER_LOCKED'
+  );
+  const cancelled = transition(paid, 'Storniert', 'qa-cancel-paid');
+  assert.equal(cancelled.workflowStatus, 'Storniert');
+  assert.equal(domain.isRegularOrder(cancelled), false);
+});
+
+test('einmalige Ausgeliefert-Migration beachtet Ausnahmen und ist idempotent', () => {
+  const converted = baseOrder('Ausgeliefert', 'delivered-convert', '10802');
+  converted.data.fields.lastName = 'Musterfrau';
+  converted.data.fields.invoiceJson = JSON.stringify({ invoiceNo: 'R-10802', total: 199 });
+  const excluded = baseOrder('Ausgeliefert', 'delivered-excluded', '10803');
+  excluded.data.fields.lastName = 'Fechner';
+  const open = baseOrder('Fertigung', 'production-order', '10804');
+  const result = domain.migrateDeliveredOrdersToPaid([converted, excluded, open], {
+    actor: 'Jennifer Gruhne',
+    excludedLastNames: ['Fechner', 'Rosendahl', 'Fromm', 'Adler', 'Abu-Kock', 'Rast', 'Spitzner', 'Tolle'],
+    at: '2026-08-25T12:00:00.000Z'
+  });
+  assert.equal(result.changes.length, 1);
+  assert.equal(result.records[0].workflowStatus, 'Bezahlt');
+  assert.equal(result.records[0].data.fields.orderNo, '10802');
+  assert.equal(result.records[0].data.fields.invoiceJson, converted.data.fields.invoiceJson);
+  assert.equal(result.records[1].workflowStatus, 'Ausgeliefert');
+  assert.equal(result.records[2].workflowStatus, 'Fertigung');
+  const repeated = domain.migrateDeliveredOrdersToPaid(result.records, {
+    actor: 'Jennifer Gruhne', excludedLastNames: ['Fechner'], at: '2026-08-25T13:00:00.000Z'
+  });
+  assert.equal(repeated.changes.length, 0);
+  assert.deepEqual(repeated.records, result.records);
+  assert.match(indexSource, /paidStatusMigration31084/);
+  assert.match(indexSource, /expectedPaymentsSection/);
 });
 
 (async () => {

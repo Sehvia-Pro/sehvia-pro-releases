@@ -206,7 +206,8 @@ function loadSehviaAppInternals(options) {
     '    orderWorkflow, isCountedOrder, isOrderInRecycleBin, allOrdersIncludingTrash,',
     '    recycleBinOrders, moveOrderToRecycleBin, restoreOrderFromRecycleBin, installOrderRecycleBin,',
     '    oneDriveSnapshot, oneDriveSnapshotDigest, markOneDriveConflict, normalizeOneDriveOrder,',
-    '    mergeOrderEntry, mergeCloudData, resolveOneDriveConflict',
+    '    mergeOrderEntry, mergeCloudData, resolveOneDriveConflict,',
+    '    invoiceCustomerNumber, validatedStoredInvoice, printStoredInvoiceSnapshot',
     '  });',
     '  return;',
     marker

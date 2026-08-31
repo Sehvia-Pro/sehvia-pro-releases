@@ -13,7 +13,8 @@ const app = fs.readFileSync(path.join(root, 'browser_test_merge_31042', 'sehvia-
 test('Druck- und Rechnungswege werden nicht mehr global von fachlichen Reparaturwarnungen umwickelt', () => {
   assert.doesNotMatch(app, /__sehviaRepairSignGate/);
   assert.match(app, /function installGlobalPrintChooserValidationGate\(\)\{\s*return true;\s*\}/);
-  assert.match(app, /openInvoice=function\(id\).*hasHistoricalInvoice/);
+  assert.doesNotMatch(app, /openBillableInvoiceBase/);
+  assert.match(app, /function installReliableInvoiceCreation\(\).*openInvoice\(null\)/);
   assert.doesNotMatch(app, /Eine Rechnung kann erst nach der namentlichen Freigabe/);
 });
 
@@ -28,12 +29,32 @@ test('der aktive Auftragsdruck startet ohne fachliches Abschlussgate und ohne R�
 
 test('KVA kann mit einem einzigen Admin-Dialog in jeden regulären Zielstatus übernommen werden', () => {
   assert.match(html, /current==='Kostenvoranschlag'&&api\?\.isRegularOrder\(next\).*quote-approval/);
-  assert.match(html, /current==='Kostenvoranschlag'\)catalog\.filter\(status=>api\?\.isRegularOrder\(status\)\)/);
+  assert.match(html, /current==='Kostenvoranschlag'\)allowed\.add\('Auftragsbestätigung'\)/);
   assert.match(app, /openQuoteApproval\(id,targetStatus='Auftragsbestätigung',afterAction=''\)/);
   assert.match(app, /if\(domainApi\(\)\.isRegularOrder\(canonical\)\)\{openQuoteApproval\(id,canonical\);return true\}/);
   assert.match(app, /for\(let step=start\+1;step<=end;step\+\+\)approved=domainStatusTransition/);
   assert.doesNotMatch(html, /if\(!needsReason\)/);
   assert.match(html, /renderCustomerHistory.*renderCustomerOrdersSummary.*renderDashboard.*renderBusinessCenter/);
+});
+
+test('Jennifer Gruhne kann jeden regulären Status bewusst setzen und erhält danach den Versandvorschlag', () => {
+  const intent = html.match(/function domainStatusIntent\(order,next\)\{[^\n]+\}/)?.[0] || '';
+  assert.match(intent, /isRegularOrder\(order\)&&api\?\.isRegularOrder\(next\).*admin-status-selected/);
+  const confirmed = domain.transitionOrder(domain.normalizeOrder({
+    id: 'admin-status-order', status: 'draft', workflowStatus: 'Entwurf',
+    data: { fields: { workflowStatus: 'Entwurf', customerNo: 'K-9', firstName: 'Erika', lastName: 'Muster', email: 'erika@example.test' } }
+  }), 'Auftragsbestätigung', {
+    operationId: 'admin-status-confirmed', action: 'order-confirmed', actor: 'Jennifer Gruhne',
+    records: [], at: '2026-08-24T12:00:00.000Z'
+  });
+  const delivered = domain.transitionOrder(confirmed, 'Ausgeliefert', {
+    operationId: 'admin-status-delivered', action: 'admin-status-selected', actor: 'Jennifer Gruhne',
+    actorRole: 'Administratorin', reason: 'Fachlich bestätigt – keine Begründung angegeben.', at: '2026-08-24T12:10:00.000Z'
+  });
+  assert.equal(domain.getWorkflowStatus(delivered), 'Ausgeliefert');
+  assert.equal(delivered.auditTrail.at(-1).action, 'admin-status-selected');
+  assert.match(html, /Kundenbenachrichtigung jetzt vorbereiten\?/);
+  assert.match(html, /composeStatusEmail\(updated,next\)/);
 });
 
 test('direkte KVA-Adminfreigabe erreicht den gewählten späteren Status ohne zweite Bestätigung', () => {

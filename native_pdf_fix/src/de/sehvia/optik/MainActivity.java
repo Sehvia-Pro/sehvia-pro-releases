@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.10.72");
+        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.12.1");
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.setWebChromeClient(new WebChromeClient());
@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
             }
         });
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.10.72");
+        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.12.1");
     }
 
     @Override
@@ -154,7 +154,16 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void printHtml(String title, String html, String format) {
-            runOnUiThread(() -> createIsolatedPrintJob(title, html, format));
+            runOnUiThread(() -> {
+                try {
+                    Toast.makeText(MainActivity.this, "Druckdialog wird vorbereitet …", Toast.LENGTH_SHORT).show();
+                    createIsolatedPrintJob(title, html, format);
+                } catch (Exception error) {
+                    Toast.makeText(MainActivity.this,
+                        "Druckdialog konnte nicht gestartet werden: " + error.getMessage(),
+                        Toast.LENGTH_LONG).show();
+                }
+            });
         }
 
         @JavascriptInterface
@@ -271,7 +280,15 @@ public class MainActivity extends Activity {
                 view.layout(0, 0, width, height);
                 PrintManager manager = (PrintManager)getSystemService(PRINT_SERVICE);
                 PrintAttributes attributes = createDocumentPrintAttributes(a5Landscape, roll57);
-                view.postDelayed(() -> manager.print(title, view.createPrintDocumentAdapter(title), attributes), 150);
+                view.postDelayed(() -> {
+                    try {
+                        manager.print(title, view.createPrintDocumentAdapter(title), attributes);
+                    } catch (Exception error) {
+                        Toast.makeText(MainActivity.this,
+                            "Android-Druckdienst konnte nicht geöffnet werden: " + error.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                    }
+                }, 150);
             });
     }
 

@@ -166,8 +166,20 @@
     {
       id: 'Ausgeliefert',
       countsAsOrder: true,
-      terminal: true,
+      terminal: false,
       meaning: 'Auftrag wurde der Kundin oder dem Kunden übergeben.'
+    },
+    {
+      id: 'Bezahlt',
+      countsAsOrder: true,
+      terminal: true,
+      meaning: 'Auftrag ist bezahlt und fachlich festgeschrieben.'
+    },
+    {
+      id: 'Storniert',
+      countsAsOrder: false,
+      terminal: true,
+      meaning: 'Auftrag wurde bewusst storniert und zählt nicht zum Umsatz.'
     }
   ]);
 
@@ -211,8 +223,12 @@
     'abgegeben': 'Ausgeliefert',
     'abgeschlossen': 'Ausgeliefert',
     'completed': 'Ausgeliefert',
-    'bezahlt': 'Ausgeliefert',
-    'paid': 'Ausgeliefert'
+    'bezahlt': 'Bezahlt',
+    'paid': 'Bezahlt',
+    'storniert': 'Storniert',
+    'storno': 'Storniert',
+    'cancelled': 'Storniert',
+    'canceled': 'Storniert'
   });
 
   var PAYMENT_ALIASES = deepFreeze({
@@ -246,7 +262,7 @@
     }
     return {
       workflowStatus: workflowStatus,
-      paymentStatus: key === 'bezahlt' || key === 'paid' ? 'Bezahlt' : null,
+      paymentStatus: null,
       source: value
     };
   }
@@ -710,31 +726,45 @@
       'Kostenvoranschlag': ['quote-created', 'status-selected'],
       'Auftragsbestätigung': ['order-confirmed', 'status-selected'],
       'Bestellt': ['contact-order-placed'],
-      'Ausgeliefert': ['house-visit-completed']
+      'Ausgeliefert': ['house-visit-completed'],
+      'Storniert': ['status-selected']
     },
     'Kostenvoranschlag': {
-      'Auftragsbestätigung': ['quote-approved']
+      'Auftragsbestätigung': ['quote-approved'],
+      'Storniert': ['status-selected']
     },
     'Auftragsbestätigung': {
       'Bestellt': ['order-placed', 'status-selected'],
-      'Ausgeliefert': ['house-visit-completed']
+      'Ausgeliefert': ['house-visit-completed'],
+      'Bezahlt': ['status-selected'],
+      'Storniert': ['status-selected']
     },
     'Bestellt': {
       'Fertigung': ['production-started', 'status-selected'],
-      'Ausgeliefert': ['house-visit-completed']
+      'Ausgeliefert': ['house-visit-completed'],
+      'Bezahlt': ['status-selected'],
+      'Storniert': ['status-selected']
     },
     'Fertigung': {
       'Abholbereit': ['ready-for-pickup', 'status-selected'],
-      'Ausgeliefert': ['house-visit-completed']
+      'Ausgeliefert': ['house-visit-completed'],
+      'Bezahlt': ['status-selected'],
+      'Storniert': ['status-selected']
     },
     'Abholbereit': {
       'Versand': ['shipment-started', 'status-selected'],
-      'Ausgeliefert': ['delivered', 'status-selected', 'house-visit-completed']
+      'Ausgeliefert': ['delivered', 'status-selected', 'house-visit-completed'],
+      'Bezahlt': ['status-selected'],
+      'Storniert': ['status-selected']
     },
     'Versand': {
-      'Ausgeliefert': ['delivered', 'status-selected', 'house-visit-completed']
+      'Ausgeliefert': ['delivered', 'status-selected', 'house-visit-completed'],
+      'Bezahlt': ['status-selected'],
+      'Storniert': ['status-selected']
     },
-    'Ausgeliefert': {}
+    'Ausgeliefert': {'Bezahlt': ['status-selected'], 'Storniert': ['status-selected']},
+    'Bezahlt': {'Storniert': ['status-selected']},
+    'Storniert': {}
   });
 
   var STATUS_RANK = deepFreeze({
@@ -745,7 +775,9 @@
     'Fertigung': 4,
     'Abholbereit': 5,
     'Versand': 6,
-    'Ausgeliefert': 7
+    'Ausgeliefert': 7,
+    'Bezahlt': 8,
+    'Storniert': 9
   });
 
   function allowedTransitions(orderOrStatus) {
@@ -966,7 +998,10 @@
     }
     var normalActions = TRANSITION_MATRIX[from] && TRANSITION_MATRIX[from][to];
     var isCorrection = action === 'status-correction';
-    if (!normalActions && !isCorrection) {
+    var isAdminOverride = action === 'admin-status-selected' &&
+      context.actorRole === 'Administratorin' &&
+      isRegularOrder(from) && isRegularOrder(to);
+    if (!normalActions && !isCorrection && !isAdminOverride) {
       fail('INVALID_TRANSITION', 'Dieser Statusübergang ist fachlich nicht erlaubt.', {
         from: from,
         to: to,
@@ -993,7 +1028,7 @@
           to: to
         });
       }
-    } else if (!isTransitionAllowed(from, to, action)) {
+    } else if (!isAdminOverride && !isTransitionAllowed(from, to, action)) {
       fail('ACTION_NOT_ALLOWED', 'Die angegebene Aktion darf diesen Statusübergang nicht auslösen.', {
         from: from,
         to: to,
@@ -1156,6 +1191,12 @@
     context = context || {};
     patch = isObject(patch) ? patch : {};
     var base = normalizeOrder(order);
+    if (getWorkflowStatus(base) === 'Bezahlt' && context.allowLockedContentEdit !== true) {
+      fail('PAID_ORDER_LOCKED', 'Ein bezahlter Auftrag ist festgeschrieben und kann nur noch über den Status storniert werden.', {
+        orderId: base.id,
+        orderNo: numberOf(base, 'order')
+      });
+    }
     if (hasText(context.expectedUpdatedAt) && hasText(base.updatedAt) &&
         String(context.expectedUpdatedAt) !== String(base.updatedAt)) {
       fail('STALE_ORDER_VERSION', 'Der Auftrag wurde zwischenzeitlich geändert. Die Änderungen werden nicht still überschrieben.', {
@@ -1397,6 +1438,116 @@
       });
     }
     return true;
+  }
+
+  function allocateOrderVariantNumber(baseNumber, records, excludeId) {
+    var base = String(baseNumber === null || baseNumber === undefined ? '' : baseNumber).trim().replace(/-\d+$/, '');
+    if (!base) {
+      fail('INVALID_PUBLIC_NUMBER', 'Für die Unterauftragsnummer wird eine vorhandene Auftragsnummer benötigt.', {
+        kind: 'order',
+        candidate: baseNumber
+      });
+    }
+    var used = new Set(flattenRecords(records).filter(function (record) {
+      return !hasText(excludeId) || String(record && record.id) !== String(excludeId);
+    }).map(function (record) {
+      return normalizedPublicNumber(numberOf(record, 'order'));
+    }).filter(Boolean));
+    var suffix = 1;
+    while (used.has(normalizedPublicNumber(base + '-' + suffix))) suffix += 1;
+    return base + '-' + suffix;
+  }
+
+  function reconcileDuplicateOrderNumbers(records, context) {
+    context = context || {};
+    var list = deepClone(Array.isArray(records) ? records : []);
+    var groups = new Map();
+    list.forEach(function (record) {
+      var number = normalizedPublicNumber(numberOf(record, 'order'));
+      if (!number) return;
+      if (!groups.has(number)) groups.set(number, []);
+      groups.get(number).push(record);
+    });
+    var changes = [];
+    groups.forEach(function (duplicates) {
+      if (duplicates.length < 2) return;
+      duplicates.sort(function (left, right) {
+        function priority(record) {
+          var fields = getFields(record);
+          var invoiceBound = hasText(fields.invoiceJson) || hasText(fields.invoiceNo) ? 100 : 0;
+          var regular = isRegularOrder(record) ? 50 : 0;
+          var stage = Math.max(0, WORKFLOW_STATUSES.indexOf(getWorkflowStatus(record)));
+          return invoiceBound + regular + stage;
+        }
+        var priorityDifference = priority(right) - priority(left);
+        if (priorityDifference) return priorityDifference;
+        var leftAt = String(left.createdAt || left.completedAt || left.updatedAt || '');
+        var rightAt = String(right.createdAt || right.completedAt || right.updatedAt || '');
+        return leftAt.localeCompare(rightAt) || String(left.id || '').localeCompare(String(right.id || ''));
+      });
+      duplicates.slice(1).forEach(function (record) {
+        var fields = getFields(record);
+        var previousNumber = String(numberOf(record, 'order')).trim();
+        var nextNumber = allocateOrderVariantNumber(previousNumber, list, record.id);
+        var at = nowIso(context.at);
+        var operationId = 'repair-order-number-' + stableHash(String(record.id) + '|' + previousNumber + '|' + nextNumber);
+        if (!hasText(fields.originOrderNo)) fields.originOrderNo = previousNumber;
+        fields.orderNo = nextNumber;
+        if (Object.prototype.hasOwnProperty.call(record, 'orderNo')) record.orderNo = nextNumber;
+        record.auditTrail = getAuditHistory(record).concat([{
+          eventId: 'evt-' + stableHash(operationId + '|audit'),
+          operationId: operationId,
+          orderId: record.id,
+          dimension: 'public-number',
+          action: 'duplicate-order-number-reconciled',
+          actor: String(context.actor || 'SehVia Bestandskorrektur'),
+          sourceMask: String(context.sourceMask || 'Bestandsprüfung'),
+          reason: 'Doppelte Auftragsnummer nachvollziehbar durch freie Unternummer ersetzt.',
+          previousOrderNo: previousNumber,
+          orderNo: nextNumber,
+          at: at
+        }]);
+        record.updatedAt = at;
+        changes.push({orderId: record.id, previousOrderNo: previousNumber, orderNo: nextNumber});
+      });
+    });
+    return {records: list, changes: changes};
+  }
+
+  function migrateDeliveredOrdersToPaid(records, context) {
+    context = context || {};
+    var exclusions = new Set((context.excludedLastNames || []).map(function (name) { return fold(name); }));
+    var list = deepClone(Array.isArray(records) ? records : []);
+    var changes = [];
+    list.forEach(function (record) {
+      var fields = getFields(record);
+      if (getWorkflowStatus(record) !== 'Ausgeliefert' || exclusions.has(fold(fields.lastName))) return;
+      var at = nowIso(context.at);
+      var operationId = 'bulk-delivered-paid-' + stableHash(String(record.id) + '|Ausgeliefert|Bezahlt');
+      var history = getAuditHistory(record);
+      if (history.some(function (event) { return String(event.operationId || '') === operationId; })) return;
+      record.workflowStatus = 'Bezahlt';
+      fields.workflowStatus = 'Bezahlt';
+      if (Object.prototype.hasOwnProperty.call(fields, 'savedWorkflowStatus')) fields.savedWorkflowStatus = 'Bezahlt';
+      record.status = 'completed';
+      record.workflowStatusUpdatedAt = at;
+      record.updatedAt = at;
+      record.paidOrderLockedAt = record.paidOrderLockedAt || at;
+      record.auditTrail = history.concat([{
+        eventId: eventIdFor(record.id, operationId),
+        operationId: operationId,
+        orderId: record.id,
+        dimension: 'workflow',
+        from: 'Ausgeliefert',
+        to: 'Bezahlt',
+        action: 'bulk-delivered-marked-paid',
+        actor: String(context.actor || 'Jennifer Gruhne'),
+        reason: 'Ausdrücklich beauftragte Bestandsumstellung ausgelieferter Aufträge.',
+        at: at
+      }]);
+      changes.push({orderId: record.id, orderNo: numberOf(record, 'order'), from: 'Ausgeliefert', to: 'Bezahlt'});
+    });
+    return {records: list, changes: changes};
   }
 
   function uniqueReferences(values) {
@@ -2154,6 +2305,9 @@
     saveOrderContent: saveOrderContent,
     updateOrderContent: updateOrderContent,
     allocatePublicNumber: allocatePublicNumber,
+    allocateOrderVariantNumber: allocateOrderVariantNumber,
+    reconcileDuplicateOrderNumbers: reconcileDuplicateOrderNumbers,
+    migrateDeliveredOrdersToPaid: migrateDeliveredOrdersToPaid,
     assertPublicNumberUnique: assertPublicNumberUnique,
     publicNumberConflicts: publicNumberConflicts,
     getCustomerIdentity: getCustomerIdentity,

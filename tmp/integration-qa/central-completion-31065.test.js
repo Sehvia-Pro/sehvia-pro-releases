@@ -112,3 +112,23 @@ test('fachliche Abschlussfreigabe bleibt bei systemischer Nummern- und Statusver
   assert.doesNotMatch(fingerprintBlock, /status:val\('workflowStatus'\)/);
   assert.doesNotMatch(fingerprintBlock, /orderFingerprint\(\)/);
 });
+
+test('Rechnung lädt nach dem Abschluss vorrangig den gespeicherten Auftrag', () => {
+  const source = app.match(/function invoiceOrder\(id\)\{[\s\S]*?\n  \}/)?.[0] || '';
+  assert.ok(source, 'invoiceOrder konnte nicht aus dem aktuellen App-Code gelesen werden');
+  const saved = { id: 'saved-4711', status: 'completed', workflowStatus: 'Auftragsbestätigung', data: { fields: { orderNo: '10471' } } };
+  const invoiceOrder = Function('currentOrderId', 'getOrders', 'state', `${source};return invoiceOrder;`)(
+    saved.id,
+    () => [saved],
+    () => ({ recordId: saved.id, fields: { orderNo: 'LIVE-DRAFT' } })
+  );
+  assert.equal(invoiceOrder(null), saved);
+  assert.equal(invoiceOrder(saved.id), saved);
+  assert.equal(invoiceOrder(null).status, 'completed');
+});
+
+test('Rechnungserstellung übergibt die aktuelle Auftrags-ID und nennt reale technische Fehler', () => {
+  assert.match(app, /openInvoice\(typeof currentOrderId!=='undefined'\?currentOrderId:null\)/);
+  assert.doesNotMatch(app, /openInvoice\(null\).*Bitte den Auftrag zunächst speichern und erneut versuchen/);
+  assert.match(app, /Die Rechnung konnte nicht geöffnet werden: /);
+});

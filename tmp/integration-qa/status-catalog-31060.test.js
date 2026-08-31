@@ -19,7 +19,9 @@ const CATALOG = [
   'Fertigung',
   'Abholbereit',
   'Versand',
-  'Ausgeliefert'
+  'Ausgeliefert',
+  'Bezahlt',
+  'Storniert'
 ];
 
 function record(status = 'Entwurf', id = 'status-qa-1', lifecycle = {}) {
@@ -69,7 +71,7 @@ function transition(source, target, operationId, action, extra = {}) {
   });
 }
 
-test('Pflicht 1/2/29: Katalog, statische Filterquelle und Alle-Filter enthalten exakt acht Status', () => {
+test('Statuskatalog, statische Filterquelle und Alle-Filter enthalten die zehn freigegebenen Status', () => {
   assert.deepEqual(domain.WORKFLOW_STATUSES, CATALOG);
   const filter = indexSource.match(/<select id="statusFilter">([\s\S]*?)<\/select>/)?.[1] || '';
   const values = [...filter.matchAll(/<option(?: value="([^"]*)")?>([^<]*)<\/option>/g)]
@@ -92,10 +94,10 @@ test('Pflicht 3/4: Legacy-Werte werden nur lesend kanonisiert; unklare Werte ble
     ['Abgegeben', 'Ausgeliefert'],
     ['Abgeschlossen', 'Ausgeliefert'],
     ['completed', 'Ausgeliefert'],
-    ['Bezahlt', 'Ausgeliefert']
+    ['Bezahlt', 'Bezahlt'],
+    ['cancelled', 'Storniert']
   ]);
   expected.forEach((target, legacy) => assert.equal(domain.normalizeWorkflowStatus(legacy), target, legacy));
-  assert.throws(() => domain.normalizeWorkflowStatus('cancelled'), error => error?.code === 'UNKNOWN_STATUS');
   assert.throws(() => domain.normalizeWorkflowStatus('Sonderstatus Alt'), error => error?.code === 'UNKNOWN_STATUS');
   assert.match(indexSource, /Statusprüfung erforderlich/);
 });
@@ -124,7 +126,7 @@ test('Pflicht 9–12/30/31: Entwurf und KVA sind keine abrechenbaren oder statis
   assert.throws(() => domain.ensureInvoiceIdentity(draft, { operationId: 'invoice-draft', records: [] }), error => error?.code === 'NON_BILLABLE_STATUS');
   assert.throws(() => domain.ensureInvoiceIdentity(quote, { operationId: 'invoice-quote', records: [] }), error => error?.code === 'NON_BILLABLE_STATUS');
   assert.match(appSource, /const orders = all\.filter\(order => isCountedOrder\(order\)\)/);
-  assert.match(appSource, /hasHistoricalInvoice/);
+  assert.match(indexSource, /expectedPaymentsSection/);
   assert.match(appSource, /openQuoteApproval\(order\.id,'Auftragsbestätigung','invoice'\)/);
   assert.match(indexSource, /regular=all\.filter\(o=>\{try\{return !!api\?\.isRegularOrder\(o\)\}/);
 });
@@ -230,27 +232,32 @@ test('Pflicht 28: Papierkorbpfad bewahrt und restauriert den vorherigen fachlich
   assert.doesNotMatch(restore, /workflowStatus\s*=|transitionOrder|resolveOrderStatus|normalizeOrder/);
 });
 
-test('Pflicht 32: Bezahlt bleibt ausschließlich Zahlungsstatus', () => {
+test('Bezahlt ist festgeschriebener Auftragsstatus, Zahlungsbuchungen bleiben getrennt', () => {
   const delivered = record('Ausgeliefert', 'payment-order');
   const paid = domain.transitionOrder(delivered, 'Bezahlt', {
     operationId: 'payment-once',
-    action: 'payment-recorded',
+    action: 'status-selected',
     actor: 'QA',
     at: '2026-08-23T13:00:00.000Z'
   });
-  assert.equal(paid.workflowStatus, 'Ausgeliefert');
-  assert.equal(paid.data.fields.workflowStatus, 'Ausgeliefert');
-  assert.equal(paid.paymentStatus, 'Bezahlt');
-  assert.equal(paid.auditTrail.at(-1).dimension, 'payment');
-  assert.equal(domain.WORKFLOW_STATUSES.includes('Bezahlt'), false);
+  assert.equal(paid.workflowStatus, 'Bezahlt');
+  assert.equal(paid.data.fields.workflowStatus, 'Bezahlt');
+  assert.equal(paid.paymentStatus, 'Offen');
+  assert.equal(paid.auditTrail.at(-1).action, 'status-selected');
+  assert.equal(domain.WORKFLOW_STATUSES.includes('Bezahlt'), true);
+  assert.throws(() => domain.saveOrderContent(paid, { fields: { orderNotes: 'gesperrt' } }), error => error?.code === 'PAID_ORDER_LOCKED');
+  const cancelled = transition(paid, 'Storniert', 'paid-cancelled', 'status-selected');
+  assert.equal(cancelled.workflowStatus, 'Storniert');
 });
 
-test('Pflicht 33/34: kein Startpfad führt eine automatische Statuskorrektur oder Massenmigration aus', () => {
+test('Startpfad führt nur die ausdrücklich beauftragte einmalige Ausgeliefert-Migration aus', () => {
   assert.equal((appSource.match(/installPapierkramStatusCorrection\(\)/g) || []).length, 2,
     'Statuskorrektur darf nur deklariert und im ebenfalls inaktiven Sammel-Installer referenziert sein');
   assert.equal((appSource.match(/installPapierkramUpdates\(\)/g) || []).length, 1,
     'Papierkram-Sammel-Installer darf keinen Startaufruf besitzen');
   assert.match(appSource, /dataset\.sehviaPapierkramStartupUpdates='disabled-/);
+  assert.match(indexSource, /paidStatusMigration31084/);
+  assert.match(indexSource, /migrateDeliveredOrdersToPaid/);
 });
 
 test('Pflicht 35/36: Statusaktionen besitzen Doppelauslösungsschutz; Quellen sind syntaktisch fehlerfrei ladbar', () => {
