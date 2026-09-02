@@ -33,10 +33,10 @@ $installer = Join-Path $delivery ("SehVia-Windows-Setup-{0}.exe" -f $config.vers
 if ($LASTEXITCODE -ne 0) { throw 'Windows-Installationsprogramm konnte nicht kompiliert werden.' }
 
 $isolated = Join-Path $build 'isolated-install'
-& $installer ("--test-install=" + $isolated)
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $isolated 'SehVia.exe'))) { throw 'Isolierter Windows-Installationstest fehlgeschlagen.' }
-& (Join-Path $isolated 'SehVia.exe') '--self-test'
-if ($LASTEXITCODE -ne 0) { throw 'Windows-Erststarttest fehlgeschlagen.' }
+$installTest = Start-Process -FilePath $installer -ArgumentList ('--test-install="' + $isolated + '"') -Wait -PassThru -WindowStyle Hidden
+if ($installTest.ExitCode -ne 0 -or -not (Test-Path (Join-Path $isolated 'SehVia.exe'))) { throw 'Isolierter Windows-Installationstest fehlgeschlagen.' }
+$startTest = Start-Process -FilePath (Join-Path $isolated 'SehVia.exe') -ArgumentList '--self-test' -Wait -PassThru -WindowStyle Hidden
+if ($startTest.ExitCode -ne 0) { throw 'Windows-Erststarttest fehlgeschlagen.' }
 
 $sourceFiles = Get-ChildItem (Join-Path $root 'browser_test_merge_31042') -File | Sort-Object Name
 $stageFiles = Get-ChildItem $app -File | Sort-Object Name
