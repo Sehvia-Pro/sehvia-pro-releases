@@ -2067,6 +2067,27 @@
     const finalOrders=[...existingOrders,...imported],report={version:source.version,sourceAudit:source.audit,status:'completed',existingCustomersBefore:clusters.length,existingDuplicateRecordsMerged:0,matchedExistingToPapierkram:matchedClusters.size,papierkramCustomersCreated:paperContacts.length-matchedClusters.size,existingCustomersRenumbered:renumbered,importedOrders:imported.length,skippedExistingImports:skipped,finalCustomers:masters.length,finalOrders:finalOrders.length,ambiguousMatches:conflicts,contactDifferencesKept:mergeDifferences,completedAt:new Date().toISOString()};
     try{saveCustomerMasters(masters);if(typeof saveOrders==='function')await saveOrders(finalOrders);localStorage.setItem(reportKey,JSON.stringify(report));localStorage.setItem(key,source.version);exposeReport(report);setTimeout(()=>alert('Papierkram-Übernahme abgeschlossen: '+paperContacts.length+' Kundenkontakte und '+imported.length+' Aufträge wurden geprüft und übernommen. Die Original-Rechnungsnummern und Kundennummern sind zugeordnet.'),900)}catch(error){try{saveCustomerMasters(loadedMasters);if(typeof saveOrders==='function')await saveOrders(existingOrders)}catch(rollbackError){console.error('Papierkram-Rollback fehlgeschlagen',rollbackError)}console.error('Papierkram-Migration fehlgeschlagen',error);setTimeout(()=>alert('Die Papierkram-Übernahme konnte nicht sicher abgeschlossen werden. Es wurden keine unvollständigen Importdaten beibehalten. '+(error?.message||error)),300)}
   }
+  function installPapierkramFileImport(){
+    const button=document.querySelector('#importPapierkram'),input=document.querySelector('#papierkramImportFile');
+    if(!button||!input||button.dataset.bound==='1')return;
+    button.dataset.bound='1';
+    button.addEventListener('click',()=>{input.value='';input.click()});
+    input.addEventListener('change',async()=>{
+      const file=input.files?.[0];if(!file)return;
+      try{
+        let raw=await file.text(),source;
+        const assignment='window.SEHVIA_PAPIERKRAM_IMPORT=';
+        raw=raw.trim();
+        if(raw.startsWith(assignment))raw=raw.slice(assignment.length).replace(/;\s*$/,'');
+        source=JSON.parse(raw);
+        if(!source||!Array.isArray(source.contacts)||!Array.isArray(source.orders)||!source.contacts.length||!source.orders.length)throw new Error('Die Datei enthält keine gültigen Papierkram-Kontakte und -Aufträge.');
+        if(!confirm('Papierkram-Datei „'+file.name+'“ prüfen und importieren? Vor dem Schreiben werden Kundenidentitäten kontrolliert; bei Konflikten wird ohne Teilimport abgebrochen.'))return;
+        window.SEHVIA_PAPIERKRAM_IMPORT=source;
+        await installPapierkramMigration();
+      }catch(error){console.error('Papierkram-Dateiimport fehlgeschlagen',error);alert('Papierkram-Datei konnte nicht importiert werden: '+(error?.message||error))}
+      finally{delete window.SEHVIA_PAPIERKRAM_IMPORT;input.value=''}
+    });
+  }
   async function installPapierkramStatusCorrection(){
     const key='sehviaOrderStatusProtectionFix20260822V2';
     if(localStorage.getItem(key))return;
@@ -2239,6 +2260,7 @@
   if(!window.SEHVIA_RECOVERY_MODE){installOneDriveSync();renderOneDriveConflicts()}
   if(!window.SEHVIA_RECOVERY_MODE)installUniversalDraftPersistence();
   installCustomerDuplicateProtection();
+  installPapierkramFileImport();
   installKeyboardBirthInputs();
   document.documentElement.dataset.sehviaPapierkramStartupUpdates='disabled-statistics-cockpit-31068';
   document.documentElement.dataset.sehviaCustomerLifecycleStartup='disabled-statistics-cockpit-31068';

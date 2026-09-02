@@ -1,5 +1,7 @@
 # Sicherer SehVia-Datenumzug
 
+Papierkram-Bestandsdaten sind aus Datenschutzgründen nicht im Installationspaket enthalten. Sie werden in **Aufträge und Entwürfe** ausschließlich nach Klick auf **Papierkram-Datei importieren** aus einer bewusst ausgewählten JSON- oder SehVia-Papierkram-JS-Datei übernommen. Vor dem Schreiben prüft SehVia die Kundenidentitäten und verlangt eine Bestätigung.
+
 Produktive Daten gehören nicht zum Installationspaket. Der Umzug erfolgt ausschließlich über die in SehVia vorhandene Sicherungs- und Wiederherstellungsfunktion.
 
 1. Auf dem bisherigen Rechner SehVia öffnen und eine vollständige JSON-Sicherung exportieren.

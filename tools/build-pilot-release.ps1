@@ -21,6 +21,7 @@ foreach($required in @($javac,$d8,$aapt,$zipalign,$androidJar)){if(-not(Test-Pat
 & (Join-Path $root 'tools/sync-release-version.ps1')
 & (Join-Path $root 'tools/verify-release-state.ps1')
 if(-not $SkipTests){& (Join-Path $root 'tools/run-pilot-regression.ps1') -IncludeAll}
+if(Test-Path -LiteralPath (Join-Path $root 'browser_test_merge_31042/papierkram-import-data.js')){throw 'Eingebettete Papierkram-Kundendaten dürfen nicht ausgeliefert werden.'}
 if(Test-Path -LiteralPath $build){throw "Buildziel existiert bereits: $build"}
 New-Item -ItemType Directory -Path $stage,$classes,$dex,(Join-Path $stage 'assets/www') | Out-Null
 $env:JAVA_HOME=$javaHome
@@ -28,6 +29,7 @@ $env:Path=(Join-Path $javaHome 'bin')+';'+$env:Path
 $localAndroidJar=Join-Path $build 'android.jar'
 Copy-Item -LiteralPath $androidJar -Destination $localAndroidJar
 Copy-Item -Path (Join-Path $root 'browser_test_merge_31042/*') -Destination (Join-Path $stage 'assets/www') -Recurse -Force
+if(Test-Path -LiteralPath (Join-Path $stage 'assets/www/papierkram-import-data.js')){throw 'Eingebettete Papierkram-Kundendaten im APK-Staging gefunden.'}
 $sources=Get-ChildItem (Join-Path $root 'native_pdf_fix/src') -Recurse -Filter '*.java' | ForEach-Object FullName
 & $javac -source 8 -target 8 -encoding UTF-8 -cp $localAndroidJar -d $classes $sources
 if($LASTEXITCODE -ne 0){throw 'Java-Kompilierung fehlgeschlagen.'}

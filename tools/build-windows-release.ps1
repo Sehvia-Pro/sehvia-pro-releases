@@ -13,6 +13,7 @@ if (Test-Path -LiteralPath $build) { throw "Buildziel existiert bereits: $build"
 & (Join-Path $root 'tools/sync-release-version.ps1')
 & (Join-Path $root 'tools/verify-release-state.ps1')
 if (-not $SkipTests) { & (Join-Path $root 'tools/run-pilot-regression.ps1') -IncludeAll }
+if (Test-Path -LiteralPath (Join-Path $root 'browser_test_merge_31042/papierkram-import-data.js')) { throw 'Eingebettete Papierkram-Kundendaten dürfen nicht ausgeliefert werden.' }
 
 New-Item -ItemType Directory -Path $app,$delivery | Out-Null
 Copy-Item -Path (Join-Path $root 'browser_test_merge_31042/*') -Destination $app -Recurse -Force
@@ -52,6 +53,7 @@ foreach ($source in $sourceFiles) {
 $privatePatterns = 'BEGIN [A-Z ]*PRIVATE KEY|client_secret\s*[:=]\s*["''][^"'']+|access_token\s*[:=]\s*["''][^"'']+|refresh_token\s*[:=]\s*["''][^"'']+'
 $hits = Get-ChildItem $stage -File -Recurse | Where-Object Extension -in '.html','.js','.json','.txt','.md' | Select-String -Pattern $privatePatterns -CaseSensitive:$false
 if ($hits) { throw ('Mögliche Geheimnisse im Windows-Paket: ' + (($hits.Path | Sort-Object -Unique) -join ', ')) }
+if (Get-ChildItem $stage -File -Recurse | Where-Object Name -eq 'papierkram-import-data.js') { throw 'Eingebettete Papierkram-Kundendaten im Windows-Paket gefunden.' }
 
 Copy-Item -LiteralPath (Join-Path $root 'windows/INSTALLATION.md') -Destination (Join-Path $delivery 'INSTALLATION.md')
 Copy-Item -LiteralPath (Join-Path $root 'windows/DATENUMZUG.md') -Destination (Join-Path $delivery 'DATENUMZUG.md')

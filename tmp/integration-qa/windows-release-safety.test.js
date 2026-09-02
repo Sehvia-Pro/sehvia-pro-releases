@@ -25,4 +25,5 @@ test('Windows-Paket übernimmt ausschließlich den geprüften Web-Assetordner',(
   assert.match(source,/browser_test_merge_31042\/\*'/);
   assert.match(source,/Windows-Assetabweichung/);
   assert.match(source,/customerDataIncluded=\$false/);
+  assert.match(source,/Eingebettete Papierkram-Kundendaten/);
 });

@@ -9,7 +9,6 @@ const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 const APP_PATH = path.join(ROOT, 'browser_test_merge_31042', 'sehvia-app.js');
 const DOMAIN_PATH = path.join(ROOT, 'browser_test_merge_31042', 'sehvia-domain.js');
-const PAPER_DATA_PATH = path.join(ROOT, 'browser_test_merge_31042', 'papierkram-import-data.js');
 const APP_SOURCE = fs.readFileSync(APP_PATH, 'utf8');
 const domain = require(DOMAIN_PATH);
 const CUSTOMER_MASTER_KEY = 'sehviaCustomerMastersV1';
@@ -281,14 +280,6 @@ async function runMigration({ source, masters = [], orders = [] }) {
   return state;
 }
 
-function loadProductionPaperData() {
-  const source = fs.readFileSync(PAPER_DATA_PATH, 'utf8');
-  const context = vm.createContext({ window: {} });
-  vm.runInContext(source, context, { timeout: 15000, filename: PAPER_DATA_PATH });
-  assert.ok(context.window.SEHVIA_PAPIERKRAM_IMPORT, 'Production Papierkram fixture was not exposed');
-  return clone(context.window.SEHVIA_PAPIERKRAM_IMPORT);
-}
-
 function invoiceData(customerNo, invoiceNo = 'R-90001') {
   return {
     invoiceNo,
@@ -521,11 +512,11 @@ test('Papierkram number/name conflict: migration blocks before customer/order wr
   assert.deepEqual(orders, beforeOrders);
 });
 
-test('Papierkram production fixture: safe empty store imports exactly 199 contacts and 323 orders', async () => {
-  const production = loadProductionPaperData();
-  assert.equal(production.contacts.length, 199, 'source contact count changed');
-  assert.equal(production.orders.length, 323, 'source order count changed');
-  const state = await runMigration({ source: production });
+test('Papierkram synthetic scale fixture: safe empty store imports exactly 199 contacts and 323 orders', async () => {
+  const contacts=Array.from({length:199},(_,index)=>{const number='T-'+String(index+1).padStart(5,'0');return{id:number,customerNo:number,firstName:'Test',lastName:'Person'+String(index+1),birth:''}});
+  const paperOrders=Array.from({length:323},(_,index)=>{const contact=contacts[index%contacts.length];return paperOrder('synthetic-'+String(index+1),contact.customerNo,contact.firstName,contact.lastName)});
+  const synthetic = fixtureSource(contacts,paperOrders);
+  const state = await runMigration({ source: synthetic });
   assert.equal(state.report.status, 'completed');
   assert.equal(state.report.importedOrders, 323);
   assert.equal(state.report.finalOrders, 323);

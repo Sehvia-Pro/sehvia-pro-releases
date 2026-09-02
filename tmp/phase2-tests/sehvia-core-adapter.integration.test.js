@@ -339,16 +339,6 @@ function assertNoWrites(environment) {
   assert.equal(environment.network.fetches, 0);
 }
 
-function loadPapierkramFixture() {
-  const fixtureWindow = {};
-  vm.runInNewContext(
-    fs.readFileSync(path.join(repositoryRoot, 'papierkram-import-data.js'), 'utf8'),
-    { window: fixtureWindow },
-    { filename: 'papierkram-import-data.js', timeout: 5000 }
-  );
-  return fixtureWindow.SEHVIA_PAPIERKRAM_IMPORT;
-}
-
 function loadBrowserIntegration(root) {
   const moduleRecord = { exports: {} };
   vm.runInNewContext(
@@ -1542,56 +1532,15 @@ test('Adapterfehler schliessen Core-Lesen, lassen den Legacy-Schreibpfad aber un
   }
 });
 
-test('Realer Papierkram-Fixture bleibt erwartbar fail-closed und schreibt nur das Backup', async () => {
-  const fixture = loadPapierkramFixture();
-  assert.equal(fixture.contacts.length, fixture.audit.sourceContacts);
-  assert.equal(fixture.orders.length, fixture.audit.generatedOrders);
-  assert.equal(fixture.audit.sourceContacts, 199);
-  assert.equal(fixture.audit.generatedOrders, 323);
-  assert.equal(fixture.audit.sourceInvoicePdfs, 307);
-  assert.equal(fixture.audit.sourceGrossSum, '67908.96');
-  assert.equal(fixture.audit.grossReconciled, true);
-
-  const environment = createEnvironment({
-    customers: fixture.contacts,
-    orders: fixture.orders
-  });
-  const run = await adapterModule.createAdapter(environment.adapterOptions).runShadow();
-  const blockerCounts = {};
-  run.projection.issues.blockers.forEach(entry => {
-    blockerCounts[entry.code] = (blockerCounts[entry.code] || 0) + 1;
-  });
-
-  assert.equal(run.gate.allowed, false);
-  assert.equal(run.reconciliation.verdict, 'blocked');
-  assert.deepEqual(run.projection.counts, {
-    customers: 199,
-    appointments: 0,
-    refractions: 0,
-    orders: 323,
-    fulfilments: 323,
-    invoices: 323,
-    payments: 0,
-    documents: 323
-  });
-  assert.deepEqual(blockerCounts, {
-    CANCELLED_FULFILMENT_UNRESOLVED: 39,
-    CORE_PROJECTION_REJECTED: 1,
-    DUPLICATE_INVOICE_NUMBER: 18,
-    INVOICE_FINALIZATION_UNVERIFIED: 323,
-    PAYMENT_LEDGER_EVIDENCE_MISSING: 268
-  });
-  assert.equal(run.projection.payments.length, 0);
-  assert.equal(run.projection.invoices.filter(invoice => invoice.invoice_status === 'FINALIZED').length, 0);
-  assert.equal(run.projection.invoices.filter(invoice => invoice.invoice_status === 'LEGACY_UNVERIFIED').length, 323);
-  assert.equal(run.projection.orders.filter(order => order.lifecycle_status === 'CLOSED').length, 0);
-  assert.equal(run.projection.documents.filter(document => document.content_status === 'FINAL').length, 0);
-  assert.equal(run.writeTelemetry.legacyWrites, 0);
-  assert.equal(run.writeTelemetry.oneDriveWrites, 0);
-  assert.equal(run.writeTelemetry.coreWrites, 0);
-  assert.equal(run.writeTelemetry.backupWrites, 1);
-  assert.equal(environment.persistence.telemetry.created, 1);
-  assertNoWrites(environment);
+test('Auslieferung enthält keine eingebetteten Papierkram-Kundendaten', () => {
+  const webRoot = path.join(repositoryRoot, 'browser_test_merge_31042');
+  assert.equal(fs.existsSync(path.join(webRoot, 'papierkram-import-data.js')), false);
+  const indexSource = fs.readFileSync(path.join(webRoot, 'index.html'), 'utf8');
+  const workerSource = fs.readFileSync(path.join(webRoot, 'service-worker.js'), 'utf8');
+  assert.doesNotMatch(indexSource, /<script[^>]+papierkram-import-data\.js/);
+  assert.doesNotMatch(workerSource, /papierkram-import-data\.js/);
+  assert.match(indexSource, /id="importPapierkram"/);
+  assert.match(indexSource, /id="papierkramImportFile"/);
 });
 
 test('Navigationsverdrahtung hält Core vollständig aus dem Laufzeitpfad und versioniert den Web-Cache einheitlich', () => {
