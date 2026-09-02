@@ -32,11 +32,13 @@ $installer = Join-Path $delivery ("SehVia-Windows-Setup-{0}.exe" -f $config.vers
 & $csc /nologo /target:winexe /optimize+ "/out:$installer" /reference:System.Windows.Forms.dll /reference:Microsoft.CSharp.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,SehViaPayload" $installerSource
 if ($LASTEXITCODE -ne 0) { throw 'Windows-Installationsprogramm konnte nicht kompiliert werden.' }
 
-$isolated = Join-Path $build 'isolated-install'
-$installTest = Start-Process -FilePath $installer -ArgumentList ('--test-install="' + $isolated + '"') -Wait -PassThru -WindowStyle Hidden
+$isolated = Join-Path $env:TEMP ("SehVia-Isolated-{0}" -f $config.versionCode)
+if (Test-Path -LiteralPath $isolated) { Remove-Item -LiteralPath $isolated -Recurse -Force }
+$installTest = Start-Process -FilePath $installer -ArgumentList ('--test-install=' + $isolated) -Wait -PassThru -WindowStyle Hidden
 if ($installTest.ExitCode -ne 0 -or -not (Test-Path (Join-Path $isolated 'SehVia.exe'))) { throw 'Isolierter Windows-Installationstest fehlgeschlagen.' }
 $startTest = Start-Process -FilePath (Join-Path $isolated 'SehVia.exe') -ArgumentList '--self-test' -Wait -PassThru -WindowStyle Hidden
 if ($startTest.ExitCode -ne 0) { throw 'Windows-Erststarttest fehlgeschlagen.' }
+Remove-Item -LiteralPath $isolated -Recurse -Force
 
 $sourceFiles = Get-ChildItem (Join-Path $root 'browser_test_merge_31042') -File | Sort-Object Name
 $stageFiles = Get-ChildItem $app -File | Sort-Object Name
