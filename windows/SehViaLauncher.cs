@@ -29,7 +29,8 @@ internal static class SehViaLauncher
                 var server = new Thread(() => Serve(listener, stop.Token)) { IsBackground = true };
                 server.Start();
 
-                if (args.Length > 0 && args[0] == "--self-test")
+                bool selfTest = Environment.CommandLine.IndexOf("--self-test", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (selfTest)
                 {
                     using (var client = new WebClient())
                     {

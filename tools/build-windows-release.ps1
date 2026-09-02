@@ -36,7 +36,8 @@ $isolated = Join-Path $env:TEMP ("SehVia-Isolated-{0}" -f $config.versionCode)
 if (Test-Path -LiteralPath $isolated) { Remove-Item -LiteralPath $isolated -Recurse -Force }
 $installTest = Start-Process -FilePath $installer -ArgumentList ('--test-install=' + $isolated) -Wait -PassThru -WindowStyle Hidden
 if ($installTest.ExitCode -ne 0 -or -not (Test-Path (Join-Path $isolated 'SehVia.exe'))) { throw 'Isolierter Windows-Installationstest fehlgeschlagen.' }
-$startTest = Start-Process -FilePath (Join-Path $isolated 'SehVia.exe') -ArgumentList '--self-test' -Wait -PassThru -WindowStyle Hidden
+$startTest = Start-Process -FilePath (Join-Path $isolated 'SehVia.exe') -ArgumentList '--self-test' -PassThru -WindowStyle Hidden
+if (-not $startTest.WaitForExit(15000)) { $startTest.Kill(); throw 'Windows-Erststarttest überschritt 15 Sekunden.' }
 if ($startTest.ExitCode -ne 0) { throw 'Windows-Erststarttest fehlgeschlagen.' }
 Remove-Item -LiteralPath $isolated -Recurse -Force
 
