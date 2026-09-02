@@ -65,6 +65,11 @@ internal static class SehViaInstaller
         }
         catch (Exception ex)
         {
+            if (testMode)
+            {
+                try { Directory.CreateDirectory(target); File.WriteAllText(Path.Combine(target, "install-error.txt"), ex.ToString()); } catch { }
+                return 1;
+            }
             MessageBox.Show(ex.Message, "SehVia-Installation fehlgeschlagen", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
