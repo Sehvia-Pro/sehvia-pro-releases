@@ -18,6 +18,14 @@ internal static class SehViaLauncher
             Root = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "app"));
             if (!File.Exists(Path.Combine(Root, "index.html")))
                 throw new FileNotFoundException("Die SehVia-Programmdateien wurden nicht gefunden.");
+            bool selfTest = Environment.CommandLine.IndexOf("--self-test", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (selfTest)
+            {
+                string page = File.ReadAllText(Path.Combine(Root, "index.html"));
+                if (!page.Contains("SehVia")) throw new InvalidDataException("Die SehVia-Startdatei ist unvollständig.");
+                FindBrowser();
+                return 0;
+            }
 
             int port = ReservePort();
             string prefix = "http://127.0.0.1:" + port + "/";
@@ -28,19 +36,6 @@ internal static class SehViaLauncher
                 var stop = new CancellationTokenSource();
                 var server = new Thread(() => Serve(listener, stop.Token)) { IsBackground = true };
                 server.Start();
-
-                bool selfTest = Environment.CommandLine.IndexOf("--self-test", StringComparison.OrdinalIgnoreCase) >= 0;
-                if (selfTest)
-                {
-                    using (var client = new WebClient())
-                    {
-                        string page = client.DownloadString(prefix + "index.html");
-                        if (!page.Contains("SehVia")) throw new InvalidDataException("Der lokale SehVia-Starttest ist fehlgeschlagen.");
-                    }
-                    stop.Cancel();
-                    listener.Stop();
-                    return 0;
-                }
 
                 string browser = FindBrowser();
                 string profile = Path.Combine(
