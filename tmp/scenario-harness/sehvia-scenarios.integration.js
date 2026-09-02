@@ -435,7 +435,7 @@ scenario('S1', 'Kontaktlinsenauftrag darf als Spezialablauf direkt Entwurf → B
   };
 });
 
-scenario('S2', 'Hausbesuch wird fachlich ausgeliefert und Zahlung getrennt verbucht', () => {
+scenario('S2', 'Hausbesuch wird fachlich ausgeliefert und der Status Bezahlt bewusst gesetzt', () => {
   const stages = ['Entwurf', 'Auftragsbestätigung', 'Bestellt', 'Fertigung', 'Abholbereit', 'Versand'];
   const results = [];
   stages.forEach((stage, index) => {
@@ -455,10 +455,10 @@ scenario('S2', 'Hausbesuch wird fachlich ausgeliefert und Zahlung getrennt verbu
       'S2-house-delivered-' + index,
       'house-visit-completed'
     );
-    const paid = transition(delivered, 'Bezahlt', 'S2-house-payment-' + index, 'payment-recorded');
-    assert.equal(paid.workflowStatus, 'Ausgeliefert', stage);
-    assert.equal(paid.paymentStatus, 'Bezahlt', stage);
-    assert.equal(paid.data.fields.paymentStatus, 'Bezahlt', stage);
+    const paid = transition(delivered, 'Bezahlt', 'S2-house-payment-' + index, 'status-selected');
+    assert.equal(paid.workflowStatus, 'Bezahlt', stage);
+    assert.equal(paid.paymentStatus, 'Offen', stage);
+    assert.equal(paid.data.fields.paymentStatus, 'Offen', stage);
     results.push({ from: stage, workflowStatus: paid.workflowStatus, paymentStatus: paid.paymentStatus });
   });
   const nonVisit = domain.normalizeOrder(fixture({ id: 'not-a-house-visit' }));
@@ -474,7 +474,7 @@ scenario('S2', 'Hausbesuch wird fachlich ausgeliefert und Zahlung getrennt verbu
   };
 });
 
-scenario('S3', 'Papierkorb verschiebt, filtert und stellt den echten App-Datensatz wieder her', () => {
+scenario('S3', 'Papierkorb verschiebt, filtert und stellt den echten App-Datensatz wieder her', async () => {
   const active = transition(
     domain.normalizeOrder(fixture({ id: 'trash-roundtrip' })),
     'Auftragsbestätigung',
@@ -484,7 +484,7 @@ scenario('S3', 'Papierkorb verschiebt, filtert und stellt den echten App-Datensa
   const harness = loadSehviaAppInternals({ appPath, domain, orders: [active] });
   harness.api.installOrderRecycleBin();
   harness.answerConfirmations(true, true);
-  assert.equal(harness.api.moveOrderToRecycleBin(active.id), true);
+  assert.equal(await harness.api.moveOrderToRecycleBin(active.id), true);
   const rawAfterMove = harness.getRawOrders();
   assert.equal(rawAfterMove.length, 1);
   assert.ok(rawAfterMove[0].recycleBin && rawAfterMove[0].recycleBin.deletedAt);
@@ -493,7 +493,7 @@ scenario('S3', 'Papierkorb verschiebt, filtert und stellt den echten App-Datensa
   assert.equal(harness.api.recycleBinOrders().length, 1);
 
   harness.answerConfirmations(true);
-  harness.api.restoreOrderFromRecycleBin(active.id);
+  await harness.api.restoreOrderFromRecycleBin(active.id);
   const rawAfterRestore = harness.getRawOrders();
   assert.equal(rawAfterRestore.length, 1);
   assert.equal(rawAfterRestore[0].recycleBin, undefined);

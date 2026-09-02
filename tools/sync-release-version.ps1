@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $config = Get-Content -LiteralPath (Join-Path $root $VersionFile) -Raw | ConvertFrom-Json
 if ($config.packageId -ne 'de.sehvia.optik') { throw 'Die Paket-ID darf nicht geändert werden.' }
-if ($config.versionCode -lt 31300) { throw 'Der versionCode muss mindestens 31300 sein.' }
+if ($config.versionCode -lt 31400) { throw 'Der versionCode muss mindestens 31400 sein.' }
 $app = Join-Path $root 'native_pdf_fix/src/de/sehvia/optik/MainActivity.java'
 $manifest = Join-Path $root 'native_pdf_fix/AndroidManifest.xml'
 $worker = Join-Path $root 'browser_test_merge_31042/service-worker.js'

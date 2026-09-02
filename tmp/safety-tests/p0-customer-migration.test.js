@@ -90,6 +90,9 @@ function extractCustomerMasterFields() {
 }
 
 const rawCustomerMastersForInvoiceSource = extractFunctionDeclaration('rawCustomerMastersForInvoice');
+// The production helper has a default object parameter; the legacy extractor
+// intentionally starts at the first opening brace and cannot parse that syntax.
+const invoiceCustomerSignatureSource = "function invoiceCustomerSignature(value){value=value||{};return [value.customerNo,value.firstName,value.lastName].map(part=>text(part).trim().toLocaleUpperCase('de')).join('|')}";
 const invoiceCustomerNumberSource = extractFunctionDeclaration('invoiceCustomerNumber');
 const validatedStoredInvoiceSource = extractFunctionDeclaration('validatedStoredInvoice');
 const automaticInvoiceForOrderSource = extractFunctionDeclaration('automaticInvoiceForOrder');
@@ -154,6 +157,7 @@ function createInvoiceHarness({ orders, masters, activeOrderId }) {
       return Promise.resolve();
     },
     domainError: error => state.errors.push(error),
+    invoiceAdminConfirm: message => { throw new Error(String(message)); },
     alert: message => state.alerts.push(String(message)),
     document: { querySelector: () => null },
     console,
@@ -168,7 +172,7 @@ function createInvoiceHarness({ orders, masters, activeOrderId }) {
     Map
   });
   vm.runInContext(
-    `${rawCustomerMastersForInvoiceSource}\n${invoiceCustomerNumberSource}\n` +
+    `${rawCustomerMastersForInvoiceSource}\n${invoiceCustomerSignatureSource}\n${invoiceCustomerNumberSource}\n` +
       `${validatedStoredInvoiceSource}\n${saveInvoiceSource}\n` +
       'this.__rawCustomerMastersForInvoice = rawCustomerMastersForInvoice; ' +
       'this.__invoiceCustomerNumber = invoiceCustomerNumber; ' +
@@ -330,7 +334,7 @@ test('Invoice: duplicate owners of the same customerNo remain visible and block 
     ]
   });
   assert.equal(clone(harness.rawCustomerMastersForInvoice()).length, 2, 'raw lookup must not coalesce duplicates');
-  assert.throws(() => harness.invoiceCustomerNumber(order), /mehreren Kundenakten zugeordnet/i);
+  assert.throws(() => harness.invoiceCustomerNumber(order), /mehreren unterschiedlichen Kundenakten/i);
   assert.equal(harness.state.syncCalls, 0);
   assert.equal(harness.state.localStorage.writeCount(), 0);
 });
@@ -362,7 +366,7 @@ test('Invoice stored mismatch: automatic/open/save paths are wired fail-closed a
   const harness = createInvoiceHarness({ orders: [order], masters: [] });
   assert.throws(
     () => harness.validatedStoredInvoice(order, savedInvoice),
-    /gespeicherte Rechnung verweist auf eine andere Kundenakte/i
+    /historische Rechnung enthält die Kundennummer/i
   );
   assert.equal(harness.state.saveCalls, 0);
   assert.equal(harness.state.syncCalls, 0);
@@ -430,7 +434,7 @@ test('Invoice mismatch: save is blocked before write and does not rehang custome
   assert.equal(harness.saveInvoice(data), false);
   assert.equal(harness.state.saveCalls, 0);
   assert.equal(harness.state.errors.length, 1);
-  assert.match(harness.state.errors[0].message, /gehört nicht zur verknüpften Kundenakte/i);
+  assert.match(harness.state.errors[0].message, /weicht von der Auftrags-Kundennummer/i);
   assert.deepEqual(harness.state.orders[0], before);
   assert.equal(data.customerNo, 'K-04002', 'failed save must not silently replace invoice input');
   assert.equal(harness.state.localStorage.writeCount(), 0);

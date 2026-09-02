@@ -97,12 +97,14 @@ test('kanonischer Statuskatalog ist vollständig und eindeutig', () => {
     'Fertigung',
     'Abholbereit',
     'Versand',
-    'Ausgeliefert'
+    'Ausgeliefert',
+    'Bezahlt',
+    'Storniert'
   ]);
   assert.equal(new Set(domain.WORKFLOW_STATUSES).size, domain.WORKFLOW_STATUSES.length);
   assert.equal(domain.STATUS_CATALOG.find(item => item.id === 'Kostenvoranschlag').countsAsOrder, false);
-  assert.equal(domain.STATUS_CATALOG.find(item => item.id === 'Ausgeliefert').terminal, true);
-  assert.equal(domain.STATUS_CATALOG.some(item => item.id === 'Bezahlt'), false);
+  assert.equal(domain.STATUS_CATALOG.find(item => item.id === 'Ausgeliefert').terminal, false);
+  assert.equal(domain.STATUS_CATALOG.find(item => item.id === 'Bezahlt').terminal, true);
 });
 
 test('Legacy-Statuswerte werden fachlich kanonisch abgebildet', () => {
@@ -117,7 +119,7 @@ test('Legacy-Statuswerte werden fachlich kanonisch abgebildet', () => {
     ['Auftrag bestätigt', 'Auftragsbestätigung'],
     ['Abgeschlossen', 'Ausgeliefert'],
     ['completed', 'Ausgeliefert'],
-    ['Bezahlt', 'Ausgeliefert']
+    ['Bezahlt', 'Bezahlt']
   ]);
   cases.forEach((expected, legacy) => {
     assert.equal(domain.normalizeWorkflowStatus(legacy), expected, legacy);
@@ -129,9 +131,9 @@ test('Legacy-Statuswerte werden fachlich kanonisch abgebildet', () => {
   });
   const normalized = domain.normalizeOrder(paid);
   assert.equal(normalized.workflowStatus, 'Bezahlt');
-  assert.equal(domain.getWorkflowStatus(normalized), 'Ausgeliefert');
-  assert.equal(normalized.paymentStatus, 'Bezahlt');
-  assert.equal(normalized.data.fields.paymentStatus, 'Bezahlt');
+  assert.equal(domain.getWorkflowStatus(normalized), 'Bezahlt');
+  assert.equal(normalized.paymentStatus, 'Offen');
+  assert.equal(normalized.data.fields.paymentStatus, 'Offen');
 });
 
 test('unbekannte Statuswerte werden niemals still zu Entwurf', () => {
@@ -338,11 +340,12 @@ test('erstmalige Normalisierung erzeugt genau einen idempotenten Baseline-Audit'
 
 test('Übergangsmatrix liefert nur explizit erlaubte Ziele', () => {
   assert.deepEqual(domain.allowedTransitions('Kostenvoranschlag'), [
-    'Auftragsbestätigung'
+    'Auftragsbestätigung',
+    'Storniert'
   ]);
   assert.equal(domain.isTransitionAllowed('Bestellt', 'Fertigung', 'status-selected'), true);
   assert.equal(domain.isTransitionAllowed('Bestellt', 'Entwurf', 'status-selected'), false);
-  assert.deepEqual(domain.allowedTransitions('Ausgeliefert'), []);
+  assert.deepEqual(domain.allowedTransitions('Ausgeliefert'), ['Bezahlt', 'Storniert']);
 });
 
 test('KVA darf nur namentlich und mit quote-approved zum Auftrag werden', () => {
@@ -458,19 +461,18 @@ test('Hausbesuch wird fachlich ausgeliefert; Zahlung bleibt eine getrennte Dimen
     'Bezahlt',
     'visit-paid-direct',
     'house-visit-completed'
-  ), 'PAYMENT_STATUS_NOT_WORKFLOW');
+  ), 'INVALID_TRANSITION');
   const delivered = transition(unpaidDraft, 'Ausgeliefert', 'visit-delivered', 'house-visit-completed');
   const paid = domain.transitionOrder(delivered, 'Bezahlt', {
     operationId: 'visit-payment-recorded',
-    action: 'payment-recorded',
+    action: 'status-selected',
     actor: 'Testperson',
     at: '2026-08-21T10:00:00.000Z'
   });
-  assert.equal(paid.workflowStatus, 'Ausgeliefert');
-  assert.equal(paid.paymentStatus, 'Bezahlt');
-  assert.equal(paid.data.fields.workflowStatus, 'Ausgeliefert');
-  assert.equal(paid.data.fields.paymentStatus, 'Bezahlt');
-  assert.equal(paid.auditTrail.at(-1).dimension, 'payment');
+  assert.equal(paid.workflowStatus, 'Bezahlt');
+  assert.equal(paid.paymentStatus, 'Offen');
+  assert.equal(paid.data.fields.workflowStatus, 'Bezahlt');
+  assert.equal(paid.data.fields.paymentStatus, 'Offen');
 });
 
 test('house-visit-completed deckt alle nichtterminalen echten Hausbesuchsstatus ab', () => {
@@ -523,8 +525,8 @@ test('house-visit-completed deckt alle nichtterminalen echten Hausbesuchsstatus 
     workflowStatus: 'cancelled',
     fields: { workflowStatus: 'cancelled', orderType: 'Hausbesuch' }
   });
-  expectCode(() => domain.normalizeOrder(cancelledLegacy), 'UNKNOWN_STATUS');
-  assert.deepEqual(domain.allowedTransitions('Ausgeliefert'), []);
+  assert.equal(domain.getWorkflowStatus(domain.normalizeOrder(cancelledLegacy)), 'Storniert');
+  assert.deepEqual(domain.allowedTransitions('Ausgeliefert'), ['Bezahlt', 'Storniert']);
 
   assert.equal(domain.isTransitionAllowed('Entwurf', 'Ausgeliefert', 'status-selected'), false);
   assert.equal(domain.isTransitionAllowed('Auftragsbestätigung', 'Ausgeliefert', 'status-selected'), false);
@@ -549,7 +551,7 @@ test('house-visit-completed deckt alle nichtterminalen echten Hausbesuchsstatus 
   ), 'ACTION_NOT_ALLOWED');
 });
 
-test('Zahlungsverbuchung ist eine eigene idempotente und auditierte Aktion', () => {
+test('Bezahlt ist ein idempotenter Auftragsstatus; Zahlungsbuchungen bleiben getrennt', () => {
   const delivered = domain.normalizeOrder(order({
     status: 'completed',
     workflowStatus: 'Ausgeliefert',
@@ -567,20 +569,17 @@ test('Zahlungsverbuchung ist eine eigene idempotente und auditierte Aktion', () 
   }), 'ACTION_NOT_ALLOWED');
   const paid = domain.transitionOrder(delivered, 'Bezahlt', {
     operationId: 'payment-recorded-once',
-    action: 'payment-recorded',
+    action: 'status-selected',
     actor: 'Testperson',
     reason: 'Kartenzahlung bestätigt',
     at: '2026-08-22T10:00:00.000Z'
   });
-  assert.equal(paid.workflowStatus, 'Ausgeliefert');
-  assert.equal(paid.paymentStatus, 'Bezahlt');
-  assert.equal(paid.paidAt, '2026-08-22T10:00:00.000Z');
-  assert.equal(paid.auditTrail.at(-1).dimension, 'payment');
-  assert.equal(paid.auditTrail.at(-1).paymentFrom, 'Offen');
-  assert.equal(paid.auditTrail.at(-1).paymentTo, 'Bezahlt');
+  assert.equal(paid.workflowStatus, 'Bezahlt');
+  assert.equal(paid.paymentStatus, 'Offen');
+  assert.equal(paid.auditTrail.at(-1).to, 'Bezahlt');
   const replayed = domain.transitionOrder(JSON.parse(JSON.stringify(paid)), 'Bezahlt', {
     operationId: 'payment-recorded-once',
-    action: 'payment-recorded',
+    action: 'status-selected',
     actor: 'Testperson',
     at: '2026-08-22T11:00:00.000Z'
   });

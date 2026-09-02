@@ -82,5 +82,9 @@
   {
     "test": "touch-response-performance.test.js",
     "exitCode": 0
+  },
+  {
+    "test": "windows-release-safety.test.js",
+    "exitCode": 0
   }
 ]

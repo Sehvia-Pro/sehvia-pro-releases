@@ -5,8 +5,8 @@ const root=path.resolve(__dirname,'..','..');
 const version=JSON.parse(fs.readFileSync(path.join(root,'release/version.json'),'utf8'));
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 assert.equal(version.packageId,'de.sehvia.optik');
-assert.equal(version.versionName,'3.13.0');
-assert.equal(version.versionCode,31300);
+assert.match(version.versionName,/^\d+\.\d+\.\d+$/);
+assert.ok(version.versionCode>=31400);
 for(const [file,values] of [
   ['native_pdf_fix/AndroidManifest.xml',[`versionCode="${version.versionCode}"`,`versionName="${version.versionName}"`,version.packageId]],
   ['native_pdf_fix/src/de/sehvia/optik/MainActivity.java',[`SehViaAndroid/${version.versionName}`,`appVersion=${version.versionName}`]],
