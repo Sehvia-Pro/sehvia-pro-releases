@@ -18,7 +18,8 @@ New-Item -ItemType Directory -Path $app,$delivery | Out-Null
 Copy-Item -Path (Join-Path $root 'browser_test_merge_31042/*') -Destination $app -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $root 'release/version.json') -Destination (Join-Path $stage 'version.json')
 
-& $csc /nologo /target:winexe /optimize+ /out:(Join-Path $stage 'SehVia.exe') /reference:System.Windows.Forms.dll (Join-Path $root 'windows/SehViaLauncher.cs')
+$launcher = Join-Path $stage 'SehVia.exe'
+& $csc /nologo /target:winexe /optimize+ "/out:$launcher" /reference:System.Windows.Forms.dll (Join-Path $root 'windows/SehViaLauncher.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Windows-Starter konnte nicht kompiliert werden.' }
 
 $portable = Join-Path $delivery ("SehVia-Windows-Portable-{0}.zip" -f $config.versionName)
@@ -28,7 +29,7 @@ $installerSource = Join-Path $build 'SehViaInstaller.cs'
 $payload = Join-Path $build 'payload.zip'
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $payload -CompressionLevel Optimal
 $installer = Join-Path $delivery ("SehVia-Windows-Setup-{0}.exe" -f $config.versionName)
-& $csc /nologo /target:winexe /optimize+ /out:$installer /reference:System.Windows.Forms.dll /reference:Microsoft.CSharp.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /resource:"$payload,SehViaPayload" $installerSource
+& $csc /nologo /target:winexe /optimize+ "/out:$installer" /reference:System.Windows.Forms.dll /reference:Microsoft.CSharp.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,SehViaPayload" $installerSource
 if ($LASTEXITCODE -ne 0) { throw 'Windows-Installationsprogramm konnte nicht kompiliert werden.' }
 
 $isolated = Join-Path $build 'isolated-install'
