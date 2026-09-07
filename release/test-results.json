@@ -12,6 +12,10 @@
     "exitCode": 0
   },
   {
+    "test": "customer-order-assignment-31402.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "customer-speech-input.test.js",
     "exitCode": 0
   },
