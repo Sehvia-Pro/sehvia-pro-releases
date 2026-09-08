@@ -4,6 +4,10 @@
     "exitCode": 0
   },
   {
+    "test": "android-email-pdf-attachment.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "brillenpass-batch-print.test.js",
     "exitCode": 0
   },
