@@ -64,6 +64,10 @@
     "exitCode": 0
   },
   {
+    "test": "paid-invoice-pdf-output-31404.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "pilot-release-safety.test.js",
     "exitCode": 0
   },
