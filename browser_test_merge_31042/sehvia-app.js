@@ -2162,7 +2162,7 @@
   unifiedRoll57Document=function(order){
     return unifiedRoll57DocumentUncalibrated(order).replace(
       '.sehvia-roll{width:53mm;margin:0 2mm;',
-      '.sehvia-roll{width:35.33mm;margin:0 1.33mm;transform:scale(1.5);transform-origin:top left;'
+      '.sehvia-roll{width:50mm;margin:0 3.5mm;'
     );
   };
   installUnifiedRoll57();
