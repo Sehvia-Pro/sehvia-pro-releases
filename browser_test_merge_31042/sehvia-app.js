@@ -2158,13 +2158,6 @@
   installCustomerOnlyRollConfirmation();
   installSinglePageA5HouseVisitReceipt();
   installLateRollSinglePageFix();
-  const unifiedRoll57DocumentUncalibrated=unifiedRoll57Document;
-  unifiedRoll57Document=function(order){
-    return unifiedRoll57DocumentUncalibrated(order).replace(
-      '.sehvia-roll{width:53mm;margin:0 2mm;',
-      '.sehvia-roll{width:50mm;margin:0 3.5mm;'
-    );
-  };
   installUnifiedRoll57();
   installExplicitHouseVisitPrintButtons();
   installCustomerPrintOrderSelection();

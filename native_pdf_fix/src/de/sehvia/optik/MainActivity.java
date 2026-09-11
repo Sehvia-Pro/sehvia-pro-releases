@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.6");
+        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.7");
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.setWebChromeClient(new WebChromeClient());
@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
             }
         });
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.6");
+        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.7");
     }
 
     @Override
@@ -242,7 +242,9 @@ public class MainActivity extends Activity {
     private void createIsolatedPrintJob(String requestedTitle, String html, String format) {
         final boolean a5Landscape = "A5_LANDSCAPE".equals(format);
         final boolean roll57 = "ROLL57".equals(format);
-        final int width = roll57 ? 216 : 794;
+        final int width = roll57
+            ? Math.round(216 * getResources().getDisplayMetrics().density)
+            : 794;
         final int height = roll57 ? 1134 : (a5Landscape ? 559 : 1123);
         final String title = safeFileName(requestedTitle == null ? "SehVia-Dokument" : requestedTitle).replace(".pdf", "");
         WebView printView = new WebView(this);
