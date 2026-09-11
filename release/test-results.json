@@ -8,6 +8,10 @@
     "exitCode": 0
   },
   {
+    "test": "bon-width-31405.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "brillenpass-batch-print.test.js",
     "exitCode": 0
   },
