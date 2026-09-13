@@ -1,5 +1,6 @@
 const fs=require('fs'),assert=require('assert');
 const app=fs.readFileSync('browser_test_merge_31042/sehvia-app.js','utf8');
+const index=fs.readFileSync('browser_test_merge_31042/index.html','utf8');
 const java=fs.readFileSync('native_pdf_fix/src/de/sehvia/optik/MainActivity.java','utf8');
 assert(app.includes('function installHouseVisitIopScreening()'));
 assert(app.includes('const IOP_FEE=29.90'));
@@ -29,6 +30,11 @@ assert(app.includes('source[prefix+suffix]'));
 assert(app.includes('fallback?.[prefix+suffix]'));
 assert(app.includes('const storedVisionResult=order=>'));
 assert(app.includes('normalizedRefraction(item,fields)'));
+assert(app.includes('function paidHouseVisitMeasurementItems'));
+assert(app.includes("paid=workflowOf(order)==='Bezahlt'"));
+assert(app.includes('saveOrders(list,paid?{allowPaidHouseVisitMeasurementId:id}:{})'));
+assert(index.includes('allowedHouseVisitMeasurementUpdate'));
+assert(index.includes("options.allowPaidHouseVisitMeasurementId"));
 assert(app.includes('Der ausgewählte Auftrag konnte für den Sehtestdruck nicht eindeutig geladen werden.'));
 assert(app.includes('SehVia-Sehtest-Refraktion-'));
 assert(app.includes('Sehtest · Refraktion'));
