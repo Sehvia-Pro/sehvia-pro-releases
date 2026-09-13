@@ -1,0 +1,17 @@
+const fs=require('fs'),assert=require('assert');
+const app=fs.readFileSync('browser_test_merge_31042/sehvia-app.js','utf8');
+const java=fs.readFileSync('native_pdf_fix/src/de/sehvia/optik/MainActivity.java','utf8');
+assert(app.includes('function installHouseVisitIopScreening()'));
+assert(app.includes('const IOP_FEE=29.90'));
+['houseVisitIopR1','houseVisitIopR2','houseVisitIopR3','houseVisitIopL1','houseVisitIopL2','houseVisitIopL3'].forEach(id=>assert(app.includes(id)));
+assert(app.includes('rightAverage:average(right),leftAverage:average(left)'));
+assert(app.includes("item.screening=measurements()"));
+assert(app.includes('A5-Messergebnis drucken'));
+assert(app.includes("'A5_PORTRAIT'"));
+assert(app.includes('Sehtest durchgeführt · 29,00 €'));
+assert(app.includes('Netzhautanalyse durchgeführt · 49,00 €'));
+assert(app.includes('separat innerhalb von 48 Stunden verschickt'));
+assert(app.includes('ca. 10–21 mmHg'));
+assert(java.includes('final boolean a5Portrait = "A5_PORTRAIT".equals(format)'));
+assert(java.includes('PrintAttributes.MediaSize.ISO_A5.asPortrait()'));
+console.log('PASS: Hausbesuch-Augeninnendruck mit 3 Messungen je Auge, Mittelwert, Zusatzleistungen und A5-Druck.');

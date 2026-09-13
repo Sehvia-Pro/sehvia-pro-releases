@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.7");
+        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.8");
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.setWebChromeClient(new WebChromeClient());
@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
             }
         });
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.7");
+        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.8");
     }
 
     @Override
@@ -241,11 +241,12 @@ public class MainActivity extends Activity {
 
     private void createIsolatedPrintJob(String requestedTitle, String html, String format) {
         final boolean a5Landscape = "A5_LANDSCAPE".equals(format);
+        final boolean a5Portrait = "A5_PORTRAIT".equals(format);
         final boolean roll57 = "ROLL57".equals(format);
         final int width = roll57
             ? Math.round(216 * getResources().getDisplayMetrics().density)
-            : 794;
-        final int height = roll57 ? 1134 : (a5Landscape ? 559 : 1123);
+            : (a5Portrait ? 559 : 794);
+        final int height = roll57 ? 1134 : (a5Landscape ? 559 : (a5Portrait ? 794 : 1123));
         final String title = safeFileName(requestedTitle == null ? "SehVia-Dokument" : requestedTitle).replace(".pdf", "");
         WebView printView = new WebView(this);
         temporaryPrintViews.add(printView);
@@ -260,20 +261,20 @@ public class MainActivity extends Activity {
         rootView.addView(printView, 0, new FrameLayout.LayoutParams(width, height));
         printView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
-                waitForPrintImages(view, title, a5Landscape, roll57, width, height, 0);
+                waitForPrintImages(view, title, a5Landscape, a5Portrait, roll57, width, height, 0);
             }
         });
         String source = html == null ? "<html><body>SehVia-Dokument</body></html>" : html;
         printView.loadDataWithBaseURL("file:///android_asset/www/", source, "text/html", "UTF-8", null);
     }
 
-    private void waitForPrintImages(WebView view, String title, boolean a5Landscape, boolean roll57,
+    private void waitForPrintImages(WebView view, String title, boolean a5Landscape, boolean a5Portrait, boolean roll57,
                                     int width, int height, int attempt) {
         view.evaluateJavascript(
             "(function(){var a=[].slice.call(document.images);return a.every(function(i){return i.complete&&i.naturalWidth>0;});})()",
             ready -> {
                 if (!"true".equals(ready) && attempt < 30) {
-                    view.postDelayed(() -> waitForPrintImages(view, title, a5Landscape, roll57, width, height, attempt + 1), 150);
+                    view.postDelayed(() -> waitForPrintImages(view, title, a5Landscape, a5Portrait, roll57, width, height, attempt + 1), 150);
                     return;
                 }
                 view.measure(
@@ -281,7 +282,7 @@ public class MainActivity extends Activity {
                     android.view.View.MeasureSpec.makeMeasureSpec(height, android.view.View.MeasureSpec.EXACTLY));
                 view.layout(0, 0, width, height);
                 PrintManager manager = (PrintManager)getSystemService(PRINT_SERVICE);
-                PrintAttributes attributes = createDocumentPrintAttributes(a5Landscape, roll57);
+                PrintAttributes attributes = createDocumentPrintAttributes(a5Landscape, a5Portrait, roll57);
                 view.postDelayed(() -> {
                     try {
                         manager.print(title, view.createPrintDocumentAdapter(title), attributes);
@@ -294,7 +295,7 @@ public class MainActivity extends Activity {
             });
     }
 
-    private PrintAttributes createDocumentPrintAttributes(boolean a5Landscape, boolean roll57) {
+    private PrintAttributes createDocumentPrintAttributes(boolean a5Landscape, boolean a5Portrait, boolean roll57) {
         PrintAttributes.Builder attributes = new PrintAttributes.Builder()
             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
             .setResolution(new PrintAttributes.Resolution("sehvia-document", "SehVia 600 dpi", 600, 600));
@@ -304,7 +305,7 @@ public class MainActivity extends Activity {
         } else {
             attributes.setMediaSize(a5Landscape
                 ? PrintAttributes.MediaSize.ISO_A5.asLandscape()
-                : PrintAttributes.MediaSize.ISO_A4.asPortrait());
+                : (a5Portrait ? PrintAttributes.MediaSize.ISO_A5.asPortrait() : PrintAttributes.MediaSize.ISO_A4.asPortrait()));
         }
         return attributes.build();
     }

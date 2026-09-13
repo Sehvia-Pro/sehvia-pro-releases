@@ -48,6 +48,10 @@
     "exitCode": 0
   },
   {
+    "test": "house-visit-iop-31408.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "integration-qa.test.js",
     "exitCode": 0
   },
