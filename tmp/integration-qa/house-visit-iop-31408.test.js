@@ -14,6 +14,12 @@ assert(app.includes('iopChoice.hidden=!window.sehviaHasStoredIopResult?.(order)'
 assert(app.includes("event.target.closest?.('#houseVisitIopPrint,#globalPrintChooser"));
 assert(app.includes("allocatePublicNumber('draft',typeof allOrdersIncludingTrash==='function'?allOrdersIncludingTrash():(typeof getOrders==='function'?getOrders():[]),{allowExistingConflicts:true})"));
 assert(app.includes('installHouseVisitFlexiblePricing'));
+assert(app.includes('installHouseVisitRefraction'));
+assert(app.includes('houseVisitRefractionDetails'));
+assert(app.includes('Refraktion des Sehtests'));
+assert(app.includes('item.refraction=result.refraction'));
+assert(app.includes('refraction:sehtestItem?.refraction'));
+assert(app.includes("visitItems=Array.isArray(f.houseVisitItems)?f.houseVisitItems.map(item=>({label:item.label||item.description||'Leistung',amount:Number(item.amount)||0})):[]"));
 assert(app.includes('houseVisitFeeEnabled'));
 assert(app.includes('houseVisitFeePrice'));
 assert(app.includes('placeholder="Preis eingeben"'));
