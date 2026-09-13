@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sehvia-offline-v314-09';
-const APP_FILES = ['./', './index.html?v=314.09', './sehvia-domain.js?v=314.09', './sehvia-recovery.js?v=314.09', './sehvia-invoice-cockpit-core.js?v=314.09', './sehvia-statistics-core.js?v=314.09', './sehvia-statistics-cockpit.js?v=314.09', './sehvia-app.js?v=314.09', './sehvia-diagnostics.js?v=314.09', './sehvia-core.js?v=314.09', './sehvia-core-adapter.js?v=314.09', './sehvia-core-integration.js?v=314.09', './sehvia-stempel.png?v=314.09', './sehvia-unterschrift.png?v=314.09', './sehvia-invoice-logo.png?v=314.09', './sehvia-invoice-footer.png?v=314.09', './sehvia-invoice-qr.png?v=314.09', './sehvia-logo-transparent.png?v=314.09', './sehvia-website-qr.png?v=314.09', './brillenpass-vorderseite.svg?v=314.09', './brillenpass-rueckseite.svg?v=314.09', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'sehvia-offline-v314-10';
+const APP_FILES = ['./', './index.html?v=314.10', './sehvia-domain.js?v=314.10', './sehvia-recovery.js?v=314.10', './sehvia-invoice-cockpit-core.js?v=314.10', './sehvia-statistics-core.js?v=314.10', './sehvia-statistics-cockpit.js?v=314.10', './sehvia-app.js?v=314.10', './sehvia-diagnostics.js?v=314.10', './sehvia-core.js?v=314.10', './sehvia-core-adapter.js?v=314.10', './sehvia-core-integration.js?v=314.10', './sehvia-stempel.png?v=314.10', './sehvia-unterschrift.png?v=314.10', './sehvia-invoice-logo.png?v=314.10', './sehvia-invoice-footer.png?v=314.10', './sehvia-invoice-qr.png?v=314.10', './sehvia-logo-transparent.png?v=314.10', './sehvia-website-qr.png?v=314.10', './brillenpass-vorderseite.svg?v=314.10', './brillenpass-rueckseite.svg?v=314.10', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
@@ -21,5 +21,5 @@ self.addEventListener('fetch', event => {
       caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
     }
     return response;
-  }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html?v=314.09'))));
+  }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html?v=314.10'))));
 });

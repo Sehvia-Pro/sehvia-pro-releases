@@ -11,6 +11,8 @@ assert(app.includes('Messergebnis Augeninnendruck'));
 assert(app.includes('window.sehviaHasStoredIopResult'));
 assert(app.includes('window.sehviaPrintStoredIopResult'));
 assert(app.includes('iopChoice.hidden=!window.sehviaHasStoredIopResult?.(order)'));
+assert(app.includes("event.target.closest?.('#houseVisitIopPrint,#globalPrintChooser"));
+assert(app.includes("allocatePublicNumber('draft',typeof allOrdersIncludingTrash==='function'?allOrdersIncludingTrash():(typeof getOrders==='function'?getOrders():[]),{allowExistingConflicts:true})"));
 assert(app.includes('installHouseVisitFlexiblePricing'));
 assert(app.includes('houseVisitFeeEnabled'));
 assert(app.includes('houseVisitFeePrice'));
