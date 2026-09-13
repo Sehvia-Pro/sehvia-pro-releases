@@ -52,6 +52,10 @@
     "exitCode": 0
   },
   {
+    "test": "house-visit-retina-screening-31418.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "integration-qa.test.js",
     "exitCode": 0
   },
