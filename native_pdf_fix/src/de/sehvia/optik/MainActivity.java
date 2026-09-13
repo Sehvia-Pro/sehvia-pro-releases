@@ -443,7 +443,7 @@ public class MainActivity extends Activity {
                     | ParcelFileDescriptor.MODE_TRUNCATE
                     | ParcelFileDescriptor.MODE_WRITE_ONLY);
             state.outputOpened = true;
-            PrintAttributes attributes = createDocumentPrintAttributes(state.a5Landscape, false);
+            PrintAttributes attributes = createDocumentPrintAttributes(state.a5Landscape, false, false);
             PrintDocumentAdapter adapter = state.view.createPrintDocumentAdapter(state.pdf.getName());
             state.session = SehViaPdfWriter.write(adapter, attributes, state.destination,
                 new SehViaPdfWriter.ResultCallback() {

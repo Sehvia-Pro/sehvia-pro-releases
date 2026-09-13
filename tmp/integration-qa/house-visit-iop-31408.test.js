@@ -14,4 +14,5 @@ assert(app.includes('separat innerhalb von 48 Stunden verschickt'));
 assert(app.includes('ca. 10–21 mmHg'));
 assert(java.includes('final boolean a5Portrait = "A5_PORTRAIT".equals(format)'));
 assert(java.includes('PrintAttributes.MediaSize.ISO_A5.asPortrait()'));
+assert(!java.includes('createDocumentPrintAttributes(state.a5Landscape, false);'));
 console.log('PASS: Hausbesuch-Augeninnendruck mit 3 Messungen je Auge, Mittelwert, Zusatzleistungen und A5-Druck.');
