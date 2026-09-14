@@ -36,6 +36,10 @@
     "exitCode": 0
   },
   {
+    "test": "draft-house-visit-continuation-31419.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "existing-customer-numbering-fix.test.js",
     "exitCode": 0
   },
