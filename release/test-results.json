@@ -80,6 +80,10 @@
     "exitCode": 0
   },
   {
+    "test": "order-glass-data-preservation-31421.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "paid-invoice-pdf-output-31404.test.js",
     "exitCode": 0
   },
