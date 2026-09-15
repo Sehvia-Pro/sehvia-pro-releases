@@ -96,6 +96,10 @@
     "exitCode": 0
   },
   {
+    "test": "quote-approval-runtime-31423.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "refraction-speech-input.test.js",
     "exitCode": 0
   },
