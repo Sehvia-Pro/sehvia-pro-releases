@@ -43,6 +43,14 @@ test('Unterschrift wird im Abschluss erfasst und ist zwingende Speichervorausset
   assert.match(html, /openCompletionDialog\(completionAssessment\(\)\)/);
 });
 
+test('vor Abschluss gibt es kein zweites sichtbares Unterschriftsfeld und der Dialog beginnt oben', () => {
+  assert.match(html, /id="signatureCard" hidden aria-hidden="true" style="display:none!important"/);
+  assert.match(html, /id="completionTitle" tabindex="-1"/);
+  assert.match(html, /const dialog=overlay\.firstElementChild;dialog\.scrollTop=0/);
+  assert.match(html, /\$\('#completionTitle'\)\.focus\(\)/);
+  assert.doesNotMatch(html, /setTimeout\(\(\)=>assessment\.technical\.length\?\$\('#completionCancel'\)\.focus\(\):\$\('#completionSignature'\)\.focus\(\)/);
+});
+
 test('Druckauswahl öffnet erst nach dauerhaft bestätigter Speicherung', () => {
   const saveBlock = html.match(/async function saveCentralCompletion\(assessment\)\{[\s\S]*?\n\}/)?.[0] || '';
   const saveIndex = saveBlock.indexOf('await saveOrders(list,{throwOnError:true})');

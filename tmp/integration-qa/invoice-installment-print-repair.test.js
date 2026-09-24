@@ -191,6 +191,22 @@ test('PDF ordnet bei Eigenfassung die Bearbeitungsgebühr der Fassung zu und dup
   assert.equal((html.match(/410,40/g)||[]).length, 1, 'der Gläsergesamtpreis darf nur einmal erscheinen');
 });
 
+test('bezahlter Altauftrag Volker Jungk druckt mit der sichtbar geprüften Rechnungsnummer ohne Datenänderung', () => {
+  const order = domain.normalizeOrder({
+    id: 'paid-volker-jungk', status: 'completed', workflowStatus: 'Bezahlt',
+    data: { fields: { workflowStatus: 'Bezahlt', customerId: 'jungk-236', customerMasterId: 'jungk-236', customerNo: 'K-00236', firstName: 'Volker', lastName: 'Jungk', frame: 'eigene Kundenfassung', lensPrice: '410,40', customerFrameFee: '14,90', discountAmount: '30,00', discountNote: 'Gutschein', totalPrice: '395,30', manualLensName: 'O’Clever Bifo C28 1.6', manualMaterial: 'Kunststoff 1.6 Bifokal', manualCoating: 'Hart SET Lotus', date: '2026-09-18' } }
+  });
+  const harness = loadSehviaAppInternals({ appPath: 'browser_test_merge_31042/sehvia-app.js', domain, orders: [order] });
+  harness.context.SehViaInvoiceCockpitCore = core;
+  const invoice = harness.api.reconstructedPaidInvoice(order, 'R-02002');
+  assert.ok(invoice, 'die schreibfreie Rechnungsausgabe darf nicht wegen des fehlenden Altsnapshots blockieren');
+  assert.equal(invoice.invoiceNo, 'R-02002');
+  assert.equal(invoice.details.lens, 'O’Clever Bifo C28 1.6');
+  assert.equal(invoice.items.find(item => item.kind === 'lenses').description, 'O’Clever Bifo C28 1.6');
+  assert.equal(harness.getRawOrders()[0].data.fields.invoiceJson, undefined, 'der bezahlte Auftrag muss unverändert bleiben');
+  assert.doesNotMatch(harness.api.invoiceDocument(invoice), /Kunststoff 1\.6 Bifokal|Hart SET Lotus/);
+});
+
 test('Rabattfelder bleiben im Auftrag, in der Übersicht und bei Bezahlt gesperrt', () => {
   assert.match(page, /\['shippingCost','discountAmount','discountNote'\]/);
   assert.match(page, /Gutschein\/Gutschrift −/);
