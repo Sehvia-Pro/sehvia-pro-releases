@@ -92,10 +92,11 @@ test('Domain-Operation ist wiederholbar und verändert das KVA-Original nicht', 
 
 test('UI benutzt genau den zentralen Dialog und schließt erst nach erfolgreichem Speichern', () => {
   assert.equal((html.match(/overlay\.id='completionOverlay'/g) || []).length, 1);
-  assert.match(html, /assessment\.isQuoteConversion\|\|assessment\.technical\.length/);
+  assert.match(html, /\$\('#completeOrder'\)\.onclick=.*openCompletionDialog\(completionAssessment\(\)\)/);
+  assert.match(html, /assessment\.isQuoteConversion\?'Kostenvoranschlag als Auftrag freigeben'/);
   assert.match(html, /Freigeben und als Auftrag speichern/);
   assert.match(html, /Dieser Kostenvoranschlag wird verbindlich als Auftrag übernommen\./);
-  assert.match(html, /await saveOrders\(list\)/);
+  assert.match(html, /await saveOrders\(list,\{throwOnError:true\}\)/);
   assert.match(html, /closeCompletionDialog\(\);showCompletionSuccess\(quoteConversion\?'Der Kostenvoranschlag wurde freigegeben und als Auftrag gespeichert\.'/);
   assert.doesNotMatch(app, /button\.id==='completeOrder'.*QUOTE_STATUS/);
 });

@@ -20,6 +20,10 @@
     "exitCode": 0
   },
   {
+    "test": "completion-summary-signature-print.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "customer-order-amount-consistency-31422.test.js",
     "exitCode": 0
   },
