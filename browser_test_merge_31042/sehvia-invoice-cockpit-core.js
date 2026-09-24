@@ -98,7 +98,7 @@
       if (!totalCents) return;
       items.push(line(kind, description, quantity, unit, price, origin, vat, totalCents));
     };
-    var orderType = text(f.orderType), total = amount(f.totalPrice) || amount(f.clPrice), discount = Math.max(0, amount(f.discountAmount)), grossBeforeDiscount = Math.max(0, total + discount), isContact = orderType === 'Kontaktlinsen' || text(f.glassesType) === 'Kontaktlinsen', isRepair = orderType === 'Reparatur', isHouse = orderType === 'Hausbesuch' || Array.isArray(f.houseVisitItems);
+    var orderType = text(f.orderType), total = amount(f.totalPrice) || amount(f.clPrice), discount = Math.max(0, amount(f.discountAmount)), grossBeforeDiscount = Math.max(0, total + discount), isContact = orderType === 'Kontaktlinsen' || text(f.glassesType) === 'Kontaktlinsen', isRepair = orderType === 'Reparatur', isHouse = orderType === 'Hausbesuch' || Array.isArray(f.houseVisitItems), customerFrameFee = amount(f.customerFrameFee), isCustomerFrame = /eigene Kundenfassung/i.test([f.frame, f.frameBrand, f.frameModel].filter(Boolean).join(' '));
     if (isHouse) {
       (Array.isArray(f.houseVisitItems) ? f.houseVisitItems : []).forEach(function (item, index) {
         var description = text(item && (item.label || item.description)) || 'Hausbesuchsleistung';
@@ -124,9 +124,10 @@
       push('repair-part', text(f.replacementPart) || 'Ersatzteil', 1, 'Stück', amount(f.partPrice), 'partPrice');
       push('repair-visit', 'Hausbesuchsleistung', 1, 'Leistung', amount(f.repairVisitFee), 'repairVisitFee');
     } else {
-      push('frame', [f.frameBrand, f.frameModel, f.frameColor, f.frameSize].filter(Boolean).join(' · ') || f.frame || 'Brillenfassung', 1, 'Stück', amount(f.framePrice), 'framePrice');
-      push('lenses', [f.manualLensName || f.lensType || 'Brillengläser', f.manualMaterial || f.lensMaterial, f.manualCoating || f.coating].filter(Boolean).join(' · '), 1, 'Paar', amount(f.lensPrice), 'lensPrice');
-      push('customer-frame-fee', 'Bearbeitungsgebühr eigene Kundenfassung', 1, 'Leistung', amount(f.customerFrameFee), 'customerFrameFee');
+      if (!isCustomerFrame) push('frame', [f.frameBrand, f.frameModel, f.frameColor, f.frameSize].filter(Boolean).join(' · ') || f.frame || 'Brillenfassung', 1, 'Stück', amount(f.framePrice), 'framePrice');
+      var lensTotal = amount(f.lensPrice);
+      push('lenses', [f.manualLensName || f.lensType || 'Brillengläser', f.manualMaterial || f.lensMaterial, f.manualCoating || f.coating].filter(Boolean).join(' · '), 2, 'Stück', lensTotal / 2, 'lensPrice', 19, lensTotal);
+      push('customer-frame-fee', 'Bearbeitungsgebühr eigene Kundenfassung', 1, 'Leistung', customerFrameFee, 'customerFrameFee');
     }
     push('service-iop', 'Augeninnendruckmessung', 1, 'Leistung', amount(f.serviceIopCharge), 'serviceIopCharge');
     push('service-vision', 'Alleiniger Sehtest', 1, 'Leistung', amount(f.serviceVisionCharge), 'serviceVisionCharge');

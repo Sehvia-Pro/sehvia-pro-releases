@@ -159,6 +159,38 @@ test('falsch zugeordneter Fassungsbetrag wird aus den aktuellen strukturierten A
   assert.equal(core.validateInvoicePositions(corrected, 442.20).valid, true);
 });
 
+test('Eigenfassung zeigt 14,90 Euro und Gläser als zwei einzelne Stück ohne doppelten Paarpreis', () => {
+  const items = core.buildInvoiceItems({
+    frame: 'eigene Kundenfassung', framePrice: '410,40', lensPrice: '410,40',
+    customerFrameFee: '14,90', discountAmount: '30,00', discountNote: 'Gutschein', totalPrice: '395,30'
+  });
+  assert.equal(items.some(item => item.origin === 'framePrice'), false, 'ein alter Fassungswert darf bei Eigenfassung nicht berechnet werden');
+  const frameFee = items.find(item => item.origin === 'customerFrameFee');
+  const lenses = items.find(item => item.origin === 'lensPrice');
+  assert.equal(frameFee.lineTotalCents, 1490);
+  assert.equal(lenses.quantity, 2);
+  assert.equal(lenses.unit, 'Stück');
+  assert.equal(lenses.unitPrice, 205.20);
+  assert.equal(lenses.lineTotalCents, 41040);
+  assert.equal(core.validateInvoicePositions(items, '395,30').valid, true);
+});
+
+test('PDF ordnet bei Eigenfassung die Bearbeitungsgebühr der Fassung zu und dupliziert den Glaspreis nicht', () => {
+  const order = domain.normalizeOrder({
+    id: 'paid-jungck', status: 'completed', workflowStatus: 'Bezahlt', invoiceIdentity: { invoiceNo: 'R-02002', snapshot: {} },
+    data: { fields: { workflowStatus: 'Bezahlt', customerId: 'jungck-236', customerMasterId: 'jungck-236', customerNo: 'K-00236', firstName: 'Test', lastName: 'Jungck', frame: 'eigene Kundenfassung', framePrice: '410,40', lensPrice: '410,40', customerFrameFee: '14,90', discountAmount: '30,00', discountNote: 'Gutschein', totalPrice: '395,30', date: '2026-09-18' } }
+  });
+  const harness = loadSehviaAppInternals({ appPath: 'browser_test_merge_31042/sehvia-app.js', domain, orders: [order] });
+  harness.context.SehViaInvoiceCockpitCore = core;
+  const invoice = harness.api.reconstructedPaidInvoice(order);
+  assert.ok(invoice, 'bezahlter Altauftrag mit bestehender Rechnungsnummer muss read-only ausgabefähig sein');
+  assert.equal(harness.getRawOrders()[0].data.fields.invoiceJson, undefined, 'die Rekonstruktion darf den bezahlten Auftrag nicht verändern');
+  const html = harness.api.invoiceDocument(invoice);
+  assert.match(html, /<b>Fassung:<\/b> eigene Kundenfassung<\/td><td class="num">1,00<\/td><td>Leistung<\/td><td class="num">19,00%<\/td><td class="num">14,90<\/td><td class="num">14,90<\/td>/);
+  assert.match(html, /<b>Gläser:<\/b>[^<]*<\/td><td class="num">2,00<\/td><td>Stück<\/td><td class="num">19,00%<\/td><td class="num">205,20<\/td><td class="num">410,40<\/td>/);
+  assert.equal((html.match(/410,40/g)||[]).length, 1, 'der Gläsergesamtpreis darf nur einmal erscheinen');
+});
+
 test('Rabattfelder bleiben im Auftrag, in der Übersicht und bei Bezahlt gesperrt', () => {
   assert.match(page, /\['shippingCost','discountAmount','discountNote'\]/);
   assert.match(page, /Gutschein\/Gutschrift −/);
