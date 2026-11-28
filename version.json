@@ -1,0 +1,11 @@
+{
+  "version": "3.14.81",
+  "releaseDate": "2026-11-28",
+  "releaseNotes": "Aktuelle Verbesserungen und Fehlerbehebungen.",
+  "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
+  "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
+  "packageSha256": "D1E374F802269215B0FD1F1DBC6CDE42F1DDFF04B2693D37658AFA79B515ADC9",
+  "androidSha256": "57D988B75F9F2069A2CD7A2E9787E067ACB3A4D0CB49545473DBCD7FDE44960C",
+  "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
+  "demoSha256": "7261C46AE7A20E8FE5DAB205D9CB5B39DC57D683BB02D767D6FB7245C4FE5C8B"
+}
