@@ -1,11 +1,11 @@
-{
-  "version": "3.14.86",
-  "releaseDate": "2026-11-28",
-  "releaseNotes": "v3.14.86: Schnellere Listen und gespeicherte Aufträge, skalierte Logos sowie dynamische Etikettenvorschau mit exakten Druckmaßen.",
-  "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
-  "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "C35DA76E60D2B1E8DACB59C3AE1372E22496D82C59C175F045C75064C3B2C584",
-  "androidSha256": "03A853BE95CCB3A503182AB937B7091FB17CE6972E1DF2E306BFB9B30B718DD4",
-  "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "29E35B63DD38CF23ABAF5143042A51A598CB08D0ED4CCD85FD7ACD206C73EDFF"
+﻿{
+    "version":  "3.14.87",
+    "releaseDate":  "2026-11-28",
+    "releaseNotes":  "Etikettendruck und Profil-Speicherung repariert; Barcode, Formatvorschau und Druckmaße synchron. Fassungsinventar komprimiert, Logo-Upload verkleinert und Speicherstatus ergänzt; Listen laden in 60er-Schritten.",
+    "androidDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
+    "packageDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
+    "packageSha256":  "F56F26205B7306453723DF50E987CFEDDA007FDCF5338E71F33ED13286BC7384",
+    "androidSha256":  "77DEEF800AE707770E615C571E166239D081FD6DCE69B964A677D469CF3B39F8",
+    "demoDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
+    "demoSha256":  "77C58258179E4C2C4621CAAFBE3DF68DBE0F7B6A0FC35C2E841339BB24E03857"
 }
