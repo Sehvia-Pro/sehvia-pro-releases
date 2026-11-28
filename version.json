@@ -1,11 +1,11 @@
-﻿{
-    "version":  "3.14.87",
-    "releaseDate":  "2026-11-28",
-    "releaseNotes":  "Etikettendruck und Profil-Speicherung repariert; Barcode, Formatvorschau und Druckmaße synchron. Fassungsinventar komprimiert, Logo-Upload verkleinert und Speicherstatus ergänzt; Listen laden in 60er-Schritten.",
-    "androidDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
-    "packageDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-    "packageSha256":  "F56F26205B7306453723DF50E987CFEDDA007FDCF5338E71F33ED13286BC7384",
-    "androidSha256":  "77DEEF800AE707770E615C571E166239D081FD6DCE69B964A677D469CF3B39F8",
-    "demoDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-    "demoSha256":  "77C58258179E4C2C4621CAAFBE3DF68DBE0F7B6A0FC35C2E841339BB24E03857"
+{
+  "version": "3.14.88",
+  "releaseDate": "2026-11-28",
+  "releaseNotes": "Schnelleres Rechnungscockpit: sofort sichtbare Ansicht, 60 Rechnungen pro Seite, schnellere Kundenverknüpfung und weniger wiederholtes Lesen großer Kundendaten. Ansichten reagieren vor der Datenberechnung.",
+  "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
+  "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
+  "packageSha256": "A75A921DBBD7A96E9F6DCCC045DBE31C29D279AD000EBA5A33AFEF6D12502DB1",
+  "androidSha256": "778DA859882C112EDFB7506ADF5BF10CE12E7FBD87A654430035BD0F303FD11C",
+  "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
+  "demoSha256": "225B924EEDF0B5162B7F2A2310925CE4E032E7C561FCD077FA72F8ACB72D9F54"
 }
