@@ -1,11 +1,11 @@
 {
-  "version": "3.14.84",
+  "version": "3.14.85",
   "releaseDate": "2026-11-28",
-  "releaseNotes": "Fassungsetiketten, Datensicherung und Kontaktlinsen-Nachkontrolle verbessert.",
+  "releaseNotes": "Kontaktlinsen-Druck und Nachkontrolle, Fassungs-Etiketten und Datensicherung verbessert.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "6BE1E758580CA107365E06A3157E252FB73FD09ED543415928BB8E2B822C1973",
-  "androidSha256": "FF9489B9FA4315A314177CD0C9366A6563C881BE392712FA5E341993CEDEE3AE",
+  "packageSha256": "076B790290DFDF64C6BEDBD973FB451EDB1B4771C927DBD1A9CA94128CABF494",
+  "androidSha256": "CA9BB45569B87CA201CF2F90B26B54EF8EB1EA668F01820E6231E0360CBAA088",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "013C066E6CFABB6BBA4B1202BCE017774BC2F7CB1323A1C4DEE96D92B54E70D4"
+  "demoSha256": "0F61AFD44DEEA2BE9E24E880D473B8EAA9CFE17E326FDFD1F299998E0A4CC614"
 }
