@@ -1,11 +1,11 @@
 {
-  "version": "3.14.88",
+  "version": "3.14.89",
   "releaseDate": "2026-11-28",
-  "releaseNotes": "Schnelleres Rechnungscockpit: sofort sichtbare Ansicht, 60 Rechnungen pro Seite, schnellere Kundenverknüpfung und weniger wiederholtes Lesen großer Kundendaten. Ansichten reagieren vor der Datenberechnung.",
+  "releaseNotes": "v3.14.89: schnellere Ansichten und Kundenakte mit Notizen sowie Direktstart für Brille, Kontaktlinsen, Reparatur und Hausbesuch.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "A75A921DBBD7A96E9F6DCCC045DBE31C29D279AD000EBA5A33AFEF6D12502DB1",
-  "androidSha256": "778DA859882C112EDFB7506ADF5BF10CE12E7FBD87A654430035BD0F303FD11C",
+  "packageSha256": "1CCF965D8CA77450E7A5659BB26034A083493D1DBEF86CF9DCA7B84978633917",
+  "androidSha256": "6AD29973FBD356C9C4507A5875031923D61C9F1C36EC68B088A94FE92CF37307",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "225B924EEDF0B5162B7F2A2310925CE4E032E7C561FCD077FA72F8ACB72D9F54"
+  "demoSha256": "FFC946A551D058CB61F1076064B6E22BDF114B8EE13FE8AEDCC514BBA5A39FB1"
 }
