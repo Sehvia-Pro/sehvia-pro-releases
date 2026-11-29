@@ -1,11 +1,11 @@
 {
-  "version": "3.14.100",
+  "version": "3.14.101",
   "releaseDate": "2026-11-29",
-  "releaseNotes": "Hotfix: vollständiges Windows-Updatepaket, Microsoft-Anmelderücksprung und Wiederaufnahme entfernter Lizenzgeräte.",
+  "releaseNotes": "Zusatzbrillen mit Fassungskatalog, Glaskatalog je Auge, vollständiger Refraktion und Übernahme aus Erstbrille oder letztem Kundenauftrag.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "F5102AD2F5F89995D7B34A948E331FA1895E57A10E26A65D8E42A60C60FAB8FD",
-  "androidSha256": "55EB92355EF668E59560C5BB975DEDC945EF3321D589D3737CCFB6092FB27528",
+  "packageSha256": "61BE79A1390112E87036F5B4487CC46D053A5312CF2DECC58B5920FD3681A09E",
+  "androidSha256": "D6246276F747C1E01307A242D68D6D879807EEB88F7871B1F1D035202FC5EA9F",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "8AEE13C409D222A279BAD8D4746A09CD79FFB6E4035926CE10173BE2DBD62B44"
+  "demoSha256": "7CBB7FC9D465C9EF52A65E6743F23BAC69EF6D895B57AF0C3F14D579A22E1DF6"
 }
