@@ -1,11 +1,11 @@
 ﻿{
-    "version":  "3.14.97",
+    "version":  "3.14.98",
     "releaseDate":  "2026-11-29",
-    "releaseNotes":  "Mitarbeiter- und Bearbeitungsverlauf in Auftragsliste und Detailansicht; OneDrive-Token-Refresh mit Retry und automatischer Hintergrund-Synchronisierung.",
+    "releaseNotes":  "OneDrive-Header zeigt Rot nur bei erforderlicher Microsoft-Anmeldung; Grün nach bestätigtem Abgleich und Gelb bei Retry oder Konflikt. Mitarbeiter- und Bearbeitungsverlauf sowie automatischer OneDrive-Abgleich enthalten.",
     "androidDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
     "packageDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-    "packageSha256":  "486B71EB01D65FA3889C865E012429A56E9BB4499533E4B0A95FF79CEBCCD058",
-    "androidSha256":  "C03D762EA17504352A80EC1865EDCBAFC3BC3B3FD76FDD0396C15C57A6777D6A",
+    "packageSha256":  "993214C28E4E9919B9BFB2691A7526391BC40F4C8B9D4EF6F5DF30B9A8B7F506",
+    "androidSha256":  "636807133500C8CF17F376FB7461274B7B5787C4DB7735D24C4634EA90DC2A99",
     "demoDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-    "demoSha256":  "77FC03BE2EA10889452A2F8B4F23EF5A570960A10925BB434F711FAC6229B578"
+    "demoSha256":  "538B5E6BC838B6987ABA089E9AF66BEE9F9D59D302991BC497DF3CE84A506E0C"
 }
