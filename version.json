@@ -1,11 +1,11 @@
 {
-  "version": "3.14.92",
+  "version": "3.14.93",
   "releaseDate": "2026-11-29",
-  "releaseNotes": "Entfernte Lizenzgeräte können bei freiem Geräteplatz wieder aufgenommen werden. Die erneute Eingabe eines gültigen Lizenzschlüssels hebt die Gerätesperre ebenfalls auf; der OneDrive-Gerätestand wird abgeglichen.",
+  "releaseNotes": "Mitarbeiterverwaltung mit PIN-Wechsel und Aktivitätsverlauf für Aufträge und Fertigung.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "93A60A98A8EC47A45F8E79AD21A4889D00F921D0FA0A2FDAC54245E50905E4FF",
-  "androidSha256": "CA3A130AA1C13EC6DEB902B3F4EDF740A38C72F87E46851867F8210D3F7360AE",
+  "packageSha256": "DD69A6D0AA19EE5DC9ABA3C84043635B074D4CC6FB6B8F54FD299632AC3AF47D",
+  "androidSha256": "9D4394F181F3ED53F30D9F9FE81AD468C38DD51897ECC2BAD6B4402B1201DDBA",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "06FA3C635EA970A2AD0C6848D34AFB98D3B64F69341BDC16AC49CC596F52DCB0"
+  "demoSha256": "BCAF9245A33B39B1134189CA732571D1D09E1C9E1A4844E7D3781AE3E47C88B7"
 }
