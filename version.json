@@ -1,11 +1,11 @@
 {
-  "version": "3.14.93",
+  "version": "3.14.94",
   "releaseDate": "2026-11-29",
-  "releaseNotes": "Mitarbeiterverwaltung mit PIN-Wechsel und Aktivitätsverlauf für Aufträge und Fertigung.",
+  "releaseNotes": "Rollenwahl in der Mitarbeiterverwaltung auf Browsern und Touch-Geräten repariert.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "DD69A6D0AA19EE5DC9ABA3C84043635B074D4CC6FB6B8F54FD299632AC3AF47D",
-  "androidSha256": "9D4394F181F3ED53F30D9F9FE81AD468C38DD51897ECC2BAD6B4402B1201DDBA",
+  "packageSha256": "A532F19AB092A8B9AE786F2759C1BAD9DF37E663955EA82E658B75D7AA5CDFC6",
+  "androidSha256": "C2548284CE4536C9ADEEF76BFDA1C2C444F502D2B6553429700BBA7AE419F6FA",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "BCAF9245A33B39B1134189CA732571D1D09E1C9E1A4844E7D3781AE3E47C88B7"
+  "demoSha256": "3B049F861D1AD8715FB0E1B01D2270A5B25825756AA83B05AA22A0911DA8298C"
 }
