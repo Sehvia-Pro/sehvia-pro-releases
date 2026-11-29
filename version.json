@@ -1,11 +1,11 @@
 {
-  "version": "3.14.101",
+  "version": "3.14.102",
   "releaseDate": "2026-11-29",
-  "releaseNotes": "Zusatzbrillen mit Fassungskatalog, Glaskatalog je Auge, vollständiger Refraktion und Übernahme aus Erstbrille oder letztem Kundenauftrag.",
+  "releaseNotes": "Speicher- und Performance-Update: Papierkram-Cache und Kundenmedien in IndexedDB, schneller Kundensuchindex und 50er-Paginierung für Kunden und Aufträge.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "61BE79A1390112E87036F5B4487CC46D053A5312CF2DECC58B5920FD3681A09E",
-  "androidSha256": "D6246276F747C1E01307A242D68D6D879807EEB88F7871B1F1D035202FC5EA9F",
+  "packageSha256": "9C6B2CB5B8560F5BB0149A1FF15000FEF93D515459B9D0D1A5C343D440266158",
+  "androidSha256": "87899EC9766EE3D6269D343ED45BFB5E6F465355560DEB4437FEE57072DC45DA",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "7CBB7FC9D465C9EF52A65E6743F23BAC69EF6D895B57AF0C3F14D579A22E1DF6"
+  "demoSha256": "175A160F884D305D9E5707C15CD8C7DF4C4998ACAA9DCA1417C4DB64DAC4A959"
 }
