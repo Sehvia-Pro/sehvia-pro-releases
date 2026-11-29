@@ -1,11 +1,11 @@
 {
-  "version": "3.14.91",
-  "releaseDate": "2026-11-28",
-  "releaseNotes": "Android-Tablet: Touch-Navigation reagiert beim ersten Tap; Speicherdiagnose zeigt Top-5-Schlüssel; große eingebettete Kundenbilder werden einmalig verkleinert.",
+  "version": "3.14.92",
+  "releaseDate": "2026-11-29",
+  "releaseNotes": "Entfernte Lizenzgeräte können bei freiem Geräteplatz wieder aufgenommen werden. Die erneute Eingabe eines gültigen Lizenzschlüssels hebt die Gerätesperre ebenfalls auf; der OneDrive-Gerätestand wird abgeglichen.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "2547472675AD6D6E81BC752560F3EDB17C50913FECC9E847562C24FE6D829F06",
-  "androidSha256": "9A64EC6CD7925B7C463CA8208DC75B34FB1DBC957B52E2ED46092876B449A59A",
+  "packageSha256": "93A60A98A8EC47A45F8E79AD21A4889D00F921D0FA0A2FDAC54245E50905E4FF",
+  "androidSha256": "CA3A130AA1C13EC6DEB902B3F4EDF740A38C72F87E46851867F8210D3F7360AE",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "9BF37162F909930961D40AC1E0D1364BE8EB380B0EAA5E70FAED9FF193B710EA"
+  "demoSha256": "06FA3C635EA970A2AD0C6848D34AFB98D3B64F69341BDC16AC49CC596F52DCB0"
 }
