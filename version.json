@@ -1,11 +1,11 @@
 {
-  "version": "3.14.102",
+  "version": "3.14.103",
   "releaseDate": "2026-11-29",
-  "releaseNotes": "Speicher- und Performance-Update: Papierkram-Cache und Kundenmedien in IndexedDB, schneller Kundensuchindex und 50er-Paginierung für Kunden und Aufträge.",
+  "releaseNotes": "Laufkunden-Sofortstart, schnellere Navigation und OneDrive-Abgleich bei ETag-Konflikten.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "9C6B2CB5B8560F5BB0149A1FF15000FEF93D515459B9D0D1A5C343D440266158",
-  "androidSha256": "87899EC9766EE3D6269D343ED45BFB5E6F465355560DEB4437FEE57072DC45DA",
+  "packageSha256": "3A309B0ECE3EA684AA1C4969DF0B58C2519E629B161C950500F6B6B8BC2012FA",
+  "androidSha256": "EE6FDB50146AC5C7F0B9E09DFE1572BF2BC51D16859C9713F050E6E86F6BF015",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "175A160F884D305D9E5707C15CD8C7DF4C4998ACAA9DCA1417C4DB64DAC4A959"
+  "demoSha256": "68951AE6BE7FA411A734422E22FF57CF099BB884F75A6779132A948A78D91A99"
 }
