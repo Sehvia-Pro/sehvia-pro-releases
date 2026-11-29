@@ -1,11 +1,11 @@
-{
-  "version": "3.14.96",
-  "releaseDate": "2026-11-29",
-  "releaseNotes": "Laufzeitkorrektur beim Auftragsabschluss: Status-Listener im obfuskierten Build repariert und vollständigen Unterschrift- und Speicherpfad geprüft.",
-  "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
-  "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "55DA6C434A39C2B3FFAB905889742C07F8CE635D38E067BEB5EDA09BDE6B6984",
-  "androidSha256": "34C564DC1503A1A6AB966D869A06219834DCD2FB22ADAA7ABB7A004316DFE3C5",
-  "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "D30EA5DEFC78EAC397C515F70F12F3A584E7DE5F27772E0024241B5948A84432"
+﻿{
+    "version":  "3.14.97",
+    "releaseDate":  "2026-11-29",
+    "releaseNotes":  "Mitarbeiter- und Bearbeitungsverlauf in Auftragsliste und Detailansicht; OneDrive-Token-Refresh mit Retry und automatischer Hintergrund-Synchronisierung.",
+    "androidDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
+    "packageDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
+    "packageSha256":  "486B71EB01D65FA3889C865E012429A56E9BB4499533E4B0A95FF79CEBCCD058",
+    "androidSha256":  "C03D762EA17504352A80EC1865EDCBAFC3BC3B3FD76FDD0396C15C57A6777D6A",
+    "demoDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
+    "demoSha256":  "77FC03BE2EA10889452A2F8B4F23EF5A570960A10925BB434F711FAC6229B578"
 }
