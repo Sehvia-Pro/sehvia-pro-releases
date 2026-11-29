@@ -1,11 +1,11 @@
 {
-  "version": "3.14.94",
+  "version": "3.14.95",
   "releaseDate": "2026-11-29",
-  "releaseNotes": "Rollenwahl in der Mitarbeiterverwaltung auf Browsern und Touch-Geräten repariert.",
+  "releaseNotes": "Auftragsabschluss mit einem verbindlichen Dialog; schnellere Bearbeitung, Statusmeldungen und gebündelte Rechnungsprüfung.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "A532F19AB092A8B9AE786F2759C1BAD9DF37E663955EA82E658B75D7AA5CDFC6",
-  "androidSha256": "C2548284CE4536C9ADEEF76BFDA1C2C444F502D2B6553429700BBA7AE419F6FA",
+  "packageSha256": "2A5EEECB6286683086963636C936AFAED07B9329005D0D7F8E761A4394C29D45",
+  "androidSha256": "37B5746659F905296879FB1A6B0B5EA69559552508C2AF20F7917426BBA4D9A8",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "3B049F861D1AD8715FB0E1B01D2270A5B25825756AA83B05AA22A0911DA8298C"
+  "demoSha256": "710DCF0598C3B98CCD1082D384B376DB7E29F6E2F374A2461809F8023809FABC"
 }
