@@ -1,11 +1,11 @@
-﻿{
-    "version":  "3.14.98",
-    "releaseDate":  "2026-11-29",
-    "releaseNotes":  "OneDrive-Header zeigt Rot nur bei erforderlicher Microsoft-Anmeldung; Grün nach bestätigtem Abgleich und Gelb bei Retry oder Konflikt. Mitarbeiter- und Bearbeitungsverlauf sowie automatischer OneDrive-Abgleich enthalten.",
-    "androidDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
-    "packageDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-    "packageSha256":  "993214C28E4E9919B9BFB2691A7526391BC40F4C8B9D4EF6F5DF30B9A8B7F506",
-    "androidSha256":  "636807133500C8CF17F376FB7461274B7B5787C4DB7735D24C4634EA90DC2A99",
-    "demoDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-    "demoSha256":  "538B5E6BC838B6987ABA089E9AF66BEE9F9D59D302991BC497DF3CE84A506E0C"
+{
+  "version": "3.14.99",
+  "releaseDate": "2026-11-29",
+  "releaseNotes": "Mehrbrillen-Aufträge mit Unterkennungen sowie Einzel-, Sammel- und Stornobelegen.",
+  "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
+  "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
+  "packageSha256": "2E6A715F509546D939CE3221206E539330E74BC6491B145F969909FBE91C5381",
+  "androidSha256": "487E6547D3D62272DA87E6A9A849327C46AD6F628AEC40C896395DBCFE0C854A",
+  "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
+  "demoSha256": "49A0C4F60C809C6EB0BE1F8A343E1BD72B66A5F66C3C1D6B7C33623AB8F7C8D0"
 }
