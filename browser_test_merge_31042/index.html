@@ -10,12 +10,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <title>SehVia PRO – Offline</title>
-<script src="sehvia-domain.js?v=314.103"></script>
-<script src="sehvia-recovery.js?v=314.103"></script>
-<script src="sehvia-storage-service.js?v=314.103"></script>
-<script src="sehvia-invoice-cockpit-core.js?v=314.103"></script>
+<script src="sehvia-domain.js?v=314.104"></script>
+<script src="sehvia-recovery.js?v=314.104"></script>
+<script src="sehvia-storage-service.js?v=314.104"></script>
+<script src="sehvia-invoice-cockpit-core.js?v=314.104"></script>
 <style id="sehvia-statistics-cockpit-runtime-31201">#sehviaCoreIntegrationPanel{display:none!important;pointer-events:none!important}html[data-sehvia-recovery-mode="false"] #sehviaRecoveryOverlay,html[data-sehvia-recovery-mode="false"] #sehviaRecoveryOpen,#sehviaRecoveryOverlay[hidden],#sehviaRecoveryOpen[hidden]{display:none!important;pointer-events:none!important}.near-crossword-classic{display:inline-block;max-width:none;text-align:left;font-family:Arial,sans-serif}.near-crossword-classic h4{margin:0 0 .65em;border-bottom:.12em double #111;padding-bottom:.3em}.near-crossword-layout{display:flex;align-items:flex-start;gap:1.4em}.near-crossword-grid{grid-template-columns:repeat(9,1.65em);flex:0 0 auto}.near-crossword-grid span{position:relative;width:1.65em;height:1.65em;background:#fff}.near-crossword-grid span.block{background:#111}.near-crossword-grid small{position:absolute;left:.12em;top:.08em;font-size:.45em;font-weight:700;line-height:1}.near-crossword-clues{display:grid;grid-template-columns:1fr 1fr;gap:1em;min-width:30em}.near-crossword-clues h5{margin:0 0 .25em;font-size:1em}.near-crossword-clues ol{margin:0;padding-left:1.6em}.near-crossword-clues li{margin:.18em 0;line-height:1.25}@media(max-width:700px){.near-crossword-layout{display:block}.near-crossword-clues{margin-top:1em;min-width:24em}}</style>
-<style id="sehvia-touch-response">button,a,.btn,.card,[role="button"],input,select,textarea,label{touch-action:manipulation}button:active,.btn:active,[role="button"]:active{transform:scale(.985)}</style>
+<style id="sehvia-touch-response">button,a,input,select,textarea,[role="button"],.nav-btn,.tab-btn,.btn,.card,label{touch-action:manipulation}button:active,.btn:active,[role="button"]:active{transform:scale(.985)}</style>
+<style id="sehvia-android-paint-response">html.sehvia-tablet-android .pv-blur,html.sehvia-tablet-android .pv-soft,html.sehvia-tablet-android .pv-sideblur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}html.sehvia-tablet-android .pv-focus,html.sehvia-tablet-android .pv-focus-area,html.sehvia-tablet-android .pv-zone-guide{transition:none!important}html.sehvia-tablet-android .dashboard-kpi{box-shadow:none!important}</style>
 <style>
 :root{--green:#074f4a;--mint:#7ce0c5;--orange:#cc672f;--paper:#fffdf9;--ink:#2f2723;--muted:#6d625d;--line:#d9d2cc;--soft:#eef7f5;--warn:#fff0e7}*{box-sizing:border-box}body{margin:0;background:#e9eef2;color:var(--ink);font:16px/1.4 Arial,sans-serif}.app{max-width:980px;margin:auto;background:var(--paper);min-height:100vh}.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--green);color:#fff}.brand{font-weight:800;font-size:1.2rem}.top small{opacity:.85}.nav{display:flex;gap:7px;overflow:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:55px;z-index:9}.nav button,.btn{border:0;border-radius:999px;padding:12px 16px;font-weight:700;cursor:pointer}.nav button{white-space:nowrap;background:#eee;color:#333}.nav button.active,.btn.primary{background:var(--orange);color:#fff}.btn.secondary{background:var(--soft);color:var(--green);border:1px solid var(--green)}main{padding:18px}.panel{display:none}.panel.active{display:block}h1{font-size:1.7rem;margin:.2em 0 .7em;color:var(--green)}h2{font-size:1.15rem;margin:1.2em 0 .6em;color:var(--green)}.intro,.notice{padding:14px;border-radius:12px;background:var(--soft);border-left:5px solid var(--green);margin:12px 0}.notice.warn{background:var(--warn);border-color:var(--orange)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:.88rem}input,select,textarea{width:100%;min-height:46px;border:1px solid #bdb5ae;border-radius:9px;padding:10px;background:#fff;color:#222;font:inherit}textarea{min-height:90px;resize:vertical}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.check{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff}.check input{width:22px;min-height:22px;margin:0;flex:0 0 auto}.measure-table{width:100%;border-collapse:collapse;background:#fff}.measure-table th,.measure-table td{border:1px solid var(--line);padding:6px;text-align:center}.measure-table input{min-width:62px;padding:6px;min-height:40px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.cal-wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.card{width:212px;height:134px;border:3px solid var(--green);border-radius:10px;background:#fff;position:relative}.card:after{content:'Bankkarte quer – 85,60 × 53,98 mm';position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:.78rem;padding:10px}.range{min-width:260px}.teststage{min-height:420px;display:grid;place-items:center;text-align:center;background:#fff;border:2px solid var(--green);border-radius:16px;padding:18px;overflow:auto}.optotypes{display:flex;align-items:center;justify-content:center;gap:var(--optotype-size);white-space:nowrap}.sloan-optotype{display:block;width:var(--optotype-size);height:var(--optotype-size);flex:0 0 auto}.testmeta{color:var(--muted);margin-top:14px}.score-buttons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:min(540px,100%);margin:14px auto}.score-buttons button{min-height:54px;font-size:1.1rem;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:800}.eye-switch{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px}.eye-switch button{padding:10px 14px}.resultbox{padding:13px;background:var(--soft);border-radius:12px;margin:12px 0}.footer-actions{position:sticky;bottom:0;background:#ffffffef;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:9px;justify-content:flex-end}.print-sheet{display:none}.small{font-size:.82rem;color:var(--muted)}
 @media(max-width:700px){.grid,.grid.three,.checks{grid-template-columns:1fr}.top small{display:none}.nav{top:51px}main{padding:14px}.score-buttons{grid-template-columns:repeat(3,1fr)}}
@@ -2070,7 +2071,7 @@ renderProductQuickSummary();
 </script>
 <script>
 window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=false;
-window.SEHVIA_CORE_RUNTIME_DISABLED='statistics-cockpit-3.14.103';
+window.SEHVIA_CORE_RUNTIME_DISABLED='statistics-cockpit-3.14.104';
 const nearClassicCrosswordSamples=[
   {title:'Klassisches Kreuzworträtsel – Alltag',grid:['...#.....','.#...#.#.','.....#...','##...#...','...#.....','.#...#.#.','.....#...','...#...##','.....#...'],across:['1 Gegenteil von dunkel','4 Sitzmöbel für eine Person','7 Tageszeit nach dem Mittag','9 Gefrorenes Wasser','11 Gegenteil von fern'],down:['1 Jahreszeit nach dem Sommer','2 Gerät zum Lesen der Uhrzeit','3 Kleines Gewässer','5 Gegenteil von alt','8 Farbe des Himmels']},
   {title:'Klassisches Kreuzworträtsel – Natur',grid:['....#....','.#.....#.','...#.....','.....#...','##.....##','...#.....','.....#...','.#.....#.','....#....'],across:['1 Baumfrucht mit Schale','5 Fließendes Gewässer','7 Blühende Gartenpflanze','10 Niederschlag im Winter','12 Großes stehendes Gewässer'],down:['1 Tier mit rotem Fell','2 Tagesbeginn','4 Starker Luftzug','6 Grünes Blattgewächs','9 Heller Himmelskörper']},
@@ -2135,10 +2136,10 @@ $('#newNearSample').addEventListener('click',applyNearPresentationExactScale);
 applyNearOptotypeExactScale();
 applyNearPresentationExactScale();
 </script>
-<script src="sehvia-commerce-core.js?v=314.103"></script>
-<script src="sehvia-app.js?v=314.103"></script>
-<script src="sehvia-employees.js?v=314.103"></script>
-<!-- Reparaturgrundlage bleibt aktiv: sehvia-core.js?v=314.103, sehvia-core-adapter.js?v=314.103 und sehvia-core-integration.js?v=314.103 bleiben als APK-Assets erhalten, werden jedoch bewusst nicht geladen. -->
+<script src="sehvia-commerce-core.js?v=314.104"></script>
+<script src="sehvia-app.js?v=314.104"></script>
+<script src="sehvia-employees.js?v=314.104"></script>
+<!-- Reparaturgrundlage bleibt aktiv: sehvia-core.js?v=314.104, sehvia-core-adapter.js?v=314.104 und sehvia-core-integration.js?v=314.104 bleiben als APK-Assets erhalten, werden jedoch bewusst nicht geladen. -->
 <script id="sehvia-prism-contact-workflow">
 (()=>{
  const workflowSteps={glasses:[['customer','Kundendaten'],['needs','Anamnese'],['vision','Visus'],['screenTests','Zusatztests'],['refraction','Refraktion'],['product','Produkt und Preis'],['finish','Abschluss']],contact:[['customer','Kundendaten'],['contactLenses','Kontaktlinsen und Preis'],['finish','Abschluss']]};
@@ -2171,24 +2172,24 @@ applyNearPresentationExactScale();
  if(typeof orderConfirmationPdfHtml==='function'){const confirmationPdfBase=orderConfirmationPdfHtml;orderConfirmationPdfHtml=function(order){const output=confirmationPdfBase(order),fields=order?.data?.fields||{},checks=order?.data?.checks||{};if(fields.glassesType==='Kontaktlinsen')return output;const doc=new DOMParser().parseFromString(output,'text/html'),section=[...doc.querySelectorAll('.section')].find(node=>node.textContent.includes('Mess- und Bestellwerte')),table=section?.nextElementSibling;if(!table?.matches('table'))return output;const rows=[...table.querySelectorAll('tr')];rows[0]?.insertAdjacentHTML('beforeend','<th>Prisma</th><th>Basis</th>');['r','l'].forEach((side,index)=>{const enabled=prismEnabled(side,fields,checks),row=rows[index+1];row?.insertAdjacentHTML('beforeend','<td>'+esc(enabled?(fields[side+'Prism']||'–')+' Δ':'–')+'</td><td>'+esc(enabled?(fields[side+'PrismBase']||'–')+'°':'–')+'</td>')});const style=doc.querySelector('style');if(style)style.textContent+='\n.section+table{font-size:12px}';return '<!doctype html>'+doc.documentElement.outerHTML};orderConfirmationPdfHtml.__sehviaPrism=true}
 })();
 </script>
-<script src="sehvia-statistics-core.js?v=314.103"></script>
-<script src="sehvia-statistics-cockpit.js?v=314.103"></script>
-<script src="sehvia-diagnostics.js?v=314.103"></script>
-<script src="papierkram-live.js?v=314.103"></script>
-<script src="sehvia-full-backup.js?v=314.103"></script>
-<script src="sehvia-glass-availability.js?v=314.103"></script>
-<script src="sehvia-ux-shell.js?v=314.103"></script>
-<script src="sehvia-white-label.js?v=314.103"></script>
-<script src="sehvia-license.js?v=314.103"></script>
-<script src="sehvia-deployment.js?v=314.103"></script>
-<script src="sehvia-app-update.js?v=314.103"></script>
-<script src="sehvia-demo.js?v=314.103"></script>
-<script src="sehvia-privacy.js?v=314.103"></script>
-<script src="sehvia-frames.js?v=314.103"></script>
-<script src="sehvia-gkv.js?v=314.103"></script>
-<script src="sehvia-customer-import.js?v=314.103"></script>
-<script src="sehvia-cl-followup.js?v=314.103"></script>
-<script src="sehvia-tablet-performance.js?v=314.103"></script>
-<script src="sehvia-multi-glasses.js?v=314.103"></script>
+<script src="sehvia-statistics-core.js?v=314.104"></script>
+<script src="sehvia-statistics-cockpit.js?v=314.104"></script>
+<script src="sehvia-diagnostics.js?v=314.104"></script>
+<script src="papierkram-live.js?v=314.104"></script>
+<script src="sehvia-full-backup.js?v=314.104"></script>
+<script src="sehvia-glass-availability.js?v=314.104"></script>
+<script src="sehvia-ux-shell.js?v=314.104"></script>
+<script src="sehvia-white-label.js?v=314.104"></script>
+<script src="sehvia-license.js?v=314.104"></script>
+<script src="sehvia-deployment.js?v=314.104"></script>
+<script src="sehvia-app-update.js?v=314.104"></script>
+<script src="sehvia-demo.js?v=314.104"></script>
+<script src="sehvia-privacy.js?v=314.104"></script>
+<script src="sehvia-frames.js?v=314.104"></script>
+<script src="sehvia-gkv.js?v=314.104"></script>
+<script src="sehvia-customer-import.js?v=314.104"></script>
+<script src="sehvia-cl-followup.js?v=314.104"></script>
+<script src="sehvia-tablet-performance.js?v=314.104"></script>
+<script src="sehvia-multi-glasses.js?v=314.104"></script>
 
 </body></html>
