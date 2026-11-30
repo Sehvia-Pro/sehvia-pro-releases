@@ -131,7 +131,7 @@
   }
   function diagnosis(){
     const storage=storageBlocks();
-    return {version:'3.14.106',capturedAt:new Date().toISOString(),platform:/Android/i.test(navigator.userAgent)?'Android-WebView/Browser':'Desktop-Browser',viewport:{width:innerWidth,height:innerHeight},localStorageBytes:storage.total,storageBlocksBytes:storage.blocks,topKeys:storage.topKeys,storageError:storage.error||null,indexedDb:window.sehviaStorageService?.status()||null,lastFiveClicks:samples.slice(),compaction:readMarker(),customerImageCompaction:(()=>{try{return JSON.parse(localStorage.getItem(CUSTOMER_MARKER)||'null')}catch{return null}})()};
+    return {version:'3.14.107',capturedAt:new Date().toISOString(),platform:/Android/i.test(navigator.userAgent)?'Android-WebView/Browser':'Desktop-Browser',viewport:{width:innerWidth,height:innerHeight},localStorageBytes:storage.total,storageBlocksBytes:storage.blocks,topKeys:storage.topKeys,storageError:storage.error||null,lastFiveClicks:samples.slice(),compaction:readMarker(),customerImageCompaction:(()=>{try{return JSON.parse(localStorage.getItem(CUSTOMER_MARKER)||'null')}catch{return null}})()};
   }
   function updateClickTimes(){
     const host=document.querySelector('#sehviaTabletClickTimes');if(!host)return;
@@ -170,6 +170,7 @@
     document.documentElement.classList.add('sehvia-tablet-android');
     const style=document.createElement('style');style.id='sehviaTabletPaintRules';
     style.textContent='html.sehvia-tablet-android .pv-blur,html.sehvia-tablet-android .pv-soft,html.sehvia-tablet-android .pv-sideblur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}html.sehvia-tablet-android .pv-focus,html.sehvia-tablet-android .pv-focus-area,html.sehvia-tablet-android .pv-lens-vignette,html.sehvia-tablet-android .order-start-dialog,html.sehvia-tablet-android .dashboard-tile,html.sehvia-tablet-android .customer-card,html.sehvia-tablet-android #frameList .resultbox{box-shadow:none!important}html.sehvia-tablet-android .order-start-overlay,html.sehvia-tablet-android .customer-card{filter:none!important}@supports(content-visibility:auto){html.sehvia-tablet-android .panel:not(.active),html.sehvia-tablet-android .ux-settings-pane[hidden],html.sehvia-tablet-android .order-start-overlay[hidden]{content-visibility:hidden;contain-intrinsic-size:0 0}}';
+    style.textContent+='@supports(content-visibility:auto){html.sehvia-tablet-android #orders,html.sehvia-tablet-android #finance,html.sehvia-tablet-android #simplyBook,html.sehvia-tablet-android #inventory,html.sehvia-tablet-android #business{content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 800px}html.sehvia-tablet-android #business #statusBoard,html.sehvia-tablet-android #business #attentionList,html.sehvia-tablet-android #business #expectedPaymentsSection,html.sehvia-tablet-android #inventory #frameList{content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 320px}}';
     document.head.append(style);
   }
   document.addEventListener('click',event=>{

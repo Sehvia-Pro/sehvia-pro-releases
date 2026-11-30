@@ -1,11 +1,11 @@
-{
-  "version": "3.14.106",
-  "releaseDate": "2026-11-30",
-  "releaseNotes": "Normaler Sehtest für Bestandskunden wieder direkt erreichbar; schnellere Kunden- und Sehtest-Wechsel durch reduzierte Listenarbeit und verschobenen Render-Aufbau.",
-  "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
-  "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "1C6E122CD2B1A4AB89B3DA043D38C010D62D7BF39C69B7C84A87A80DE8BD5C0B",
-  "androidSha256": "35E7EDC9B4174EEE7F5D2B9898BEBF508F30F9F2454E49BBD4D1C642FF8687F3",
-  "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "15FE8EC1C657814AE0EFD7A5115E0E81F7ABBEAFA44616536B3EFF126AA0CA91"
+﻿{
+    "version":  "3.14.107",
+    "releaseDate":  "2026-11-30",
+    "releaseNotes":  "Flüssigere Wechsel zwischen Aufträgen, Rechnungen und Zahlungen, Terminen, Lagerverwaltung sowie Auswertung und Betrieb auf Android-Tablets. Inaktive Rubriken werden isoliert; unveränderte Auftrags- und Betriebslisten bleiben erhalten.",
+    "androidDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
+    "packageDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
+    "packageSha256":  "662B8631473C3DE64E5BBDC90E7CF97E1D7F3C15FB30DCBC10E342D93F7B5B3C",
+    "androidSha256":  "BFBCBCDA29720B403F94B9671B79894CD7F0455CF27D172C2E51EBE52BB5E689",
+    "demoDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
+    "demoSha256":  "E3691572303861BADA07A679A39D71CA70FA14A1AFF29D713B9F72670BD616C1"
 }

@@ -20,6 +20,14 @@
     return baseSteps;
   };
   let orderTab = 'all', activeSettingsTab = 'business', lastPanel = '', adviceFromOrder = false, workflowDirty = false, workflowSnapshot = null;
+  const mainViewStamps = new Map();
+  const mainViewStamp = panel => {
+    const records = window.getOrders?.() || [];
+    const orders = records.map(order => { const fields=order.data?.fields||{},activity=order.employeeActivity||[];return [order.id,order.updatedAt,order.status,order.workflowStatus,fields.orderNo,fields.firstName,fields.lastName,fields.glassesType,fields.totalPrice,fields.balance,fields.discountAmount,fields.discountNote,order.domainConsistencyError?.code,activity[activity.length-1]?.timestamp] });
+    const filters = panel === 'orders' ? [$('#orderSearch')?.value,$('#statusFilter')?.value,$('#orderSort')?.value,$('#openBalanceOnly')?.checked,orderTab] : [$('#businessCustomerSearch')?.value,new Date().toISOString().slice(0,10),window.sehviaStorageService?.getCustomersSync?.().length];
+    return JSON.stringify([orders,filters]);
+  };
+  window.sehviaMainViewNeedsRender = panel => !mainViewStamps.has(panel) || mainViewStamps.get(panel) !== mainViewStamp(panel);
 
   function navigate(panel, event, source) {
     if (source === 'main-navigation' && workflowDirty && workflowPanels.includes($('.panel.active')?.id)) {
@@ -254,13 +262,13 @@
     panel.querySelector('h1').after(tabs); tabs.firstElementChild.setAttribute('aria-selected','true');
     const batch = $('#printGlassesPassBatch'); if (batch) { batch.textContent = 'Brillenpässe gesammelt drucken'; tabs.after(batch); }
     const toolbar=panel.querySelector('.toolbar'); if (toolbar) { toolbar.classList.add('ux-orders-toolbar'); const advanced=document.createElement('details'); advanced.className='ux-start-more'; advanced.innerHTML='<summary>Weitere Filter und Sortierung</summary><div class="toolbar"></div>'; toolbar.after(advanced); ['statusFilter','orderSort','openBalanceOnly'].forEach(id=>{const control=$('#'+id); if (control) advanced.querySelector('.toolbar').append(control.closest('.field,.check')||control); }); }
-    const table = $('#ordersBody'); if (table) new MutationObserver(() => { decorateOrderRows(); applyOrderTab(); }).observe(table,{childList:true,subtree:true});
+    const table = $('#ordersBody'); if (table) {let pending=false;new MutationObserver(() => {mainViewStamps.set('orders',mainViewStamp('orders'));if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;decorateOrderRows();applyOrderTab()})}).observe(table,{childList:true});}
     decorateOrderRows(); applyOrderTab();
   }
   function applyOrderTab() {
     const records = new Map((typeof window.getOrders==='function'?window.getOrders():[]).map(order => [String(order.id),order]));
     let visible = 0;
-    document.querySelectorAll('#ordersBody tr').forEach(row => {
+    $('#ordersBody')?.querySelectorAll('tr').forEach(row => {
       const id=row.querySelector('[data-open]')?.dataset.open, order=records.get(String(id)), raw=order?.workflowStatus||order?.data?.fields?.workflowStatus||'', status=normalizedStatus(raw), draft=order?.status==='draft'||['Entwurf','Kostenvoranschlag'].includes(status);
       row.hidden = orderTab==='open' ? !(draft||status==='Auftragsbestätigung') : orderTab==='ordered' ? !['Bestellt','Fertigung','Abholbereit','Versand'].includes(status) : orderTab==='production' ? status!=='Fertigung' : orderTab==='done' ? !['Ausgeliefert','Bezahlt','Storniert'].includes(status) : false;
       if (!row.hidden) visible++;
@@ -286,14 +294,15 @@
     return 'yellow';
   }
   function decorateOrderRows() {
-    document.querySelectorAll('#ordersBody tr').forEach(row => {
+    const records=new Map((window.getOrders?.()||[]).map(order=>[String(order.id),order]));
+    $('#ordersBody')?.querySelectorAll('tr').forEach(row => {
       const cell=row.lastElementChild, open=cell?.querySelector('[data-open]'), del=cell?.querySelector('[data-delete]'); if (!cell||!open) return;
       if (open.textContent!=='Öffnen') open.textContent='Öffnen'; if (del && del.textContent!=='Löschen') del.textContent='Löschen';
       let details=cell.querySelector(':scope > details.ux-documents');
       if (!details) { details=document.createElement('details'); details.className='ux-documents'; details.innerHTML='<summary>Dokumente & Druck</summary><div class="ux-document-actions"></div>'; open.after(details); }
       const actions=details.querySelector('.ux-document-actions');
       [...cell.children].filter(node => node !== open && node !== del && node !== details && node.tagName==='BUTTON').forEach(button => actions.append(button));
-      const id=open.dataset.open, order=(typeof window.getOrders==='function'?window.getOrders():[]).find(item=>String(item.id)===String(id)), f=order?.data?.fields||{};
+      const id=open.dataset.open, order=records.get(String(id)), f=order?.data?.fields||{};
       if (!actions.querySelector('[data-ux-overview]')) { const button=makeButton('Auftragsdetails ansehen',() => window.sehviaOpenOrderOverview?.(id)); button.dataset.uxOverview='1'; actions.prepend(button); }
       const retry=actions.querySelector('[data-ux-papierkram-resend]'), allowed=!!window.sehviaPapierkramLive?.canResendDeletedDraft?.(order);
       if (retry && !allowed) retry.remove();
@@ -380,7 +389,6 @@
     if (panel==='customerHistory' || panel==='customer') paintCustomerStatuses();
     updateSyncIndicator();
     if (panel==='dashboard') window.sehviaUxRenderToday?.();
-    if (panel==='orders') { decorateOrderRows(); applyOrderTab(); }
   }
   function init() {
     if ($('#sehviaUxShellStyle')) return;
@@ -389,6 +397,7 @@
     let statusPaintTimer=0;const scheduleStatusPaint=()=>{if(statusPaintTimer)return;statusPaintTimer=setTimeout(()=>{statusPaintTimer=0;paintCustomerStatuses()},60)};
     const customerOrders=$('#customerOrdersBody');if (customerOrders) new MutationObserver(scheduleStatusPaint).observe(customerOrders,{childList:true});
     const customerHistory=$('#customerHistoryList');if (customerHistory) new MutationObserver(scheduleStatusPaint).observe(customerHistory,{childList:true});
+    const businessKpis=$('#businessKpis');if(businessKpis)new MutationObserver(()=>mainViewStamps.set('business',mainViewStamp('business'))).observe(businessKpis,{childList:true});
     sync();
   }
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
