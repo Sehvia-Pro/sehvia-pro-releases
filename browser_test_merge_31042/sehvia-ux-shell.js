@@ -351,14 +351,15 @@
   }
   function paintCustomerStatuses() {
     const records=window.getOrders?.()||[];
+    const ordersById=new Map(records.map(order=>[String(order.id),order]));
     document.querySelectorAll('#customerOrdersBody tr').forEach(row=>{
       const id=row.querySelector('[data-customer-order-open],[data-unified-view],[data-history-open]')?.dataset.customerOrderOpen||row.querySelector('[data-unified-view]')?.dataset.unifiedView||row.querySelector('[data-history-open]')?.dataset.historyOpen;
-      const order=records.find(item=>String(item.id)===String(id)), cell=row.querySelector('td:nth-child(4)'); if (!cell || !order) return;
+      const order=ordersById.get(String(id)), cell=row.querySelector('td:nth-child(4)'); if (!cell || !order) return;
       let badge=cell.querySelector('.ux-status-badge');if (!badge) {badge=document.createElement('span');badge.className='ux-status-badge';badge.textContent=cell.textContent;cell.replaceChildren(badge)}
       badge.className='ux-status-badge ux-tone-'+statusTone(order.workflowStatus||order.data?.fields?.workflowStatus,order);
     });
     document.querySelectorAll('#customerHistoryList .history-table tbody tr').forEach(row=>{
-      const id=row.querySelector('[data-history-open]')?.dataset.historyOpen,order=records.find(item=>String(item.id)===String(id)),cell=row.querySelector('td:nth-child(4)');if (!order || !cell) return;
+      const id=row.querySelector('[data-history-open]')?.dataset.historyOpen,order=ordersById.get(String(id)),cell=row.querySelector('td:nth-child(4)');if (!order || !cell) return;
       let badge=cell.querySelector('.ux-status-badge');if (!badge) {badge=document.createElement('span');badge.textContent=cell.textContent;cell.replaceChildren(badge)}
       badge.className='ux-status-badge ux-tone-'+statusTone(order.workflowStatus||order.data?.fields?.workflowStatus,order);
     });
