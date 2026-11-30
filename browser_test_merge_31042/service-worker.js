@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sehvia-offline-v314-110';
-const APP_FILES = ['./', './index.html?v=314.110', './sehvia-domain.js?v=314.110', './sehvia-recovery.js?v=314.110', './sehvia-invoice-cockpit-core.js?v=314.110', './sehvia-commerce-core.js?v=314.110', './sehvia-statistics-core.js?v=314.110', './sehvia-statistics-cockpit.js?v=314.110', './sehvia-storage-service.js?v=314.110', './sehvia-app.js?v=314.110', './sehvia-employees.js?v=314.110', './sehvia-multi-glasses.js?v=314.110', './sehvia-diagnostics.js?v=314.110', './papierkram-live.js?v=314.110', './sehvia-full-backup.js?v=314.110', './sehvia-glass-availability.js?v=314.110', './sehvia-ux-shell.js?v=314.110', './sehvia-white-label.js?v=314.110', './sehvia-accounting-bridge.js?v=314.110', './sehvia-license.js?v=314.110', './sehvia-deployment.js?v=314.110', './sehvia-app-update.js?v=314.110', './sehvia-demo.js?v=314.110', './sehvia-privacy.js?v=314.110', './sehvia-frames.js?v=314.110', './sehvia-gkv.js?v=314.110', './sehvia-customer-import.js?v=314.110', './sehvia-cl-followup.js?v=314.110', './sehvia-tablet-performance.js?v=314.110', './sehvia-core.js?v=314.110', './sehvia-core-adapter.js?v=314.110', './sehvia-core-integration.js?v=314.110', './sehvia-stempel.png?v=314.110', './sehvia-unterschrift.png?v=314.110', './sehvia-invoice-logo.png?v=314.110', './sehvia-invoice-footer.png?v=314.110', './sehvia-invoice-qr.png?v=314.110', './sehvia-logo-transparent.png?v=314.110', './sehvia-website-qr.png?v=314.110', './brillenpass-vorderseite.svg?v=314.110', './brillenpass-rueckseite.svg?v=314.110', './manifest.webmanifest', './favicon.ico', './icon-192.png', './icon-512.png', './assets/pv-workplace.png'];
+const CACHE_NAME = 'sehvia-offline-v314-111';
+const APP_FILES = ['./', './index.html?v=314.111', './sehvia-domain.js?v=314.111', './sehvia-recovery.js?v=314.111', './sehvia-invoice-cockpit-core.js?v=314.111', './sehvia-commerce-core.js?v=314.111', './sehvia-statistics-core.js?v=314.111', './sehvia-statistics-cockpit.js?v=314.111', './sehvia-storage-service.js?v=314.111', './sehvia-app.js?v=314.111', './sehvia-employees.js?v=314.111', './sehvia-multi-glasses.js?v=314.111', './sehvia-diagnostics.js?v=314.111', './papierkram-live.js?v=314.111', './sehvia-full-backup.js?v=314.111', './sehvia-glass-availability.js?v=314.111', './sehvia-ux-shell.js?v=314.111', './sehvia-white-label.js?v=314.111', './sehvia-accounting-bridge.js?v=314.111', './sehvia-license.js?v=314.111', './sehvia-deployment.js?v=314.111', './sehvia-app-update.js?v=314.111', './sehvia-demo.js?v=314.111', './sehvia-privacy.js?v=314.111', './sehvia-frames.js?v=314.111', './sehvia-gkv.js?v=314.111', './sehvia-customer-import.js?v=314.111', './sehvia-cl-followup.js?v=314.111', './sehvia-tablet-performance.js?v=314.111', './sehvia-core.js?v=314.111', './sehvia-core-adapter.js?v=314.111', './sehvia-core-integration.js?v=314.111', './sehvia-stempel.png?v=314.111', './sehvia-unterschrift.png?v=314.111', './sehvia-invoice-logo.png?v=314.111', './sehvia-invoice-footer.png?v=314.111', './sehvia-invoice-qr.png?v=314.111', './sehvia-logo-transparent.png?v=314.111', './sehvia-website-qr.png?v=314.111', './brillenpass-vorderseite.svg?v=314.111', './brillenpass-rueckseite.svg?v=314.111', './manifest.webmanifest', './favicon.ico', './icon-192.png', './icon-512.png', './assets/pv-workplace.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
@@ -9,8 +9,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
     keys.filter(key => key.startsWith('sehvia-offline-') && key !== CACHE_NAME).map(key => caches.delete(key))
-  )));
-  self.clients.claim();
+  )).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', event => {
@@ -21,5 +20,5 @@ self.addEventListener('fetch', event => {
       caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
     }
     return response;
-  }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html?v=314.110'))));
+  }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html?v=314.111'))));
 });

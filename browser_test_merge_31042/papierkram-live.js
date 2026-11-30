@@ -690,7 +690,7 @@
     window.sehviaPapierkramRefreshOrders = () => renderOrders();
   }
   renderSyncBanner();
-  const observer = new MutationObserver(() => {
+  const updateObservedUi = () => {
     augmentNumberSettings();
     addPChoice(document.querySelector('#customerNo'));
     addPChoice(document.querySelector('#master_customerNo'));
@@ -708,7 +708,9 @@
       action.onclick = () => { input.value = nextPNumber(); input.dispatchEvent(new Event('input', { bubbles: true })); };
       notice.querySelector('.actions')?.append(action);
     });
-  });
+  };
+  let observedUiTimer = 0;
+  const observer = new MutationObserver(() => { clearTimeout(observedUiTimer); observedUiTimer = setTimeout(() => { observedUiTimer = 0; updateObservedUi(); }, 250); });
   observer.observe(document.body, { childList: true, subtree: true });
   addPChoice(document.querySelector('#customerNo'));
   window.addEventListener('sehvia-storage-ready', () => { if (localStorage.getItem('sehviaDemoModeV1')!=='1' && config().token && (!localStorage.getItem('sehviaAccountingModeV1') || localStorage.getItem('sehviaAccountingModeV1')==='papierkram')) void sync(true).catch(error => console.warn('Papierkram-Live-Abgleich:', error?.message || error)); }, { once: true });

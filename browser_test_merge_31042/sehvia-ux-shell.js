@@ -66,7 +66,7 @@
       const update=()=>{if (!overlay.hidden) {let progress=overlay.querySelector('.ux-special-progress');if (!progress) {progress=document.createElement('div');progress.className='ux-steps ux-special-progress';progress.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';overlay.querySelector('.order-start-dialog')?.prepend(progress)}progress.innerHTML='<span class="ux-step done">1. Kundendaten</span><span class="ux-step active" aria-current="step">2. '+label+'</span>';} else if ($('.panel.active')?.id==='customer' && document.body.dataset.orderWorkflow===type) {workflowDirty=false;workflowSnapshot=null;void window.sehviaBack?.({source:'special-return',trigger:'special-dialog-closed'});}};
       new MutationObserver(update).observe(overlay,{attributes:true,attributeFilter:['hidden']});update();
     });
-    new MutationObserver(watch).observe(document.body,{childList:true});watch();
+    let watchTimer=0;new MutationObserver(()=>{clearTimeout(watchTimer);watchTimer=setTimeout(watch,250)}).observe(document.body,{childList:true});watch();
   }
   function makeButton(label, onClick, className = 'btn secondary') {
     const button = document.createElement('button'); button.type = 'button'; button.className = className; button.textContent = label; button.addEventListener('click', onClick); return button;
@@ -239,7 +239,7 @@
     const calibration = $('#calibrateGlassesPassBatch'); if (calibration) business.append(calibration);
     selectSettings(activeSettingsTab);
     const movePNumber = () => { const field=$('#papierkramPNext')?.closest('.field'); if (!field || field.parentElement === business) return; business.append(field); const message=document.createElement('p'); message.id='uxPNumberMessage'; message.setAttribute('role','status'); business.append(makeButton('P-Nummer speichern',() => { const value=$('#papierkramPNext').value.trim(), key=window.sehviaPapierkramLive?.keys?.P_SEQUENCE_KEY; if (!/^P-\d+$/.test(value) || !key) { message.textContent='Bitte eine gültige P-Nummer wie P-00239 eingeben.'; return; } localStorage.setItem(key,value); message.textContent='Nächste P-Nummer gespeichert: '+value; },'btn primary'),message); };
-    movePNumber(); new MutationObserver(movePNumber).observe(paper,{childList:true});
+    movePNumber(); let pNumberTimer=0;new MutationObserver(()=>{clearTimeout(pNumberTimer);pNumberTimer=setTimeout(movePNumber,250)}).observe(paper,{childList:true});
   }
   function selectSettings(id) {
     activeSettingsTab = id;
@@ -262,7 +262,7 @@
     panel.querySelector('h1').after(tabs); tabs.firstElementChild.setAttribute('aria-selected','true');
     const batch = $('#printGlassesPassBatch'); if (batch) { batch.textContent = 'Brillenpässe gesammelt drucken'; tabs.after(batch); }
     const toolbar=panel.querySelector('.toolbar'); if (toolbar) { toolbar.classList.add('ux-orders-toolbar'); const advanced=document.createElement('details'); advanced.className='ux-start-more'; advanced.innerHTML='<summary>Weitere Filter und Sortierung</summary><div class="toolbar"></div>'; toolbar.after(advanced); ['statusFilter','orderSort','openBalanceOnly'].forEach(id=>{const control=$('#'+id); if (control) advanced.querySelector('.toolbar').append(control.closest('.field,.check')||control); }); }
-    const table = $('#ordersBody'); if (table) {let pending=false;new MutationObserver(() => {mainViewStamps.set('orders',mainViewStamp('orders'));if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;decorateOrderRows();applyOrderTab()})}).observe(table,{childList:true});}
+    const table = $('#ordersBody'); if (table) {let pending=0;new MutationObserver(() => {clearTimeout(pending);pending=setTimeout(()=>{pending=0;mainViewStamps.set('orders',mainViewStamp('orders'));decorateOrderRows();applyOrderTab()},250)}).observe(table,{childList:true});}
     decorateOrderRows(); applyOrderTab();
   }
   function applyOrderTab() {
@@ -394,10 +394,10 @@
     if ($('#sehviaUxShellStyle')) return;
     style(); installNavigation(); installFinance(); installInventory(); installSettings(); installOrders(); installStart(); installWorkflow(); installQuickSearch(); installSyncIndicator(); installLeaveGuard(); installSpecialProgress();
     const main=$('main'); if (main) {const panelObserver=new MutationObserver(records=>{const active=records.find(record=>record.target.classList.contains('active'))?.target;if(active&&active.id!==lastPanel)sync(active.id)});const observePanel=panel=>panelObserver.observe(panel,{attributes:true,attributeFilter:['class']});main.querySelectorAll('.panel').forEach(observePanel);new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1&&node.classList.contains('panel'))observePanel(node)}))).observe(main,{childList:true});}
-    let statusPaintTimer=0;const scheduleStatusPaint=()=>{if(statusPaintTimer)return;statusPaintTimer=setTimeout(()=>{statusPaintTimer=0;paintCustomerStatuses()},60)};
+    let statusPaintTimer=0;const scheduleStatusPaint=()=>{clearTimeout(statusPaintTimer);statusPaintTimer=setTimeout(()=>{statusPaintTimer=0;paintCustomerStatuses()},250)};
     const customerOrders=$('#customerOrdersBody');if (customerOrders) new MutationObserver(scheduleStatusPaint).observe(customerOrders,{childList:true});
     const customerHistory=$('#customerHistoryList');if (customerHistory) new MutationObserver(scheduleStatusPaint).observe(customerHistory,{childList:true});
-    const businessKpis=$('#businessKpis');if(businessKpis)new MutationObserver(()=>mainViewStamps.set('business',mainViewStamp('business'))).observe(businessKpis,{childList:true});
+    const businessKpis=$('#businessKpis');if(businessKpis){let pending=0;new MutationObserver(()=>{clearTimeout(pending);pending=setTimeout(()=>{pending=0;mainViewStamps.set('business',mainViewStamp('business'))},250)}).observe(businessKpis,{childList:true});}
     sync();
   }
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();

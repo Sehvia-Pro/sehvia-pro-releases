@@ -1,4 +1,4 @@
-param([switch]$SkipTests,[switch]$SkipBuild,[switch]$Repackage,[string]$ReleaseNotes='Aktuelle Verbesserungen und Fehlerbehebungen.',[string]$UpdateDownloadBaseUrl='https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/')
+param([switch]$SkipTests,[switch]$SkipBuild,[switch]$Repackage,[string]$ExistingHandbookPdf,[string]$ReleaseNotes='Aktuelle Verbesserungen und Fehlerbehebungen.',[string]$UpdateDownloadBaseUrl='https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/')
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $config=Get-Content -LiteralPath (Join-Path $root 'release/version.json') -Raw | ConvertFrom-Json
@@ -34,18 +34,22 @@ if(-not(Test-Path -LiteralPath $apk)){throw "Signierte APK fehlt: $apk"}
 if(-not(Test-Path -LiteralPath (Join-Path $windows 'SehVia PRO starten.vbs'))){throw 'Windows-Desktop-Starter fehlt.'}
 $manual=Join-Path $root 'Anleitung-SehVia.html'
 $pdf=Join-Path $stage 'Anleitung/SehVia-Handbuch-und-Installation.pdf'
+if($ExistingHandbookPdf -and -not(Test-Path -LiteralPath $ExistingHandbookPdf -PathType Leaf)){throw "Vorhandenes Handbuch-PDF fehlt: $ExistingHandbookPdf"}
 $edge='C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-if(-not(Test-Path -LiteralPath $edge)){throw 'Microsoft Edge für die PDF-Erzeugung fehlt.'}
+if(-not $ExistingHandbookPdf -and -not(Test-Path -LiteralPath $edge)){throw 'Microsoft Edge für die PDF-Erzeugung fehlt.'}
 New-Item -ItemType Directory -Force -Path (Join-Path $stage 'full/Android'),(Join-Path $stage 'full/Desktop-Windows'),(Join-Path $stage 'full/Anleitung'),(Join-Path $stage 'demo'),(Join-Path $stage 'Anleitung') | Out-Null
 $downloadPrefix=$downloadBase.AbsoluteUri.TrimEnd('/')
 $updateManifest=[ordered]@{version=$version;releaseDate=(Get-Date).ToString('yyyy-MM-dd');releaseNotes=$ReleaseNotes;androidDownloadUrl=($downloadPrefix+'/SehVia-Android-Update-latest.apk');packageDownloadUrl=($downloadPrefix+'/SehVia-PRO-Komplettpaket-latest.zip')}
 $manifestPath=Join-Path $stage 'version.json'
 $updateManifest|ConvertTo-Json -Depth 3|Set-Content -LiteralPath $manifestPath -Encoding utf8
-$edgeProfile=Join-Path $stage 'edge-pdf-profile'
-$manualUri=([System.Uri]::new($manual)).AbsoluteUri
-$arguments=@('--headless=new','--disable-gpu','--no-pdf-header-footer',("--user-data-dir=`"{0}`"" -f $edgeProfile),("--print-to-pdf=`"{0}`"" -f $pdf),$manualUri)
-$printed=Start-Process -FilePath $edge -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
-if($printed.ExitCode -ne 0 -or -not(Test-Path -LiteralPath $pdf)){throw 'Handbuch-PDF konnte nicht erzeugt werden.'}
+if($ExistingHandbookPdf){Copy-Item -LiteralPath $ExistingHandbookPdf -Destination $pdf -Force}
+else{
+  $edgeProfile=Join-Path $stage 'edge-pdf-profile'
+  $manualUri=([System.Uri]::new($manual)).AbsoluteUri
+  $arguments=@('--headless=new','--disable-gpu','--no-pdf-header-footer',("--user-data-dir=`"{0}`"" -f $edgeProfile),("--print-to-pdf=`"{0}`"" -f $pdf),$manualUri)
+  $printed=Start-Process -FilePath $edge -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+  if($printed.ExitCode -ne 0 -or -not(Test-Path -LiteralPath $pdf)){throw 'Handbuch-PDF konnte nicht erzeugt werden.'}
+}
 $full=Join-Path $stage 'full';$demo=Join-Path $stage 'demo';$desktop=Join-Path $full 'Desktop-Windows'
 $sourceWindows=[IO.Path]::GetFullPath($windows).TrimEnd('\')+'\'
 $targetDesktop=[IO.Path]::GetFullPath($desktop).TrimEnd('\')+'\'
