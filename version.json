@@ -1,11 +1,11 @@
 {
-  "version": "3.14.110",
+  "version": "3.14.111",
   "releaseDate": "2026-11-30",
-  "releaseNotes": "Lizenzgebundene Einmal-Bereinigung für Papierkram- und Tablet-Kunden mit Vorschau, Sicherung, Kunden- und Rechnungsnummernzuordnung sowie Referenzprüfung.",
+  "releaseNotes": "Performance-Fix für verzögerte Entwurfsspeicherung, erneuerter Service-Worker-Cache und lizenzgeschützte Bereinigung direkt im Papierkram-Konflikthinweis.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "65D8434613689DF59640864ABD932C9E0204866CA94B2AA2D25F0A84991D1A68",
-  "androidSha256": "34367010CF7243B0DA71A65F6EF07F940041E4527DE06A6F7D9E98B00F5A712F",
+  "packageSha256": "216AEEE10C852927CA2B72A2AD3E76EFE9759A0CE5379C96AD7263A280F7276C",
+  "androidSha256": "2B28F50E1A58CF322217C07A614FBF2AB609AB729A513491713AACA81ABBFEB4",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "DD655AE4D200ACE7910BF054BE95E78F22F929CEDC7889E928D1E2D82C8A7266"
+  "demoSha256": "9755130BDDB35125DC415764770E0BE2FCFE9A718F4C265FEC9387554D6ABF94"
 }
