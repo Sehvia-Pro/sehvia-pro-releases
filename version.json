@@ -1,11 +1,11 @@
 {
-  "version": "3.14.114",
+  "version": "3.14.115",
   "releaseDate": "2026-11-30",
-  "releaseNotes": "220 ms Entprellung für Fassungs-, Zusatzbrillen- und Kundeneingaben; Versand- und Rabattberechnung ohne doppelte Eingabeauslösung.",
+  "releaseNotes": "Manueller Papierkram-Entwurfsversand für noch ungesendete Aufträge; sichtbare Status- und Fehlermeldungen; erste verfügbare Zahlungsbedingung als Fallback.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "BC62BBA97613C948D19A088D1C6AEAEEC1BA83F74E6824519484E4B8B4A71042",
-  "androidSha256": "67722E72BF3FAF09461ED68033B02D748C40BFF9D176EFD30E292D116E48432F",
+  "packageSha256": "3DA69C98BBFA740A0E11E39E65321E14722674F4247D3D472F8AE28440B5655F",
+  "androidSha256": "2B680C95D0E5AC02328E5DCA554B8FD0488BEC85700A45389C9B953975F5FC11",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "9EED05761A2A60695ACCD96EA9FE25264FCBAD0112CBAE637400F7D1C61C4963"
+  "demoSha256": "B97EC644D51077F8CB66E2B0229442D35EAAEF96F955C0FEE7863056461CD8C3"
 }

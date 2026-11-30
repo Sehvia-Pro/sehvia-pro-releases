@@ -307,6 +307,9 @@
       const retry=actions.querySelector('[data-ux-papierkram-resend]'), allowed=!!window.sehviaPapierkramLive?.canResendDeletedDraft?.(order);
       if (retry && !allowed) retry.remove();
       if (allowed && !retry) { const button=makeButton('Erneut als Entwurf an Papierkram senden',async () => { try { const result=await window.sehviaPapierkramLive.resendDeletedDraft(id); if (result.state!=='cancelled') alert(result.state==='draft'?'Neuer Papierkram-Entwurf angelegt.':result.message||'Übertragung nicht abgeschlossen.'); } catch(error) { alert(error?.message||String(error)); } }); button.dataset.uxPapierkramResend='1'; actions.append(button); }
+      const send=actions.querySelector('[data-ux-papierkram-send]'), canSend=!!window.sehviaPapierkramLive?.canSendDraft?.(order);
+      if (send && !canSend) send.remove();
+      if (canSend && !send) { const button=makeButton('Als Entwurf an Papierkram senden',async () => { button.disabled=true; try { await window.sehviaPapierkramLive.sendDraft(id); } finally { button.disabled=false; } }); button.dataset.uxPapierkramSend='1'; actions.append(button); }
     });
   }
   function installQuickSearch() {

@@ -380,14 +380,17 @@
   }
   const paymentTerm = data => {
     const selected = Number(config().paymentTermId);
-    if (!selected || !data.paymentTerms.some(item => Number(item.id) === selected)) throw new Error('Bitte in den Papierkram-Einstellungen eine Zahlungsbedingung auswählen.');
-    return selected;
+    if (selected && data.paymentTerms.some(item => Number(item.id) === selected)) return selected;
+    const fallback = Number(data.paymentTerms.find(item => Number(item.id) > 0)?.id);
+    if (!fallback) throw new Error('Papierkram liefert keine Zahlungsbedingung. Bitte die Einstellungen im Papierkram-Account prüfen.');
+    return fallback;
   };
   async function finalize(id, options = {}) {
     if (localStorage.getItem('sehviaAccountingModeV1') && localStorage.getItem('sehviaAccountingModeV1') !== 'papierkram') return { state:'disabled' };
     const settings = config(), order = orderById(id);
     if (!order || order.status !== 'completed') throw new Error('Der Auftrag ist lokal nicht abgeschlossen.');
-    if ((!settings.autoTransfer && !options.force) || !settings.token) return { state: 'disabled' };
+    if (!settings.token) return options.force ? { state:'pending', message:'Papierkram-API-Token fehlt. Bitte unter Einstellungen hinterlegen.' } : { state:'disabled' };
+    if (!settings.autoTransfer && !options.force) return { state: 'disabled' };
     updateStatus(id, { state: 'pending', message: '' });
     try {
       const data = await sync(false), companies = data.companies.slice();
@@ -433,6 +436,25 @@
       updateStatus(id, { state: statuses()[String(id)]?.invoiceId ? 'draft' : 'pending', message: String(error?.message || error) });
       return { state: 'pending', message: String(error?.message || error) };
     }
+  }
+  const canSendDraft = order => !!order && order.status === 'completed' && !Number(orderFields(order).papierkram_invoice_id) && !Number(statuses()[String(order.id)]?.invoiceId);
+  function showDraftResult(result) {
+    const panel = document.querySelector('#orders');
+    if (!panel?.prepend) return result;
+    let notice = panel.querySelector('#papierkramTransferStatus');
+    if (!notice) { notice = document.createElement('div'); notice.id = 'papierkramTransferStatus'; panel.prepend(notice); }
+    const ok = result.state === 'draft' || result.state === 'synced';
+    notice.className = ok ? 'notice' : 'notice warn';
+    notice.setAttribute('role', ok ? 'status' : 'alert');
+    notice.textContent = result.state === 'sending' ? 'Papierkram-Übertragung läuft …' : ok
+      ? (result.state === 'draft' ? 'Papierkram-Entwurf ' + result.invoiceId : 'Papierkram-Rechnung ' + (result.invoiceNo || result.invoiceId)) + ' übertragen.' + (result.message ? ' ' + result.message : '')
+      : 'Papierkram-Übertragung fehlgeschlagen: ' + (result.message || 'Bitte Verbindung und Einstellungen prüfen.');
+    return result;
+  }
+  async function sendDraft(id) {
+    showDraftResult({ state:'sending' });
+    try { return showDraftResult(await finalize(id, { force:true })); }
+    catch (error) { return showDraftResult({ state:'pending', message:String(error?.message || error) }); }
   }
 
   const resendingDrafts = new Set();
@@ -681,6 +703,7 @@
       badge.textContent = state[id].state === 'synced' ? 'An Papierkram übertragen' : state[id].invoiceId ? 'An Papierkram übertragen (Entwurf)' : 'Noch nicht an Papierkram übertragen';
       badge.title = state[id].message || '';
       row.cells[0]?.append(badge);
+      if (state[id].message) { const detail = document.createElement('small'); detail.className = 'notice warn'; detail.style.display = 'block'; detail.textContent = state[id].message; row.cells[0]?.append(detail); }
       if (state[id].state !== 'pending') return;
       const retry = document.createElement('button');
       retry.type = 'button'; retry.className = 'btn secondary'; retry.dataset.papierkramRetry = id;
@@ -730,6 +753,6 @@
     if (config().token && (!localStorage.getItem('sehviaAccountingModeV1') || localStorage.getItem('sehviaAccountingModeV1')==='papierkram')) void sync(false).catch(error => console.warn('Papierkram-Live-Abgleich:', error?.message || error));
   }, true);
 
-  window.sehviaPapierkramLive = { config, sync, finalize, resendDeletedDraft, canResendDeletedDraft, nextPNumber, request, invoicePayload, keys: { CONFIG_KEY, CACHE_KEY, STATUS_KEY, P_SEQUENCE_KEY } };
+  window.sehviaPapierkramLive = { config, sync, finalize, sendDraft, canSendDraft, resendDeletedDraft, canResendDeletedDraft, nextPNumber, request, invoicePayload, keys: { CONFIG_KEY, CACHE_KEY, STATUS_KEY, P_SEQUENCE_KEY } };
   window.sehviaPapierkramFinalize = finalize;
 })();
