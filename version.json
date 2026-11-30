@@ -1,11 +1,11 @@
 {
-  "version": "3.14.112",
+  "version": "3.14.113",
   "releaseDate": "2026-11-30",
-  "releaseNotes": "Originales SehVia-Rechnungslayout für die signierte Inhaberlizenz wiederhergestellt; Papierkram-Bereinigung direkt im Abgleichkopf erreichbar.",
+  "releaseNotes": "Papierkram-Bereinigungsbutton öffnet zuverlässig die Vorschau; originales SehVia-Rechnungslayout für die Inhaberlizenz wiederhergestellt.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "C9A2CF5484D701687884F72F6E1B13FF3086435753FAFE7F45CA584BC74102CF",
-  "androidSha256": "209CCC5374E077F7DBC6EA7C3D658EEA312642A7632E7BB1DF2E4E28E91CBC3B",
+  "packageSha256": "3B69E994E069224F3B5D75433B10A184E82B0ED0723C41AB26E28F538C070937",
+  "androidSha256": "965906459462789B0D2AC0DB5D972F518E1487285743D04B3ECB345FC1F10CC2",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "3B9D117594D1926FDC02817383F4D2A7D297689131287BA5CFD3E4AE153D89E3"
+  "demoSha256": "6C0D31848884B2BD09E4DD4598F0B7BF8BA09CD62770170086F276661251AD15"
 }
