@@ -2362,7 +2362,7 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleOneDriveSync(false)});
   setInterval(()=>scheduleOneDriveSync(false),300000);
   function installUniversalDraftPersistence(){
-    let glassesDirty=false,contactDirty=false,houseDirty=false,glassesTimer=null,contactTimer=null,houseTimer=null,contactDraftId='',contactSessionId='';
+    let glassesDirty=false,contactDirty=false,houseDirty=false,glassesTimer=null,contactTimer=null,houseTimer=null,contactDraftId='',contactSessionId='',saveRevision=0,saveInFlight=0,saveFailed=false,lastSavedState=null,savePending=Promise.resolve(true);
     const contactSessionDraftIds=new Set();
     const now=()=>new Date().toISOString();
     const existingOrder=id=>(typeof getOrders==='function'?getOrders():[]).find(order=>String(order.id)===String(id));
@@ -2397,11 +2397,13 @@
       if(typeof currentOrderId!=='undefined')currentOrderId=id;
       return{id,sessionId:contactSessionId};
     };
+    const markDirty=()=>{saveRevision++;saveFailed=false;lastSavedState=null;if(!saveInFlight)savePending=Promise.resolve(true);if(typeof setAutosaveStatus==='function')setAutosaveStatus('speichert …','saving')};
     const store=(id,fields,dataExtra={})=>{
-      const list=(typeof getOrders==='function'?getOrders():[]).slice(),index=list.findIndex(order=>String(order.id)===String(id)),previous=index>=0?list[index]:null,stamp=now(),content={...(previous?.data?.fields||{}),...fields};delete content.workflowStatus;const data={schemaVersion:typeof SCHEMA_VERSION!=='undefined'?SCHEMA_VERSION:31,fields:content,checks:dataExtra.checks||previous?.data?.checks||{},results:dataExtra.results||previous?.data?.results||{},level:dataExtra.level||0,eye:dataExtra.eye||'R',recordId:id};let entry;try{entry=domainOrderContent(previous,{...(previous||{}),id,status:'draft',workflowStatus:'Entwurf',updatedAt:stamp,data},stamp)}catch(error){return domainError(error)}
+      const list=(typeof getOrders==='function'?getOrders():[]).slice(),index=list.findIndex(order=>String(order.id)===String(id)),previous=index>=0?list[index]:null,stamp=now(),content={...(previous?.data?.fields||{}),...fields};delete content.workflowStatus;const data={schemaVersion:typeof SCHEMA_VERSION!=='undefined'?SCHEMA_VERSION:31,fields:content,checks:dataExtra.checks||previous?.data?.checks||{},results:dataExtra.results||previous?.data?.results||{},level:dataExtra.level||0,eye:dataExtra.eye||'R',recordId:id};let entry;try{entry=domainOrderContent(previous,{...(previous||{}),id,status:'draft',workflowStatus:'Entwurf',updatedAt:stamp,data},stamp)}catch(error){saveFailed=true;if(typeof setAutosaveStatus==='function')setAutosaveStatus('Speichern fehlgeschlagen','error');return domainError(error)}
       if(index>=0)list[index]=entry;else list.push(entry);
-      if(typeof saveOrders==='function')saveOrders(list);
-      if(typeof dbSet==='function')void dbSet('draft',data);
+      let orderWrite;try{orderWrite=typeof saveOrders==='function'?saveOrders(list,{throwOnError:true}):Promise.resolve()}catch(error){saveFailed=true;if(typeof setAutosaveStatus==='function')setAutosaveStatus('Speichern fehlgeschlagen','error');return null}
+      const draftWrite=typeof dbSet==='function'?Promise.resolve().then(()=>dbSet('draft',data)):Promise.resolve(),revision=saveRevision,fingerprint=typeof state==='function'?JSON.stringify(state()):null;
+      saveInFlight++;savePending=Promise.all([savePending,orderWrite,draftWrite]).then(()=>true,()=>false).then(saved=>{saveInFlight--;if(!saved)saveFailed=true;if(saveInFlight===0&&revision===saveRevision&&typeof setAutosaveStatus==='function'){if(saved&&!saveFailed){lastSavedState=fingerprint;setAutosaveStatus('✓ Auftrag automatisch gespeichert '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),'ok')}else{lastSavedState=null;setAutosaveStatus('Speichern fehlgeschlagen','error')}}return saved&&!saveFailed});
       if(typeof draftCache!=='undefined')draftCache=JSON.parse(JSON.stringify(data));
       return entry;
     };
@@ -2409,7 +2411,7 @@
       clearTimeout(glassesTimer);if(!glassesDirty||typeof state!=='function')return;
       const snapshot=state(),id=(typeof currentOrderId!=='undefined'&&currentOrderId)||snapshot.recordId||('draft-glasses-'+Date.now());
       if(typeof currentOrderId!=='undefined')currentOrderId=id;snapshot.recordId=id;
-      store(id,snapshot.fields||{},snapshot);glassesDirty=false;
+      if(store(id,snapshot.fields||{},snapshot))glassesDirty=false;
     };
     const contactFields=()=>{
       const panel=document.querySelector('#contactLenses'),fields={...(typeof state==='function'?state().fields:{}),orderType:'Kontaktlinsen',glassesType:'Kontaktlinsen'};if(!panel)return fields;
@@ -2424,7 +2426,7 @@
       if(previous?.data?.fields?.orderNo)fields.orderNo=previous.data.fields.orderNo;else{fields.draftNo=previous?.data?.fields?.draftNo||fields.draftNo||domainApi().allocatePublicNumber('draft',typeof allOrdersIncludingTrash==='function'?allOrdersIncludingTrash():(typeof getOrders==='function'?getOrders():[]));delete fields.orderNo}
       fields.contactDraftSessionId=sessionId;
       rememberLegacyContactDuplicates(id,fields);
-      const entry=store(id,fields);if(entry.status==='draft')contactSessionDraftIds.add(String(id));contactDirty=false;return entry;
+      const entry=store(id,fields);if(entry?.status==='draft')contactSessionDraftIds.add(String(id));if(entry)contactDirty=false;return entry;
     };
     const cleanupCompletedContactSession=(id,sessionId)=>{
       if(id==null||!sessionId)return;
@@ -2448,14 +2450,16 @@
       clearTimeout(houseTimer);if(!houseDirty)return;
       const overlay=document.querySelector('#houseVisitOverlay');if(!overlay)return;
       const id=overlay.dataset.editingId||overlay.dataset.draftId||('draft-house-'+Date.now()),fields=houseFields(),previous=existingOrder(id);
-      fields.draftNo=previous?.data?.fields?.draftNo||(typeof nextHouseVisitOrderNo==='function'?nextHouseVisitOrderNo():'');delete fields.orderNo;overlay.dataset.draftId=id;store(id,fields);houseDirty=false;
+      fields.draftNo=previous?.data?.fields?.draftNo||(typeof nextHouseVisitOrderNo==='function'?nextHouseVisitOrderNo():'');delete fields.orderNo;overlay.dataset.draftId=id;if(store(id,fields))houseDirty=false;
     };
-    const flush=()=>{saveGlasses();saveContact();saveHouse()};
+    const flush=()=>{saveGlasses();saveContact();saveHouse();return savePending.then(saved=>saved&&!saveFailed)};
     window.sehviaUxFlushDraft=flush;
-    document.addEventListener('input',event=>{const target=event.target;if(target?.closest?.('#orders,#customerHistory'))return;if(target?.closest?.('#contactLenses')||(target?.closest?.('main')&&document.body.dataset.orderWorkflow==='contact')){contactDirty=true;clearTimeout(contactTimer);contactTimer=setTimeout(saveContact,500);return}if(target?.closest?.('#houseVisitOverlay')){houseDirty=true;clearTimeout(houseTimer);houseTimer=setTimeout(saveHouse,500);return}if(target?.closest?.('#customer,#needs,#vision,#screenTests,#refraction,#product,#finish,#advice')){glassesDirty=true;clearTimeout(glassesTimer);glassesTimer=setTimeout(saveGlasses,500)}},true);
+    window.sehviaUxScheduleDraft=()=>glassesDirty||contactDirty||houseDirty;
+    window.sehviaUxDraftManaged=()=>glassesDirty||contactDirty||houseDirty||saveInFlight>0||lastSavedState!==null&&typeof state==='function'&&lastSavedState===JSON.stringify(state());
+    document.addEventListener('input',event=>{const target=event.target;if(target?.closest?.('#orders,#customerHistory'))return;if(target?.closest?.('#contactLenses')||(target?.closest?.('main')&&document.body.dataset.orderWorkflow==='contact')){contactDirty=true;markDirty();clearTimeout(contactTimer);contactTimer=setTimeout(saveContact,500);return}if(target?.closest?.('#houseVisitOverlay')){houseDirty=true;markDirty();clearTimeout(houseTimer);houseTimer=setTimeout(saveHouse,500);return}if(target?.closest?.('#customer,#needs,#vision,#screenTests,#refraction,#product,#finish,#advice')){glassesDirty=true;markDirty();clearTimeout(glassesTimer);glassesTimer=setTimeout(saveGlasses,500)}},true);
     document.addEventListener('blur',event=>{if(event.target?.closest?.('#contactLenses,#houseVisitOverlay,main'))flush()},true);
     const afterTouchPaint=callback=>requestAnimationFrame(()=>setTimeout(callback,0));
-    document.addEventListener('change',event=>{const target=event.target;if(target?.closest?.('#orders,#customerHistory'))return;if(target?.closest?.('#contactLenses')||(target?.closest?.('main')&&document.body.dataset.orderWorkflow==='contact')){contactDirty=true;afterTouchPaint(saveContact);return}if(target?.closest?.('#houseVisitOverlay')){houseDirty=true;afterTouchPaint(saveHouse);return}if(target?.closest?.('#customer,#needs,#vision,#screenTests,#refraction,#product,#finish,#advice')){glassesDirty=true;afterTouchPaint(saveGlasses)}},true);
+    document.addEventListener('change',event=>{const target=event.target;if(target?.closest?.('#orders,#customerHistory'))return;if(target?.closest?.('#contactLenses')||(target?.closest?.('main')&&document.body.dataset.orderWorkflow==='contact')){contactDirty=true;markDirty();afterTouchPaint(saveContact);return}if(target?.closest?.('#houseVisitOverlay')){houseDirty=true;markDirty();afterTouchPaint(saveHouse);return}if(target?.closest?.('#customer,#needs,#vision,#screenTests,#refraction,#product,#finish,#advice')){glassesDirty=true;markDirty();afterTouchPaint(saveGlasses)}},true);
     document.addEventListener('click',event=>{const target=event.target,contactCompletion=target?.closest?.('#saveClVisit,#saveClQuote');if(contactCompletion){saveContact();const id=(typeof currentOrderId!=='undefined'&&currentOrderId)||contactDraftId,sessionId=contactSessionId;if(id&&sessionId)setTimeout(()=>cleanupCompletedContactSession(id,sessionId),0);return}if(target?.closest?.('#clNewOrder')){saveContact();setTimeout(()=>{const record=document.querySelector('#clRecordId');if(record)record.value='';contactDraftId='';contactSessionId='';contactSessionDraftIds.clear()},0);return}if(target?.closest?.('#houseVisitClose,#houseVisitCancel')||target?.id==='houseVisitOverlay')afterTouchPaint(saveHouse);else if(target?.closest?.('[data-panel],[data-workflow-direct],.workflow-prev,.workflow-next'))afterTouchPaint(()=>{saveGlasses();saveContact()})},true);
     ['houseVisitSavePrint','houseVisitSaveRoll57'].forEach(id=>document.querySelector('#'+id)?.addEventListener('pointerdown',()=>{const overlay=document.querySelector('#houseVisitOverlay'),draftId=overlay?.dataset.draftId;houseDirty=false;clearTimeout(houseTimer);if(!draftId)return;setTimeout(()=>{if(!overlay.hidden)return;const list=(typeof getOrders==='function'?getOrders():[]).filter(order=>String(order.id)!==String(draftId));if(typeof saveOrders==='function')saveOrders(list);delete overlay.dataset.draftId},700)}));
     window.addEventListener('pagehide',flush);window.addEventListener('beforeunload',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
