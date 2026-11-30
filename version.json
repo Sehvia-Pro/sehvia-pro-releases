@@ -1,11 +1,11 @@
 {
-  "version": "3.14.104",
+  "version": "3.14.105",
   "releaseDate": "2026-11-30",
-  "releaseNotes": "Verbesserte Reaktionszeit in der Android-WebView und Update-Hinweis auf der Startseite.",
+  "releaseNotes": "Sprachsteuerung im Sehtest mit Codewort Visus, schnelleren Zwischenergebnissen und kürzeren Neustart-Pausen.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "861320A5EDD0E7138A1ED726953E5AC75CFB953441B03BF6C3FC40A26688CAB0",
-  "androidSha256": "1A4647609210E7BA103C3C1A53BA412DD48C9AEC24C9890B74BC4DDFBB778A92",
+  "packageSha256": "72C623B97080ACF7CCE834D849C744EA827C0531EC4B83D9CFE4993AEDAA0F88",
+  "androidSha256": "C3FB4E6E473D26D6989B91D2B0DB17813B190E0B5AF3077A32B16073352739E7",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "E9C68111ED485122405C4D9E8C7B9844EF56EDCD6A223E7374E83EF2F9F1864E"
+  "demoSha256": "921B2F330558E4230D6ABF78E714734E8759C49F15676733DDB80A95B9CE069A"
 }
