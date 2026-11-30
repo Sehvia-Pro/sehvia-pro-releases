@@ -1057,7 +1057,7 @@ public class MainActivity extends Activity {
         if (speechRecognizer == null) {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
             speechRecognizer.setRecognitionListener(new RecognitionListener() {
-                public void onReadyForSpeech(Bundle params) { sendSpeechStatus("Mikrofon hört zu · sage „Optik“."); }
+                public void onReadyForSpeech(Bundle params) { sendSpeechCycleStart(); sendSpeechStatus("Mikrofon hört zu."); }
                 public void onBeginningOfSpeech() {}
                 public void onRmsChanged(float rmsdB) {}
                 public void onBufferReceived(byte[] buffer) {}
@@ -1068,15 +1068,21 @@ public class MainActivity extends Activity {
                         speechShouldContinue = false;
                         sendSpeechError("Mikrofonzugriff wurde nicht erlaubt.");
                     } else {
-                        webView.postDelayed(() -> startRecognizerIntent(), 500);
+                        int delay = (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) ? 80
+                            : (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) ? 1200 : 300;
+                        webView.postDelayed(() -> startRecognizerIntent(), delay);
                     }
                 }
                 public void onResults(Bundle results) {
                     ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (matches != null && !matches.isEmpty()) sendSpeechResult(matches.get(0));
-                    if (speechShouldContinue) webView.postDelayed(() -> startRecognizerIntent(), 250);
+                    if (speechShouldContinue) webView.postDelayed(() -> startRecognizerIntent(), 60);
                 }
-                public void onPartialResults(Bundle partialResults) {}
+                public void onPartialResults(Bundle partialResults) {
+                    if (partialResults == null) return;
+                    ArrayList<String> matches = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (matches != null && !matches.isEmpty()) sendSpeechPartialResult(matches.get(0));
+                }
                 public void onEvent(int eventType, Bundle params) {}
             });
         }
@@ -1089,6 +1095,7 @@ public class MainActivity extends Activity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE");
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         try { speechRecognizer.startListening(intent); }
         catch (Exception error) { sendSpeechError("Spracherkennung konnte nicht gestartet werden."); }
     }
@@ -1104,6 +1111,14 @@ public class MainActivity extends Activity {
 
     private void sendSpeechResult(String text) {
         webView.evaluateJavascript("window.sehviaNativeSpeechResult(" + org.json.JSONObject.quote(text) + ")", null);
+    }
+
+    private void sendSpeechCycleStart() {
+        webView.evaluateJavascript("window.sehviaNativeSpeechCycleStart&&window.sehviaNativeSpeechCycleStart()", null);
+    }
+
+    private void sendSpeechPartialResult(String text) {
+        webView.evaluateJavascript("window.sehviaNativeSpeechPartialResult&&window.sehviaNativeSpeechPartialResult(" + org.json.JSONObject.quote(text) + ")", null);
     }
 
     private void sendSpeechStatus(String text) {
