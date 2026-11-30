@@ -1,11 +1,11 @@
 {
-  "version": "3.14.109",
+  "version": "3.14.110",
   "releaseDate": "2026-11-30",
-  "releaseNotes": "Universelle Buchhaltungs-Schnittstelle: Papierkram-Live-Abgleich wieder in Betrieb & Schnittstellen sichtbar, DATEV-Buchungsstapel, REST-Webhook sowie CSV/JSON-Austausch. Bestehende Daten und Performance-Fixes bleiben erhalten.",
+  "releaseNotes": "Lizenzgebundene Einmal-Bereinigung für Papierkram- und Tablet-Kunden mit Vorschau, Sicherung, Kunden- und Rechnungsnummernzuordnung sowie Referenzprüfung.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "683FA1F9E3065733ADC89A32A37CFB934964D9EE4ABC8FFDB48D8923C47EBAA9",
-  "androidSha256": "8E1C443636640FBC88E3755820C7001D1577B942317AA509096082F83AD75586",
+  "packageSha256": "65D8434613689DF59640864ABD932C9E0204866CA94B2AA2D25F0A84991D1A68",
+  "androidSha256": "34367010CF7243B0DA71A65F6EF07F940041E4527DE06A6F7D9E98B00F5A712F",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "FBA7B6C56255EF51A505006DA5C222F983D4B6EE9A19DF9ED7AF361C17641ECD"
+  "demoSha256": "DD655AE4D200ACE7910BF054BE95E78F22F929CEDC7889E928D1E2D82C8A7266"
 }
