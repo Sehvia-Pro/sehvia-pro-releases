@@ -551,7 +551,7 @@
     if(window.sehviaStorageService?.verifyReconciliationLicense)void window.sehviaStorageService.verifyReconciliationLicense().then(()=>{
       if(!target.isConnected||target.firstChild!==title||!actions.isConnected)return;
       const reconcile=document.createElement('button');reconcile.type='button';reconcile.className='btn primary';reconcile.textContent='Papierkram-Nummern & P00100-Bereinigung (Vorschau & Start)';
-      reconcile.onclick=()=>window.sehviaOpenCustomerReconciliation?.(actions);
+      reconcile.dataset.sehviaReconciliationOpen='1';
       actions.append(reconcile);
     }).catch(()=>{});
     for (const [label, entries] of [
@@ -611,6 +611,7 @@
     section.id = 'papierkramLiveSettings'; section.className = 'resultbox';
     section.innerHTML = '<div class="field"><label for="papierkramPNext">Nächste P-Nummer</label><input id="papierkramPNext" inputmode="text" placeholder="P-00239"></div><h3>Papierkram Live-Anbindung</h3><div class="field"><label for="papierkramSubdomain">Subdomain</label><input id="papierkramSubdomain" autocomplete="off" placeholder="meinbetrieb"></div><div class="field"><label for="papierkramToken">API-Token</label><input id="papierkramToken" type="password" autocomplete="off"></div><div class="field"><label for="papierkramPaymentTerm">Zahlungsbedingung für Entwürfe</label><select id="papierkramPaymentTerm"><option value="">Bitte nach Verbindungstest auswählen</option></select></div><label class="check"><input id="papierkramAutoTransfer" type="checkbox"><span>Aufträge beim Abschließen automatisch an Papierkram übertragen</span></label><div class="actions"><button type="button" class="btn secondary" id="papierkramSaveConfig">Zugang speichern</button><button type="button" class="btn secondary" id="papierkramSyncNow">Verbindung testen & Live-Abgleich starten</button></div><p class="small" id="papierkramLiveResult" role="status"></p>';
     if (home) home.append(section); else anchor.after(section);
+    window.dispatchEvent(new Event('sehvia-papierkram-settings-ready'));
     const settings = config();
     section.querySelector('#papierkramPNext').value = localStorage.getItem(P_SEQUENCE_KEY) || nextPNumber();
     section.querySelector('#papierkramSubdomain').value = settings.subdomain || '';

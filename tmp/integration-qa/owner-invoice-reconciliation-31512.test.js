@@ -29,7 +29,7 @@ vm.runInNewContext(storage.slice(gateStart,gateEnd)+';this.verify=verifyReconcil
     assert.match(html,/sehvia-invoice-footer\.png/);
     assert.match(html,/sehvia-invoice-qr\.png/);
     assert.match(html,/Bank: FYRST \/ Deutsche Bank AG/);
-    assert.match(html,/<img class="invoice-top-logo"/);
+    assert.match(html,/<img class="invoice-top-logo" src="sehvia-invoice-logo\.png"/);
     await gate.verify();
   }
   token='other';
@@ -41,5 +41,16 @@ vm.runInNewContext(storage.slice(gateStart,gateEnd)+';this.verify=verifyReconcil
   assert.match(paper,/reconcile\.textContent='Papierkram-Nummern & P00100-Bereinigung \(Vorschau & Start\)'/);
   assert.match(paper,/actions\.append\(bulk\)/);
   assert.match(paper,/actions\.append\(reconcile\)/);
+  assert.match(paper,/reconcile\.dataset\.sehviaReconciliationOpen='1'/);
+  assert.match(paper,/dispatchEvent\(new Event\('sehvia-papierkram-settings-ready'\)\)/);
+  assert.match(app,/addEventListener\('sehvia-papierkram-settings-ready',installCustomerReconciliation\)/);
+  assert.match(app,/addEventListener\('click',event=>\{if\(!event\.target\.closest\?\.\('\[data-sehvia-reconciliation-open\]'\)\)/);
+  assert.match(app,/z-index:33000/);
+  const clickLine=app.split('\n').find(line=>line.includes("document.addEventListener('click',event=>{if(!event.target.closest?.('[data-sehvia-reconciliation-open]'))"));
+  let clickHandler,installs=0,opens=0,prevented=0;
+  vm.runInNewContext(clickLine,{document:{addEventListener:(name,handler)=>{assert.equal(name,'click');clickHandler=handler}},installCustomerReconciliation:()=>{installs++},window:{sehviaOpenCustomerReconciliation:()=>{opens++}},alert:()=>{throw Error('Delegation fehlgeschlagen')}});
+  clickHandler({target:{closest:()=>null},preventDefault:()=>{prevented++}});
+  clickHandler({target:{closest:selector=>selector==='[data-sehvia-reconciliation-open]'?{}:null},preventDefault:()=>{prevented++}});
+  assert.deepEqual([installs,opens,prevented],[1,1,1]);
   console.log('PASS owner invoice, signed-license gate and Papierkram header action');
 })().catch(error=>{console.error(error);process.exitCode=1});

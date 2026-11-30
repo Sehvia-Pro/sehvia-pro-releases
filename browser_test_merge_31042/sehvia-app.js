@@ -1960,7 +1960,7 @@
   })().catch(error=>{const message=error?.message||String(error),view=document.querySelector('#oneDriveAuthMessage');if(view)view.textContent=message;setOneDriveStatus(message,'error');if(oneDriveLoginWait){clearTimeout(oneDriveLoginWait.timer);oneDriveLoginWait.reject(error);oneDriveLoginWait=null}localStorage.removeItem(ONEDRIVE_PKCE_KEY);window.AndroidBridge?.stopOneDriveLoopback?.()});
   if(window.location?.search&&/[?&](?:code|error)=/.test(window.location.search)&&oneDrivePending()){const address=window.location.href;try{window.history?.replaceState?.(null,'',window.location.pathname+window.location.hash)}catch{}setTimeout(()=>window.sehviaOneDriveRedirect(address),0)}
   async function graphRequest(path,options={},interactive=false,run=null){const url='https://graph.microsoft.com/v1.0'+path,request=async token=>{if(run!==null)assertOneDriveRun(run);return oneDriveHttp(url,{...options,headers:{Authorization:'Bearer '+token,...(options.headers||{})}})};let response=await request(await oneDriveAccessToken(interactive));if(response.status===401){const config=oneDriveConfig();config.accessToken='';config.expiresAt=0;saveOneDriveConfig(config);response=await request(await oneDriveAccessToken(interactive));if(response.status===401){const error=new Error('Microsoft-Anmeldung muss erneuert werden.');error.code='ONEDRIVE_AUTH_REQUIRED';throw error}}return response}
-  const SEHVIA_APP_VERSION={code:31512,name:'3.14.112'},ONEDRIVE_UPDATE_APK='SehVia-Android-Aktuell.apk',ONEDRIVE_UPDATE_MANIFEST='SehVia-Android-Update.json';
+  const SEHVIA_APP_VERSION={code:31513,name:'3.14.113'},ONEDRIVE_UPDATE_APK='SehVia-Android-Aktuell.apk',ONEDRIVE_UPDATE_MANIFEST='SehVia-Android-Update.json';
   window.SehViaInstalledVersion=SEHVIA_APP_VERSION.name;
   async function publishAndroidUpdate(file){
     if(localStorage.getItem('sehviaDemoModeV1')==='1')throw new Error('Demo-Modus: Veröffentlichungen in OneDrive sind gesperrt.');
@@ -2995,7 +2995,7 @@
     let license=null;
     try{license=await window.SehViaLicense?.verify(localStorage.getItem('sehviaLicenseCodeV1')||'')}catch{}
     return license?.licenseId==='dd22b357-a27c-4e93-aa53-49f8edc7ab69'||license?.business==='Sehvia mobiler Optiker'
-      ?ownerInvoiceDocument(data).replace('<div class="invoice-top-logo"></div>','<img class="invoice-top-logo" src="sehvia-invoice-footer.png" alt="SehVia mobiler Optiker" style="background:none;object-fit:contain">')
+      ?ownerInvoiceDocument(data).replace('<div class="invoice-top-logo"></div>','<img class="invoice-top-logo" src="sehvia-invoice-logo.png" alt="SehVia mobiler Optiker" style="background:none;object-fit:contain">')
       :invoiceDocument(data);
   }
   for (const name of ['invoiceDocument','quoteDocument','glassesPassHtml','glassesPassDuplexHtml','batchGlassesPassDocument','unifiedRoll57Document','repairRoll57Document','repairConfirmationDocument','contactPrintHtml']) {
@@ -3079,12 +3079,18 @@
   syncOneDrive=async function(...args){if(window.sehviaReconciliationLock)return false;return reconciliationSyncOneDrive(...args)};
   function installCustomerReconciliation(){
     const host=document.querySelector('#papierkramLiveSettings');if(!host||document.querySelector('#sehviaCustomerReconciliation'))return;
+    const overlay=document.createElement('div');overlay.id='sehviaReconOverlay';overlay.hidden=true;overlay.style.cssText='position:fixed;inset:0;z-index:33000;background:rgba(0,0,0,.52);padding:16px;display:none;place-items:center';
     const section=document.createElement('section');section.id='sehviaCustomerReconciliation';section.className='resultbox';section.hidden=true;
-    section.innerHTML='<h3>Kunden- &amp; Rechnungsnummern jetzt bereinigen (Vorschau &amp; Start)</h3><p>Die Vorschau verwendet den lokalen Papierkram-Cache. Vor jeder Änderung wird ein geschützter Sicherungs-Snapshot der Kunden und Aufträge angelegt.</p><div class="actions"><button type="button" class="btn primary" id="sehviaReconPreview">Kunden- &amp; Rechnungsnummern jetzt bereinigen (Vorschau &amp; Start)</button><button type="button" class="btn secondary" id="sehviaReconRun" disabled>Bereinigung jetzt durchführen</button></div><p id="sehviaReconStatus" role="status"></p><div id="sehviaReconReport" style="max-height:360px;overflow:auto"></div>';
-    host.append(section);const status=section.querySelector('#sehviaReconStatus'),report=section.querySelector('#sehviaReconReport'),previewButton=section.querySelector('#sehviaReconPreview'),runButton=section.querySelector('#sehviaReconRun');let plan=null;
-    window.sehviaOpenCustomerReconciliation=actions=>{void (async()=>{
-      try{await window.sehviaStorageService.verifyReconciliationLicense();if(!actions?.isConnected)return;actions.after(section);section.hidden=false;previewButton.click()}
-      catch{section.hidden=true;runButton.disabled=true;plan=null}
+    section.style.cssText='width:min(900px,100%);max-height:94vh;overflow:auto;background:#fff';
+    section.innerHTML='<div class="actions" style="justify-content:space-between"><h3>Kunden- &amp; Rechnungsnummern jetzt bereinigen (Vorschau &amp; Start)</h3><button type="button" class="btn secondary" id="sehviaReconClose">Schließen</button></div><p>Die Vorschau verwendet den lokalen Papierkram-Cache. Vor jeder Änderung wird ein geschützter Sicherungs-Snapshot der Kunden und Aufträge angelegt.</p><div class="actions"><button type="button" class="btn primary" id="sehviaReconPreview">Vorschau prüfen</button><button type="button" class="btn secondary" id="sehviaReconRun" disabled>Bereinigung jetzt durchführen</button></div><p id="sehviaReconStatus" role="status"></p><div id="sehviaReconReport" style="max-height:360px;overflow:auto"></div>';
+    overlay.append(section);document.body.append(overlay);const status=section.querySelector('#sehviaReconStatus'),report=section.querySelector('#sehviaReconReport'),previewButton=section.querySelector('#sehviaReconPreview'),runButton=section.querySelector('#sehviaReconRun');let plan=null;
+    const close=()=>{overlay.hidden=true;overlay.style.display='none'};
+    section.querySelector('#sehviaReconClose').onclick=close;
+    overlay.addEventListener('click',event=>{if(event.target===overlay)close()});
+    overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close()}});
+    window.sehviaOpenCustomerReconciliation=()=>{void (async()=>{
+      try{await window.sehviaStorageService.verifyReconciliationLicense();overlay.hidden=false;overlay.style.display='grid';section.hidden=false;previewButton.click()}
+      catch(error){overlay.hidden=false;overlay.style.display='grid';section.hidden=false;runButton.disabled=true;plan=null;status.textContent=error.message||String(error)}
     })()};
     const settleDrafts=async()=>{if(autosaveTimer){clearTimeout(autosaveTimer);autosaveTimer=null;await persistDraftNow()}if(await window.sehviaUxFlushDraft?.()===false)throw new Error('Der aktuelle Entwurf konnte nicht gespeichert werden.');await orderWriteChain;await window.sehviaStorageService.flush()};
     const refreshLicense=async()=>{try{await window.sehviaStorageService.verifyReconciliationLicense();section.hidden=false;if(window.sehviaStorageService.reconciliationComplete()){previewButton.disabled=true;runButton.disabled=true;status.textContent='Diese Einmal-Bereinigung wurde auf dem Gerät bereits durchgeführt.'}}catch{section.hidden=true;runButton.disabled=true;plan=null}};
@@ -3099,10 +3105,12 @@
       }catch(error){status.textContent=error.message||String(error)}finally{previewButton.disabled=false}
     };
     runButton.onclick=async()=>{if(!plan||plan.issues.length)return;runButton.disabled=true;previewButton.disabled=true;status.textContent='Sicherung und Bereinigung laufen …';
-      try{await window.sehviaStorageService.verifyReconciliationLicense();if(oneDriveBusy||oneDriveApplying)throw new Error('Bitte den laufenden OneDrive-Abgleich abwarten.');await settleDrafts();window.sehviaReconciliationLock=true;await window.sehviaStorageService.reconcileCustomers(plan);localStorage.removeItem('sehviaPapierkramSyncReportV1');status.textContent='Bereinigung abgeschlossen. Die veraltete Konfliktliste wurde entfernt; die App lädt den neuen Datenstand.';location.reload()}
+      try{await window.sehviaStorageService.verifyReconciliationLicense();if(oneDriveBusy||oneDriveApplying)throw new Error('Bitte den laufenden OneDrive-Abgleich abwarten.');await settleDrafts();window.sehviaReconciliationLock=true;await window.sehviaStorageService.reconcileCustomers(plan);localStorage.removeItem('sehviaPapierkramSyncReportV1');status.textContent='Bereinigung abgeschlossen. Die Liste wird mit den neuen Nummern aktualisiert.';setTimeout(()=>location.reload(),1200)}
       catch(error){if(!window.sehviaStorageService.reconciliationComplete())window.sehviaReconciliationLock=false;status.textContent='Bereinigung gestoppt: '+(error.message||String(error))+(window.sehviaStorageService.reconciliationComplete()?' Die gespeicherte Wiederaufnahme wird beim Neustart geprüft.':' Es wurden keine Kundendaten geändert.');previewButton.disabled=false;plan=null}
     };
     void refreshLicense();window.addEventListener('sehvia-storage-ready',()=>void refreshLicense());window.addEventListener('storage',event=>{if(event.key==='sehviaLicenseCodeV1')void refreshLicense()});window.addEventListener('focus',()=>void refreshLicense());
   }
+  window.addEventListener('sehvia-papierkram-settings-ready',installCustomerReconciliation);
+  document.addEventListener('click',event=>{if(!event.target.closest?.('[data-sehvia-reconciliation-open]'))return;event.preventDefault();installCustomerReconciliation();if(window.sehviaOpenCustomerReconciliation)window.sehviaOpenCustomerReconciliation();else alert('Die Bereinigung konnte nicht geöffnet werden. Bitte die Einstellungen erneut öffnen.')});
   setTimeout(installCustomerReconciliation,0);
 })();
