@@ -249,9 +249,11 @@
       if (selectionKey) renderEditor();
       calc(); autosave();
     };
-    section.addEventListener('input', event => { if (event.target.matches('input[data-glass-field]')) editGlass(event); if (event.target.matches('[data-frame-search]')) frameChoices(event.target.closest('[data-glass-index]')); });
+    const inputTimers = new WeakMap();
+    section.addEventListener('input', event => { if (event.target.matches('input[data-glass-field]')) { const target=event.target; clearTimeout(inputTimers.get(target)); inputTimers.set(target,setTimeout(()=>{inputTimers.delete(target);editGlass(event)},220)); } if (event.target.matches('[data-frame-search]')) { const target=event.target; clearTimeout(inputTimers.get(target)); inputTimers.set(target,setTimeout(()=>{inputTimers.delete(target);frameChoices(target.closest('[data-glass-index]'))},220)); } });
     section.addEventListener('focusin', event => { if (event.target.matches('[data-frame-search]')) frameChoices(event.target.closest('[data-glass-index]')); });
-    section.addEventListener('change', event => { if (event.target.matches('select[data-glass-field]')) editGlass(event); });
+    section.addEventListener('change', event => { if (event.target.matches('input[data-glass-field],[data-frame-search]')) { clearTimeout(inputTimers.get(event.target)); inputTimers.delete(event.target); if (event.target.matches('[data-frame-search]')) frameChoices(event.target.closest('[data-glass-index]')); else editGlass(event); } if (event.target.matches('select[data-glass-field]')) editGlass(event); });
+    section.addEventListener('focusout', event => { const timer=inputTimers.get(event.target); if (!timer) return; clearTimeout(timer); inputTimers.delete(event.target); if (event.target.matches('[data-frame-search]')) frameChoices(event.target.closest('[data-glass-index]')); else if (event.target.matches('input[data-glass-field]')) editGlass(event); });
     section.addEventListener('click', event => {
       const card = event.target.closest('[data-glass-index]');
       const pick = event.target.closest('[data-frame-pick]');
