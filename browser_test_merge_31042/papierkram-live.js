@@ -594,7 +594,7 @@
   }
   function augmentNumberSettings() {
     const overlay = document.querySelector('#invoiceNumberSettingsOverlay');
-    const home = document.querySelector('#uxSettingsPapierkram');
+    const home = document.querySelector('#sehviaPaperPanel') || document.querySelector('#uxSettingsBusiness');
     if (document.querySelector('#papierkramLiveSettings')) return;
     const anchor = overlay?.querySelector('#customerNumberPreview');
     if (!home && !anchor) return;
