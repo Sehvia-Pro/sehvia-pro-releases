@@ -1,0 +1,18 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>SehVia PRO · Microsoft-Anmeldung</title><style>body{font:16px/1.5 Arial,sans-serif;background:#eaf2f0;color:#183a35;padding:32px}main{max-width:520px;margin:12vh auto;background:#fff;border-radius:16px;padding:28px}</style></head><body><main><h1>Microsoft-Anmeldung wird geöffnet …</h1><p id="status">Bitte warten.</p></main><script>
+(() => {
+  'use strict';
+  const appOrigin='http://127.0.0.1:4173';
+  if(!window.opener){document.querySelector('#status').textContent='Bitte die Anmeldung in SehVia PRO erneut starten.';return}
+  window.addEventListener('message',event=>{
+    if(event.origin!==appOrigin||event.source!==window.opener||event.data?.type!=='sehvia-oauth-start')return;
+    const pending=event.data.pending,authorize=event.data.authorize;
+    try{
+      const target=new URL(authorize);
+      if(target.protocol!=='https:'||target.hostname!=='login.microsoftonline.com'||!pending?.state||!pending?.verifier||target.searchParams.get('state')!==pending.state)throw new Error('Ungültige Anmeldung.');
+      localStorage.setItem('sehviaOneDrivePkcePendingV1',JSON.stringify(pending));
+      location.replace(target.href);
+    }catch(error){document.querySelector('#status').textContent=error.message}
+  });
+  window.opener.postMessage({type:'sehvia-oauth-ready'},appOrigin);
+})();
+</script></body></html>

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sehvia-offline-v314-26';
-const APP_FILES = ['./', './index.html?v=314.26', './sehvia-domain.js?v=314.26', './sehvia-recovery.js?v=314.26', './sehvia-invoice-cockpit-core.js?v=314.26', './sehvia-statistics-core.js?v=314.26', './sehvia-statistics-cockpit.js?v=314.26', './sehvia-app.js?v=314.26', './sehvia-diagnostics.js?v=314.26', './sehvia-core.js?v=314.26', './sehvia-core-adapter.js?v=314.26', './sehvia-core-integration.js?v=314.26', './sehvia-stempel.png?v=314.26', './sehvia-unterschrift.png?v=314.26', './sehvia-invoice-logo.png?v=314.26', './sehvia-invoice-footer.png?v=314.26', './sehvia-invoice-qr.png?v=314.26', './sehvia-logo-transparent.png?v=314.26', './sehvia-website-qr.png?v=314.26', './brillenpass-vorderseite.svg?v=314.26', './brillenpass-rueckseite.svg?v=314.26', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'sehvia-offline-v314-103';
+const APP_FILES = ['./', './index.html?v=314.103', './sehvia-domain.js?v=314.103', './sehvia-recovery.js?v=314.103', './sehvia-invoice-cockpit-core.js?v=314.103', './sehvia-commerce-core.js?v=314.103', './sehvia-statistics-core.js?v=314.103', './sehvia-statistics-cockpit.js?v=314.103', './sehvia-storage-service.js?v=314.103', './sehvia-app.js?v=314.103', './sehvia-employees.js?v=314.103', './sehvia-multi-glasses.js?v=314.103', './sehvia-diagnostics.js?v=314.103', './papierkram-live.js?v=314.103', './sehvia-full-backup.js?v=314.103', './sehvia-glass-availability.js?v=314.103', './sehvia-ux-shell.js?v=314.103', './sehvia-white-label.js?v=314.103', './sehvia-license.js?v=314.103', './sehvia-deployment.js?v=314.103', './sehvia-app-update.js?v=314.103', './sehvia-demo.js?v=314.103', './sehvia-privacy.js?v=314.103', './sehvia-frames.js?v=314.103', './sehvia-gkv.js?v=314.103', './sehvia-customer-import.js?v=314.103', './sehvia-tablet-performance.js?v=314.103', './sehvia-core.js?v=314.103', './sehvia-core-adapter.js?v=314.103', './sehvia-core-integration.js?v=314.103', './sehvia-stempel.png?v=314.103', './sehvia-unterschrift.png?v=314.103', './sehvia-invoice-logo.png?v=314.103', './sehvia-invoice-footer.png?v=314.103', './sehvia-invoice-qr.png?v=314.103', './sehvia-logo-transparent.png?v=314.103', './sehvia-website-qr.png?v=314.103', './brillenpass-vorderseite.svg?v=314.103', './brillenpass-rueckseite.svg?v=314.103', './manifest.webmanifest', './favicon.ico', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
@@ -21,5 +21,5 @@ self.addEventListener('fetch', event => {
       caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
     }
     return response;
-  }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html?v=314.26'))));
+  }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html?v=314.103'))));
 });

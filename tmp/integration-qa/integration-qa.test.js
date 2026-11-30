@@ -383,7 +383,7 @@ test('OneDrive führt unterschiedliche Varianten ohne bekannte gemeinsame Basis 
   assert.match(mergeBlock, /if\(!base(?:Digest)?\)return (?:markOneDriveConflict|marked)/);
   assert.match(mergeBlock, /MERGE_BASE_UNKNOWN/);
   assert.match(appSource, /ONEDRIVE_BASES_KEY/);
-  assert.match(appSource, /updateOneDriveBases\(merged\.orders\)/);
+  assert.match(appSource, /updateOneDriveBases\(savedPayload\.orders\)/);
 });
 
 test('Recovery-UI hält Commit anklickbar, zeigt Einzelanforderungen und unterstützt Enter', () => {

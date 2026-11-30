@@ -9,7 +9,9 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.os.ParcelFileDescriptor;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
@@ -20,6 +22,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -27,22 +30,35 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import android.widget.FrameLayout;
+import android.util.Base64;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int CREATE_DOCUMENT_REQUEST = 4012;
     private static final int MICROPHONE_PERMISSION_REQUEST = 4013;
     private static final int CREATE_RECOVERY_DOCUMENT_REQUEST = 4014;
+    private static final int OPEN_BACKUP_DOCUMENT_REQUEST = 4015;
     private static final String TEXT_SAVE_PREFERENCES = "sehvia_native_text_save_v1";
     private static final String TEXT_SAVE_PENDING_KEY = "pending";
     private static final String TEXT_SAVE_RESULT_KEY = "result";
@@ -59,6 +75,9 @@ public class MainActivity extends Activity {
     private String legacyPendingFileName;
     private String legacyPendingMimeType;
     private String legacyPendingContent;
+    private ValueCallback<Uri[]> backupFileCallback;
+    private ServerSocket oneDriveLoopback;
+    private volatile String pendingOneDriveRedirect;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -78,10 +97,24 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.26");
+        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.103");
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (backupFileCallback != null) backupFileCallback.onReceiveValue(null);
+                backupFileCallback = callback;
+                try {
+                    Intent intent = params.createIntent();
+                    startActivityForResult(intent, OPEN_BACKUP_DOCUMENT_REQUEST);
+                } catch (Exception error) {
+                    backupFileCallback = null;
+                    callback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "Dateiauswahl konnte nicht geöffnet werden.", Toast.LENGTH_LONG).show();
+                }
+                return true;
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -100,7 +133,7 @@ public class MainActivity extends Activity {
             }
         });
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.26");
+        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.103");
     }
 
     @Override
@@ -111,9 +144,384 @@ public class MainActivity extends Activity {
             "if(window.sehviaAfterNativePrint)window.sehviaAfterNativePrint()", null), 250);
         if (webView != null) webView.postDelayed(() -> deliverPersistedTextSaveResult(), 350);
         if (webView != null) webView.postDelayed(() -> cleanupTemporaryPrintViews(), 1200);
+        if (webView != null) webView.postDelayed(() -> deliverOneDriveRedirect(), 450);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getData() != null && "sehvia".equals(intent.getData().getScheme()) && "auth-complete".equals(intent.getData().getHost())) deliverOneDriveRedirect();
+    }
+
+    private void deliverOneDriveRedirect() {
+        String address = pendingOneDriveRedirect;
+        if (address == null || webView == null) return;
+        pendingOneDriveRedirect = null;
+        webView.evaluateJavascript("window.sehviaOneDriveRedirect&&window.sehviaOneDriveRedirect(" + JSONObject.quote(address) + ")", null);
+    }
+
+    private synchronized void stopOneDriveLoopbackServer() {
+        if (oneDriveLoopback != null) try { oneDriveLoopback.close(); } catch (Exception ignored) {}
+        oneDriveLoopback = null;
     }
 
     public final class AndroidBridge {
+        @JavascriptInterface
+        public String oneDrivePkceMaterial() {
+            try {
+                java.security.SecureRandom random = new java.security.SecureRandom();
+                byte[] verifierBytes = new byte[64], stateBytes = new byte[24];
+                random.nextBytes(verifierBytes); random.nextBytes(stateBytes);
+                int flags = Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP;
+                String verifier = Base64.encodeToString(verifierBytes, flags);
+                String challenge = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)), flags);
+                return new JSONObject().put("verifier", verifier).put("challenge", challenge).put("state", Base64.encodeToString(stateBytes, flags)).toString();
+            } catch (Exception error) { throw new IllegalStateException("PKCE konnte nicht erzeugt werden", error); }
+        }
+
+        @JavascriptInterface
+        public String beginOneDriveLoopback(String path) {
+            if (path == null || !path.matches("/(?:[A-Za-z0-9._/-]{0,80})")) throw new IllegalArgumentException("Ungültiger OneDrive-Rückrufpfad");
+            try {
+                stopOneDriveLoopbackServer();
+                final ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
+                server.setSoTimeout(600000);
+                oneDriveLoopback = server;
+                final int port = server.getLocalPort();
+                new Thread(() -> {
+                    try {
+                        while (!server.isClosed()) {
+                            try (Socket socket = server.accept()) {
+                                socket.setSoTimeout(5000);
+                                BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
+                                String line = reader.readLine();
+                                if (line == null || line.length() > 8192) continue;
+                                String target = line.startsWith("GET ") ? line.substring(4, line.indexOf(' ', 4)) : "";
+                                while ((line = reader.readLine()) != null && !line.isEmpty()) {}
+                                boolean valid = target.equals(path) || target.startsWith(path + "?");
+                                String page = valid ? "<!doctype html><meta charset=utf-8><title>SehVia PRO</title><p>Microsoft-Anmeldung abgeschlossen. Zur SehVia PRO App zurückkehren.</p><a href=\"sehvia://auth-complete\">SehVia PRO öffnen</a><script>location.href='sehvia://auth-complete'</script>" : "Nicht gefunden";
+                                byte[] bytes = page.getBytes(StandardCharsets.UTF_8);
+                                OutputStream output = socket.getOutputStream();
+                                output.write(("HTTP/1.1 " + (valid ? "200 OK" : "404 Not Found") + "\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: " + bytes.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                                output.write(bytes); output.flush();
+                                if (valid) { pendingOneDriveRedirect = "http://localhost:" + port + target; break; }
+                            }
+                        }
+                    } catch (SocketTimeoutException ignored) {
+                    } catch (Exception error) { android.util.Log.w("SehVia-OneDrive", "Rückruf fehlgeschlagen", error); }
+                    finally { synchronized (MainActivity.this) { if (oneDriveLoopback == server) stopOneDriveLoopbackServer(); } }
+                }, "SehVia-OneDrive-Callback").start();
+                return "http://localhost:" + port + path;
+            } catch (Exception error) { throw new IllegalStateException("OneDrive-Rückruf konnte nicht gestartet werden: " + error.getMessage(), error); }
+        }
+
+        @JavascriptInterface
+        public void stopOneDriveLoopback() { stopOneDriveLoopbackServer(); }
+
+        @JavascriptInterface
+        public void appUpdateRequest(String requestId, String endpoint) {
+            new Thread(() -> {
+                int status = 0;
+                String encoded = "";
+                HttpURLConnection connection = null;
+                try {
+                    if (requestId == null || requestId.length() > 100 || endpoint == null || endpoint.length() > 2048)
+                        throw new IllegalArgumentException("Ungültige Update-Anfrage");
+                    URL url = new URL(endpoint);
+                    for (int redirect = 0; redirect < 8; redirect++) {
+                        if (!"https".equals(url.getProtocol()) || url.getHost().isEmpty() || url.getUserInfo() != null)
+                            throw new IllegalArgumentException("Nur HTTPS-Update-Adressen erlaubt");
+                        connection = (HttpURLConnection) url.openConnection();
+                        connection.setInstanceFollowRedirects(false);
+                        connection.setConnectTimeout(6000);
+                        connection.setReadTimeout(8000);
+                        connection.setRequestProperty("Accept", "application/json");
+                        status = connection.getResponseCode();
+                        if (status >= 300 && status < 400 && connection.getHeaderField("Location") != null) {
+                            URL next = new URL(url, connection.getHeaderField("Location"));
+                            connection.disconnect(); connection = null; url = next; continue;
+                        }
+                        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+                        if (stream != null) try (InputStream input = stream; ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+                            byte[] chunk = new byte[4096]; int count;
+                            while ((count = input.read(chunk)) != -1) {
+                                if (buffer.size() + count > 65536) throw new IllegalStateException("Update-Datei zu groß");
+                                buffer.write(chunk, 0, count);
+                            }
+                            encoded = Base64.encodeToString(buffer.toByteArray(), Base64.NO_WRAP);
+                        }
+                        break;
+                    }
+                } catch (Exception ignored) { status = 0; }
+                finally { if (connection != null) connection.disconnect(); }
+                final int finalStatus = status;
+                final String finalEncoded = encoded;
+                runOnUiThread(() -> webView.evaluateJavascript("window.sehviaAppUpdateNativeResult&&window.sehviaAppUpdateNativeResult(" +
+                    JSONObject.quote(requestId) + "," + finalStatus + "," + JSONObject.quote(finalEncoded) + ")", null));
+            }, "SehVia-Update-Check").start();
+        }
+
+        @JavascriptInterface
+        public void installAppUpdate(String address, String expectedSha256) {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("App-Update zulassen")
+                        .setMessage("Für direkte SehVia-Updates bitte einmalig ‚Apps aus dieser Quelle zulassen‘ aktivieren. Danach erneut auf Jetzt aktualisieren tippen.")
+                        .setPositiveButton("Einstellung öffnen", (dialog, which) -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))))
+                        .setNegativeButton("Später", null).show();
+                    return;
+                }
+                new Thread(() -> {
+                    HttpURLConnection connection = null;
+                    File target = new File(new File(getCacheDir(), "updates"), "SehVia-Update.apk");
+                    File pending = new File(target.getParentFile(), "SehVia-Update.pending.apk");
+                    try {
+                        if (address == null || expectedSha256 == null || !expectedSha256.matches("(?i)[0-9a-f]{64}")) throw new IllegalArgumentException("Update-Prüfsumme fehlt.");
+                        target.getParentFile().mkdirs();
+                        URL url = new URL(address);
+                        boolean connected = false;
+                        for (int redirect = 0; redirect < 8; redirect++) {
+                            if (!"https".equals(url.getProtocol()) || url.getUserInfo() != null) throw new IllegalArgumentException("Nur HTTPS-Downloads erlaubt.");
+                            connection = (HttpURLConnection) url.openConnection(); connection.setInstanceFollowRedirects(false);
+                            connection.setConnectTimeout(10000); connection.setReadTimeout(15000);
+                            int code = connection.getResponseCode();
+                            if (code >= 300 && code < 400 && connection.getHeaderField("Location") != null) {
+                                URL next = new URL(url, connection.getHeaderField("Location")); connection.disconnect(); connection = null; url = next; continue;
+                            }
+                            if (code != 200) throw new IllegalStateException("Download fehlgeschlagen (HTTP " + code + ").");
+                            connected = true; break;
+                        }
+                        if (!connected) throw new IllegalStateException("Zu viele Download-Weiterleitungen.");
+                        updateInstallStatus("APK wird heruntergeladen …");
+                        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                        long total = 0, length = connection.getContentLengthLong();
+                        try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(pending)) {
+                            byte[] bytes = new byte[65536]; int count, lastPercent = -1;
+                            while ((count = input.read(bytes)) != -1) {
+                                total += count; if (total > 500L * 1024 * 1024) throw new IllegalStateException("Update-Datei zu groß.");
+                                output.write(bytes, 0, count); digest.update(bytes, 0, count);
+                                int percent = length > 0 ? (int)Math.min(100, total * 100 / length) : -1;
+                                if (percent >= 0 && percent / 5 != lastPercent / 5) { lastPercent = percent; updateInstallStatus("APK wird heruntergeladen: " + percent + " %"); }
+                            }
+                        }
+                        StringBuilder actual = new StringBuilder(); for (byte value : digest.digest()) actual.append(String.format("%02x", value & 0xff));
+                        if (!actual.toString().equalsIgnoreCase(expectedSha256)) throw new IllegalStateException("Die APK-Prüfsumme stimmt nicht. Bitte erneut versuchen.");
+                        android.content.pm.PackageInfo info = getPackageManager().getPackageArchiveInfo(pending.getAbsolutePath(), 0);
+                        if (info == null || !getPackageName().equals(info.packageName)) throw new IllegalStateException("Die APK gehört nicht zu SehVia PRO.");
+                        if (target.exists()) target.delete();
+                        if (!pending.renameTo(target)) throw new IllegalStateException("Update-Datei konnte nicht vorbereitet werden.");
+                        runOnUiThread(() -> {
+                            try {
+                                Uri fileUri = Uri.parse("content://" + getPackageName() + ".updateprovider/SehVia-Update.apk");
+                                Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(fileUri, "application/vnd.android.package-archive");
+                                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                startActivity(intent);
+                                updateInstallStatus("Android-Systeminstaller geöffnet.");
+                            } catch (Exception error) { updateInstallStatus("Systeminstaller konnte nicht geöffnet werden: " + error.getMessage()); }
+                        });
+                    } catch (Exception error) { pending.delete(); updateInstallStatus("Update fehlgeschlagen: " + error.getMessage()); }
+                    finally { if (connection != null) connection.disconnect(); }
+                }, "SehVia-APK-Update").start();
+            });
+        }
+
+        private void updateInstallStatus(String message) {
+            runOnUiThread(() -> webView.evaluateJavascript("window.sehviaAppUpdateInstallStatus&&window.sehviaAppUpdateInstallStatus(" + JSONObject.quote(message) + ")", null));
+        }
+
+        @JavascriptInterface
+        public void openAppUpdateUrl(String address) {
+            runOnUiThread(() -> {
+                try {
+                    Uri uri = Uri.parse(address);
+                    if (!"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getHost().isEmpty() || uri.getUserInfo() != null)
+                        throw new IllegalArgumentException("Ungültige Update-Adresse");
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception error) { Toast.makeText(MainActivity.this, "Update-Link konnte nicht geöffnet werden.", Toast.LENGTH_LONG).show(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void openMicrosoftLogin(String address) {
+            runOnUiThread(() -> {
+                try {
+                    Uri uri = Uri.parse(address);
+                    if (!"https".equals(uri.getScheme()) || uri.getPath() == null ||
+                        !("login.microsoftonline.com".equalsIgnoreCase(uri.getHost()) && uri.getPath().matches("/[a-zA-Z0-9-]+/oauth2/v2\\.0/authorize") ||
+                          "microsoft.com".equalsIgnoreCase(uri.getHost()) && "/devicelogin".equals(uri.getPath())))
+                        throw new IllegalArgumentException("Ungültige Microsoft-Anmeldeseite");
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception error) { Toast.makeText(MainActivity.this, "Microsoft-Anmeldeseite konnte nicht geöffnet werden.", Toast.LENGTH_LONG).show(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void oneDriveRequest(String requestId, String method, String endpoint, String contentType, String authorization, String body, String ifMatch, String ifNoneMatch) {
+            new Thread(() -> {
+                int status = 0;
+                String response = "";
+                HttpURLConnection connection = null;
+                try {
+                    if (requestId == null || requestId.length() > 100 || !("GET".equals(method) || "POST".equals(method) || "PUT".equals(method)) ||
+                        endpoint == null || body == null || body.length() > 12000000 ||
+                        (authorization != null && (authorization.contains("\r") || authorization.contains("\n"))) ||
+                        (ifMatch != null && (ifMatch.contains("\r") || ifMatch.contains("\n"))) ||
+                        (ifNoneMatch != null && (ifNoneMatch.contains("\r") || ifNoneMatch.contains("\n"))) ||
+                        (contentType != null && (contentType.contains("\r") || contentType.contains("\n")))) throw new IllegalArgumentException("Ungültige OneDrive-Anfrage");
+                    URL url = new URL(endpoint);
+                    String host = url.getHost().toLowerCase(java.util.Locale.ROOT);
+                    if (!"https".equals(url.getProtocol()) || !("login.microsoftonline.com".equals(host) || "graph.microsoft.com".equals(host)) ||
+                        ("login.microsoftonline.com".equals(host) && (!"POST".equals(method) || !url.getPath().matches("/[a-zA-Z0-9-]+/oauth2/v2\\.0/(token|devicecode)"))) ||
+                        ("graph.microsoft.com".equals(host) && !url.getPath().startsWith("/v1.0/me/drive/"))) throw new IllegalArgumentException("Microsoft-Ziel nicht erlaubt");
+                    byte[] requestBytes = body.getBytes(StandardCharsets.UTF_8);
+                    for (int redirects = 0; redirects < 4; redirects++) {
+                        connection = (HttpURLConnection) url.openConnection();
+                        connection.setInstanceFollowRedirects(false);
+                        connection.setRequestMethod(method);
+                        connection.setConnectTimeout(15000);
+                        connection.setReadTimeout(30000);
+                        connection.setRequestProperty("Accept", "application/json");
+                        if (redirects == 0 && authorization != null && !authorization.isEmpty()) connection.setRequestProperty("Authorization", authorization);
+                        if (redirects == 0 && ifMatch != null && !ifMatch.isEmpty()) connection.setRequestProperty("If-Match", ifMatch);
+                        if (redirects == 0 && ifNoneMatch != null && !ifNoneMatch.isEmpty()) connection.setRequestProperty("If-None-Match", ifNoneMatch);
+                        if (!"GET".equals(method)) {
+                            connection.setRequestProperty("Content-Type", contentType == null || contentType.isEmpty() ? "application/json" : contentType);
+                            connection.setDoOutput(true);
+                            try (OutputStream output = connection.getOutputStream()) { output.write(requestBytes); }
+                        }
+                        status = connection.getResponseCode();
+                        if (status >= 300 && status < 400 && "GET".equals(method) && connection.getHeaderField("Location") != null) {
+                            URL next = new URL(url, connection.getHeaderField("Location"));
+                            if (!"https".equals(next.getProtocol())) throw new IllegalArgumentException("Unsichere Microsoft-Weiterleitung");
+                            connection.disconnect(); connection = null; url = next; continue;
+                        }
+                        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+                        if (stream != null) {
+                            try (InputStream input = stream; ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+                                byte[] chunk = new byte[8192]; int count;
+                                while ((count = input.read(chunk)) != -1) {
+                                    if (buffer.size() + count > 16000000) throw new IllegalStateException("OneDrive-Antwort zu groß");
+                                    buffer.write(chunk, 0, count);
+                                }
+                                response = Base64.encodeToString(buffer.toByteArray(), Base64.NO_WRAP);
+                            }
+                        }
+                        break;
+                    }
+                } catch (Exception error) {
+                    status = 0;
+                    response = Base64.encodeToString(("{\"error_description\":" + JSONObject.quote(error.getClass().getSimpleName() + ": " + String.valueOf(error.getMessage())) + "}").getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                } finally { if (connection != null) connection.disconnect(); }
+                final int finalStatus = status;
+                final String finalResponse = response;
+                runOnUiThread(() -> webView.evaluateJavascript("window.sehviaOneDriveNativeResult&&window.sehviaOneDriveNativeResult(" +
+                    JSONObject.quote(requestId) + "," + finalStatus + "," + JSONObject.quote(finalResponse) + ")", null));
+            }, "SehVia-OneDrive").start();
+        }
+
+        @JavascriptInterface
+        public void papierkramRequest(String requestId, String subdomain, String token, String method, String path, String body) {
+            new Thread(() -> {
+                int status = 0;
+                String response = "";
+                String reason = "";
+                HttpURLConnection connection = null;
+                try {
+                    if (requestId == null || requestId.length() > 100 || subdomain == null || !subdomain.matches("(?i)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?") ||
+                        token == null || token.isEmpty() || token.contains("\r") || token.contains("\n") ||
+                        !("GET".equals(method) || "POST".equals(method)) || path == null ||
+                        !path.matches("/(?:contact/companies|income/(?:invoices|payment_terms))(?:/[0-9]+(?:/deliver)?)?(?:\\?[a-z0-9_=&]+)?") ||
+                        (body != null && body.length() > 100000)) throw new IllegalArgumentException("Ungültige Papierkram-Anfrage");
+                    URL url = new URL("https://" + subdomain + ".papierkram.de/api/v1" + path);
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setInstanceFollowRedirects(false);
+                    connection.setRequestMethod(method);
+                    connection.setConnectTimeout(15000);
+                    connection.setReadTimeout(15000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("Authorization", "Bearer " + token);
+                    if ("POST".equals(method)) {
+                        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                        connection.setDoOutput(true);
+                        byte[] bytes = (body == null || body.isEmpty() ? "{}" : body).getBytes(StandardCharsets.UTF_8);
+                        try (OutputStream output = connection.getOutputStream()) { output.write(bytes); }
+                    }
+                    status = connection.getResponseCode();
+                    reason = connection.getResponseMessage();
+                    InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+                    if (stream != null) {
+                        try (InputStream input = stream; ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+                            byte[] chunk = new byte[8192]; int count;
+                            while ((count = input.read(chunk)) != -1) {
+                                if (buffer.size() + count > 4000000) throw new IllegalStateException("Papierkram-Antwort zu groß");
+                                buffer.write(chunk, 0, count);
+                            }
+                            response = buffer.toString("UTF-8");
+                        }
+                    }
+                } catch (Exception error) {
+                    response = "{\"message\":" + JSONObject.quote(error.getClass().getSimpleName() + ": " + String.valueOf(error.getMessage())) + "}";
+                } finally { if (connection != null) connection.disconnect(); }
+                final int finalStatus = status;
+                final String finalResponse = response;
+                final String finalReason = reason;
+                runOnUiThread(() -> webView.evaluateJavascript("window.sehviaPapierkramNativeResult&&window.sehviaPapierkramNativeResult(" +
+                    JSONObject.quote(requestId == null ? "" : requestId) + "," + finalStatus + "," + JSONObject.quote(finalResponse) + "," + JSONObject.quote(finalReason == null ? "" : finalReason) + ")", null));
+            }, "SehVia-Papierkram").start();
+        }
+
+        @JavascriptInterface
+        public void fetchCalendarIcs(String requestId, String calendarUrl) {
+            new Thread(() -> {
+                int status = 0;
+                String response = "";
+                HttpURLConnection connection = null;
+                try {
+                    if (requestId == null || requestId.length() > 100 || calendarUrl == null || calendarUrl.length() > 4000)
+                        throw new IllegalArgumentException("Ungültige Kalender-URL");
+                    URL url = new URL(calendarUrl);
+                    for (int redirect = 0; redirect < 4; redirect++) {
+                        if (!"https".equalsIgnoreCase(url.getProtocol()) || url.getUserInfo() != null || url.getPort() != -1)
+                            throw new IllegalArgumentException("Kalender muss eine HTTPS-URL ohne Zugangsdaten sein");
+                        String host = url.getHost();
+                        if (host == null || host.isEmpty() || host.equalsIgnoreCase("localhost") || host.endsWith(".local"))
+                            throw new IllegalArgumentException("Lokale Kalenderadresse ist nicht erlaubt");
+                        for (InetAddress address : InetAddress.getAllByName(host)) {
+                            if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress() || address.isSiteLocalAddress())
+                                throw new IllegalArgumentException("Lokale Kalenderadresse ist nicht erlaubt");
+                        }
+                        connection = (HttpURLConnection) url.openConnection();
+                        connection.setInstanceFollowRedirects(false);
+                        connection.setConnectTimeout(12000);
+                        connection.setReadTimeout(12000);
+                        connection.setRequestProperty("Accept", "text/calendar, text/plain;q=0.8");
+                        status = connection.getResponseCode();
+                        if (status >= 300 && status < 400 && connection.getHeaderField("Location") != null) {
+                            url = new URL(url, connection.getHeaderField("Location"));
+                            connection.disconnect(); connection = null; continue;
+                        }
+                        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+                        if (stream != null) try (InputStream input = stream; ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+                            byte[] chunk = new byte[8192]; int count;
+                            while ((count = input.read(chunk)) != -1) {
+                                if (buffer.size() + count > 2000000) throw new IllegalStateException("Kalenderdatei ist zu groß");
+                                buffer.write(chunk, 0, count);
+                            }
+                            response = buffer.toString("UTF-8");
+                        }
+                        break;
+                    }
+                } catch (Exception error) { response = error.getClass().getSimpleName() + ": " + String.valueOf(error.getMessage()); }
+                finally { if (connection != null) connection.disconnect(); }
+                final int finalStatus = status;
+                final String finalResponse = response;
+                runOnUiThread(() -> webView.evaluateJavascript("window.sehviaCalendarFetchResult&&window.sehviaCalendarFetchResult(" +
+                    JSONObject.quote(requestId == null ? "" : requestId) + "," + finalStatus + "," + JSONObject.quote(finalResponse) + ")", null));
+            }, "SehVia-iCalendar").start();
+        }
+
         @JavascriptInterface
         public void saveText(String fileName, String mimeType, String content) {
             beginLegacySaveText(fileName, mimeType, content);
@@ -122,6 +530,30 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void saveTextWithCallback(String requestId, String fileName, String mimeType, String content) {
             beginSaveText(requestId, fileName, mimeType, content);
+        }
+
+        @JavascriptInterface
+        public void shareBackup(String fileName, String content) {
+            runOnUiThread(() -> {
+                try {
+                    String name = safeFileName(fileName);
+                    File directory = new File(getCacheDir(), "shared-pdf");
+                    if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Temporärer Speicher nicht verfügbar.");
+                    File output = new File(directory, UUID.randomUUID().toString() + "--" + name);
+                    try (FileOutputStream stream = new FileOutputStream(output)) {
+                        stream.write((content == null ? "" : content).getBytes(StandardCharsets.UTF_8));
+                    }
+                    Uri attachment = Uri.parse("content://de.sehvia.optik.pdfprovider/" + Uri.encode(output.getName()));
+                    Intent intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType("application/json");
+                    intent.putExtra(Intent.EXTRA_STREAM, attachment);
+                    intent.setClipData(ClipData.newUri(getContentResolver(), name, attachment));
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(intent, "Komplettsicherung teilen oder speichern"));
+                } catch (Exception error) {
+                    Toast.makeText(MainActivity.this, "Sicherung konnte nicht geteilt werden: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
         }
 
         @JavascriptInterface
@@ -214,7 +646,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void showInfo(String message) {
             runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
-                .setTitle("SehVia").setMessage(message).setPositiveButton("OK", null).show());
+                .setTitle("SehVia PRO").setMessage(message).setPositiveButton("OK", null).show());
         }
 
         @JavascriptInterface
@@ -243,10 +675,29 @@ public class MainActivity extends Activity {
         final boolean a5Landscape = "A5_LANDSCAPE".equals(format);
         final boolean a5Portrait = "A5_PORTRAIT".equals(format);
         final boolean roll57 = "ROLL57".equals(format);
-        final int width = roll57
-            ? Math.round(216 * getResources().getDisplayMetrics().density)
-            : (a5Portrait ? 559 : 794);
-        final int height = roll57 ? 1134 : (a5Landscape ? 559 : (a5Portrait ? 794 : 1123));
+        int requestedRollWidth = 0;
+        if (format != null && format.startsWith("ROLL_MM:")) {
+            try { requestedRollWidth = Integer.parseInt(format.substring(8)); } catch (NumberFormatException ignored) { }
+        }
+        float labelWidthMm = 0;
+        float labelHeightMm = 0;
+        if (format != null && format.startsWith("LABEL_MM:")) {
+            try {
+                String[] dimensions = format.substring(9).split(":");
+                labelWidthMm = Float.parseFloat(dimensions[0]);
+                labelHeightMm = Float.parseFloat(dimensions[1]);
+            } catch (Exception ignored) { }
+        }
+        final boolean customLabel = labelWidthMm >= 1 && labelWidthMm <= 210 && labelHeightMm >= 1 && labelHeightMm <= 297;
+        final float customWidthMm = labelWidthMm;
+        final float customHeightMm = labelHeightMm;
+        final int rollWidthMm = requestedRollWidth >= 40 && requestedRollWidth <= 120 ? requestedRollWidth : (roll57 ? 57 : 0);
+        final int width = roll57 ? Math.round(216 * getResources().getDisplayMetrics().density)
+            : (customLabel ? Math.round(216f * customWidthMm / 57f * getResources().getDisplayMetrics().density)
+            : (rollWidthMm > 0 ? Math.round(216f * rollWidthMm / 57f * getResources().getDisplayMetrics().density)
+            : (a5Portrait ? 559 : 794)));
+        final int height = roll57 ? 1134 : (customLabel ? Math.max(1, Math.round(width * customHeightMm / customWidthMm))
+            : (rollWidthMm > 0 ? 1134 : (a5Landscape ? 559 : (a5Portrait ? 794 : 1123))));
         final String title = safeFileName(requestedTitle == null ? "SehVia-Dokument" : requestedTitle).replace(".pdf", "");
         WebView printView = new WebView(this);
         temporaryPrintViews.add(printView);
@@ -261,20 +712,21 @@ public class MainActivity extends Activity {
         rootView.addView(printView, 0, new FrameLayout.LayoutParams(width, height));
         printView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
-                waitForPrintImages(view, title, a5Landscape, a5Portrait, roll57, width, height, 0);
+                waitForPrintImages(view, title, a5Landscape, a5Portrait, rollWidthMm, customLabel, customWidthMm, customHeightMm, width, height, 0);
             }
         });
         String source = html == null ? "<html><body>SehVia-Dokument</body></html>" : html;
         printView.loadDataWithBaseURL("file:///android_asset/www/", source, "text/html", "UTF-8", null);
     }
 
-    private void waitForPrintImages(WebView view, String title, boolean a5Landscape, boolean a5Portrait, boolean roll57,
+    private void waitForPrintImages(WebView view, String title, boolean a5Landscape, boolean a5Portrait, int rollWidthMm,
+                                    boolean customLabel, float labelWidthMm, float labelHeightMm,
                                     int width, int height, int attempt) {
         view.evaluateJavascript(
             "(function(){var a=[].slice.call(document.images);return a.every(function(i){return i.complete&&i.naturalWidth>0;});})()",
             ready -> {
                 if (!"true".equals(ready) && attempt < 30) {
-                    view.postDelayed(() -> waitForPrintImages(view, title, a5Landscape, a5Portrait, roll57, width, height, attempt + 1), 150);
+                    view.postDelayed(() -> waitForPrintImages(view, title, a5Landscape, a5Portrait, rollWidthMm, customLabel, labelWidthMm, labelHeightMm, width, height, attempt + 1), 150);
                     return;
                 }
                 view.measure(
@@ -282,7 +734,9 @@ public class MainActivity extends Activity {
                     android.view.View.MeasureSpec.makeMeasureSpec(height, android.view.View.MeasureSpec.EXACTLY));
                 view.layout(0, 0, width, height);
                 PrintManager manager = (PrintManager)getSystemService(PRINT_SERVICE);
-                PrintAttributes attributes = createDocumentPrintAttributes(a5Landscape, a5Portrait, roll57);
+                PrintAttributes attributes = customLabel
+                    ? createLabelPrintAttributes(labelWidthMm, labelHeightMm)
+                    : createDocumentPrintAttributes(a5Landscape, a5Portrait, rollWidthMm > 0, rollWidthMm);
                 view.postDelayed(() -> {
                     try {
                         manager.print(title, view.createPrintDocumentAdapter(title), attributes);
@@ -296,12 +750,27 @@ public class MainActivity extends Activity {
     }
 
     private PrintAttributes createDocumentPrintAttributes(boolean a5Landscape, boolean a5Portrait, boolean roll57) {
+        return createDocumentPrintAttributes(a5Landscape, a5Portrait, roll57, 57);
+    }
+
+    private PrintAttributes createLabelPrintAttributes(float widthMm, float heightMm) {
+        return new PrintAttributes.Builder()
+            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+            .setResolution(new PrintAttributes.Resolution("sehvia-label", "SehVia Etikett 600 dpi", 600, 600))
+            .setMediaSize(new PrintAttributes.MediaSize("sehvia_label_custom", "SehVia Etikett " + widthMm + " × " + heightMm + " mm",
+                Math.round(widthMm * 39.3701f), Math.round(heightMm * 39.3701f)))
+            .build();
+    }
+
+    private PrintAttributes createDocumentPrintAttributes(boolean a5Landscape, boolean a5Portrait, boolean roll57, int rollWidthMm) {
         PrintAttributes.Builder attributes = new PrintAttributes.Builder()
             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
             .setResolution(new PrintAttributes.Resolution("sehvia-document", "SehVia 600 dpi", 600, 600));
         if (roll57) {
             attributes.setMediaSize(new PrintAttributes.MediaSize(
-                "sehvia_roll_57_unified", "SehVia Bon 57 mm", 2244, 11811));
+                rollWidthMm == 57 ? "sehvia_roll_57_unified" : "sehvia_roll_"+rollWidthMm+"_labels",
+                rollWidthMm == 57 ? "SehVia Bon 57 mm" : "SehVia Rolle "+rollWidthMm+" mm",
+                Math.round(rollWidthMm * 39.3701f), 11811));
         } else {
             attributes.setMediaSize(a5Landscape
                 ? PrintAttributes.MediaSize.ISO_A5.asLandscape()
@@ -656,6 +1125,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == OPEN_BACKUP_DOCUMENT_REQUEST) {
+            if (backupFileCallback != null) {
+                backupFileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+                backupFileCallback = null;
+            }
+            return;
+        }
         if (requestCode == CREATE_DOCUMENT_REQUEST) {
             completeLegacyTextSave(resultCode, data);
             return;

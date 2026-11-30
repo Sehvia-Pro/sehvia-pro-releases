@@ -329,6 +329,12 @@
   }
   function buildRecords(orders, customers, nowValue) {
     var groups = new Map(), today = isoDate(nowValue) || new Date().toISOString().slice(0, 10);
+    var customersById = new Map(), customersByNumber = new Map();
+    (Array.isArray(customers) ? customers : []).forEach(function (customer) {
+      var id = text(customer.technicalId || customer.customerMasterId || customer.customerId || customer.id), number = normalized(customer.customerNo);
+      if (id) { if (!customersById.has(id)) customersById.set(id, []); customersById.get(id).push(customer); }
+      if (number) { if (!customersByNumber.has(number)) customersByNumber.set(number, []); customersByNumber.get(number).push(customer); }
+    });
     (Array.isArray(orders) ? orders : []).forEach(function (order) {
       var fields = order && order.data && order.data.fields || {}, hadInvoiceJson = !!text(fields.invoiceJson), invoice = safeJson(fields.invoiceJson), invoiceNo = text(invoice && invoice.invoiceNo || fields.papierkramInvoiceNo || order && order.invoiceIdentity && order.invoiceIdentity.invoiceNo);
       if (!invoiceNo) return;
@@ -376,10 +382,10 @@
       var customerNumbers = unique(rows.map(function (row) { return normalized(row.invoice && row.invoice.customerNo || row.fields.customerNo); }));
       if (customerNumbers.length > 1) reasons.push('Die Rechnung ist unterschiedlichen Kundennummern zugeordnet.');
       var customerNo = text(invoice.customerNo || firstFields.customerNo), technicalIds = unique(rows.map(function (row) { return text(row.fields.customerMasterId || row.fields.customerId); }));
-      var candidates = (Array.isArray(customers) ? customers : []).filter(function (customer) {
-        var id = text(customer.technicalId || customer.customerMasterId || customer.customerId || customer.id), number = normalized(customer.customerNo);
-        return technicalIds.indexOf(id) >= 0 || number && number === normalized(customerNo);
-      });
+      var candidateSet = new Set();
+      technicalIds.forEach(function (id) { (customersById.get(id) || []).forEach(function (customer) { candidateSet.add(customer); }); });
+      (customersByNumber.get(normalized(customerNo)) || []).forEach(function (customer) { candidateSet.add(customer); });
+      var candidates = Array.from(candidateSet);
       var candidateIds = unique(candidates.map(function (customer) { return text(customer.technicalId || customer.customerMasterId || customer.customerId || customer.id || customer.customerNo); }));
       if (!candidates.length) reasons.push('Keine eindeutige Kundenakte zur Rechnung gefunden.');
       if (candidateIds.length > 1) reasons.push('Mehrere Kundenakten passen zur Rechnung.');

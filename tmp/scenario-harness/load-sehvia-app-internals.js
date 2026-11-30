@@ -2,6 +2,11 @@
 
 const fs = require('node:fs');
 const vm = require('node:vm');
+const { generateKeyPairSync, sign } = require('node:crypto');
+const testKeys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const testLicense = { v: 1, licenseId: 'test-license-31474', business: 'SehVia Test', issuedAt: '2026-01-01T00:00:00.000Z', maxDevices: 1 };
+const testPayload = Buffer.from(JSON.stringify(testLicense)).toString('base64url');
+const testCode = 'SV1.' + testPayload + '.' + sign('sha256', Buffer.from(testPayload), { key: testKeys.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url');
 
 function clone(value) {
   return value == null ? value : JSON.parse(JSON.stringify(value));
@@ -190,6 +195,8 @@ function loadSehviaAppInternals(options) {
   context.window = context;
   context.globalThis = context;
   context.window.SehViaDomain = domain;
+  context.window.SehViaLicense = { verify: async () => testLicense, publicKey: testKeys.publicKey.export({ format: 'jwk' }) };
+  localStorage.setItem('sehviaLicenseCodeV1', testCode);
   context.window.addEventListener = () => {};
   context.window.removeEventListener = () => {};
   context.window.open = () => null;
@@ -206,7 +213,7 @@ function loadSehviaAppInternals(options) {
     '    orderWorkflow, isCountedOrder, isOrderInRecycleBin, allOrdersIncludingTrash,',
     '    recycleBinOrders, moveOrderToRecycleBin, restoreOrderFromRecycleBin, installOrderRecycleBin,',
     '    oneDriveSnapshot, oneDriveSnapshotDigest, markOneDriveConflict, normalizeOneDriveOrder,',
-    '    mergeOrderEntry, mergeCloudData, resolveOneDriveConflict,',
+    '    mergeOrderEntry, mergeCloudData, resolveOneDriveConflict, resolveAllLocalOneDriveConflicts, renderOneDriveConflicts, oneDriveConflictDetails, oneDriveStatusTarget, oneDriveHttp, oneDriveConfig, oneDriveAccessToken, currentCloudPayload, syncOneDrive, scheduleOneDriveSync, installOneDriveSync, encryptCloudPayload, decryptCloudPayload, newOneDriveRecoveryCode, normalizeOneDriveRecoveryCode, unwrapOneDriveSecret, oneDriveMaster, changeOneDrivePassword, showOneDriveRecoverySheet, oneDriveRecoveryDocument, ensureOneDriveDialog, openOneDriveDialog, setOneDrivePasswordVisible,',
     '    invoiceCustomerNumber, validatedStoredInvoice, invoiceDocument, reconstructedPaidInvoice, printStoredInvoiceSnapshot',
     '  });',
     '  return;',

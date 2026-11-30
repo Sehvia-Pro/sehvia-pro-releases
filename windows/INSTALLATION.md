@@ -1,31 +1,27 @@
-# SehVia für Windows installieren
+# SehVia PRO für Windows starten
 
 ## Voraussetzungen
 
-- Windows 10 oder Windows 11 (64 Bit)
-- Microsoft Edge oder Google Chrome
-- Schreibzugriff auf das eigene Windows-Benutzerprofil
-- Internetzugang nur für Onlinefunktionen wie SimplyBook und OneDrive
+- Windows 10 oder 11 mit Microsoft Edge oder Google Chrome
+- Ein eigener Ordner für das vollständig entpackte ZIP
+- Internetzugang für Onlinefunktionen wie SimplyBook und OneDrive
 
-## Installationsversion
+## Desktop-App ohne SehVia-EXE
 
-1. Die Datei `SehVia-Windows-Setup-<Version>.exe` lokal speichern.
-2. Das Installationsprogramm starten und die Sicherheitsabfrage von Windows prüfen.
-3. Eine vorhandene SehVia-Installation darf direkt aktualisiert werden. Nicht vorher deinstallieren.
-4. SehVia wird nur für den angemeldeten Windows-Benutzer installiert.
+1. SehVia-Windows-Portable-ZIP vollständig entpacken.
+2. Im Ordner `SehVia` **SehVia PRO starten.vbs** doppelklicken.
+3. Der Starter startet einen lokalen Server ausschließlich auf `http://127.0.0.1:4173` und öffnet Edge oder Chrome als App-Fenster ohne Adressleiste und Tabs.
+4. Beim ersten Start wird die Desktop-Verknüpfung **SehVia PRO** mit dem SehVia-PRO-Icon angelegt. Spätere Starts über diese Verknüpfung öffnen dasselbe Browserprofil und dieselbe lokale Adresse.
 
-Programmdateien liegen unter `%LOCALAPPDATA%\Programs\SehVia`. Das getrennte Browserprofil mit den lokalen App-Daten liegt unter `%LOCALAPPDATA%\SehVia\BrowserProfile`.
+Wird Port 4173 von einem anderen Dienst oder einer zweiten SehVia-Kopie verwendet, meldet der Starter den Konflikt und wechselt nicht auf einen anderen Port; so bleibt der Browser-Speicherort eindeutig.
 
-## Portable Version
+Das Paket enthält keinen SehVia-Installer und keine SehVia-EXE. Es startet die auf Windows vorhandenen Programme PowerShell und Edge beziehungsweise Chrome. Eine Warnungsfreiheit bei jeder Antivirensoftware lässt sich nicht garantieren.
 
-Das ZIP vollständig in einen eigenen Ordner entpacken und darin `SehVia.exe` starten. Nicht direkt aus dem ZIP starten. Auch die portable Version verwendet das benutzerbezogene SehVia-Browserprofil und enthält keine Kundendaten.
+## Bestehende Daten übernehmen
 
-## Deinstallation
-
-`SehVia deinstallieren.cmd` im Installationsordner entfernt Programmdateien und Verknüpfungen. Lokale Nutzdaten und externe Sicherungen werden bewusst nicht gelöscht. Vor einer endgültigen Datenlöschung muss separat eine aktuelle Sicherung erstellt und geprüft werden.
+Die neue Adresse `http://127.0.0.1:4173` kann einen anderen Browser-Speicher als ein früherer Direktstart verwenden. Auch der frühere C#-Starter verwendete ein getrenntes Profil unter `%LOCALAPPDATA%/SehVia/BrowserProfile`. Vor dem Wechsel im alten Programm eine vollständige SehVia-JSON-Sicherung erstellen, beim ersten Start über den neuen Starter wiederherstellen und den Datenbestand prüfen. Erst nach der Stichprobe OneDrive verbinden. Für spätere Updates denselben Browser und denselben Starter verwenden.
 
 ## Plattformhinweise
 
-- Windows verwendet Edge oder Chrome und dessen Druckdialog.
 - Android verwendet die integrierte WebView sowie den nativen PDF- und Sprachdienst.
-- Fachlogik und Web-Assets sind in beiden Ausgaben identisch; Druckdialog, Dateiauswahl und Spracheingabe sind plattformbedingt unterschiedlich angebunden.
+- Windows verwendet Browserfunktionen über den lokalen Server. Der Server bleibt im Hintergrund erreichbar, bis Windows beendet oder der Prozess geschlossen wird.

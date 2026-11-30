@@ -6,7 +6,7 @@ Produktive Daten gehören nicht zum Installationspaket. Der Umzug erfolgt aussch
 
 1. Auf dem bisherigen Rechner SehVia öffnen und eine vollständige JSON-Sicherung exportieren.
 2. Sicherungsdatei an einem geschützten Ort ablegen und eine unveränderte Sicherheitskopie behalten.
-3. SehVia auf dem neuen Rechner installieren und einmal ohne Daten starten.
+3. Das neue SehVia-Paket vollständig entpacken und `Desktop-Windows/SehVia PRO starten.vbs` doppelklicken. Der Browser verwendet unter `http://127.0.0.1:4173` denselben lokalen Speicherbereich wie bei den bisherigen Paketen mit diesem Startport.
 4. In der Auftragsübersicht `Sicherung importieren` wählen.
 5. Vorschau und Bestätigung sorgfältig prüfen. Einen Import bei unerwarteten Nummern, Datensatzanzahlen oder Zuordnungen abbrechen.
 6. Nach der Wiederherstellung Kunden, Aufträge, Rechnungen, Dokumente, Statuswerte und Zahlungen stichprobenartig kontrollieren.

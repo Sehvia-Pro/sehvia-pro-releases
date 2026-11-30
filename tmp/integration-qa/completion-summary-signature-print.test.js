@@ -51,12 +51,14 @@ test('vor Abschluss gibt es kein zweites sichtbares Unterschriftsfeld und der Di
   assert.doesNotMatch(html, /setTimeout\(\(\)=>assessment\.technical\.length\?\$\('#completionCancel'\)\.focus\(\):\$\('#completionSignature'\)\.focus\(\)/);
 });
 
-test('Druckauswahl öffnet erst nach dauerhaft bestätigter Speicherung', () => {
+test('Abschluss wechselt nach dauerhaft bestätigter Speicherung ohne Druckzwang zur Auftragsliste', () => {
   const saveBlock = html.match(/async function saveCentralCompletion\(assessment\)\{[\s\S]*?\n\}/)?.[0] || '';
   const saveIndex = saveBlock.indexOf('await saveOrders(list,{throwOnError:true})');
   const verifyIndex = saveBlock.indexOf("if(!stored||api.getWorkflowStatus(stored)!==selectedStatus)");
-  const printIndex = saveBlock.indexOf('window.sehviaOpenPrintChooser?.(entry.id)');
-  assert.ok(saveIndex >= 0 && verifyIndex > saveIndex && printIndex > verifyIndex);
+  const viewIndex = saveBlock.indexOf("show('orders')");
+  assert.ok(saveIndex >= 0 && verifyIndex > saveIndex && viewIndex > verifyIndex);
+  assert.doesNotMatch(saveBlock, /sehviaEnableCompletionPrintExit/);
+  assert.match(html, /button\.textContent='Dokumente auswählen'/);
   assert.match(app, /data-print-choice="order"/);
   assert.match(app, /data-print-choice="receipt"/);
   assert.match(app, /data-print-choice="invoice"/);

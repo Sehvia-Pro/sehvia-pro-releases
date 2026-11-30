@@ -6,7 +6,8 @@ $checks = @(
   @{ path='native_pdf_fix/src/de/sehvia/optik/MainActivity.java'; patterns=@("SehViaAndroid/$($config.versionName)","index.html?appVersion=$($config.versionName)") },
   @{ path='native_pdf_fix/AndroidManifest.xml'; patterns=@("android:versionCode=`"$($config.versionCode)`"","android:versionName=`"$($config.versionName)`"","package=`"$($config.packageId)`"") },
   @{ path='browser_test_merge_31042/service-worker.js'; patterns=@($config.cacheName,"v=$($config.assetVersion)") },
-  @{ path='browser_test_merge_31042/index.html'; patterns=@("statistics-cockpit-$($config.versionName)") }
+  @{ path='browser_test_merge_31042/index.html'; patterns=@("statistics-cockpit-$($config.versionName)") },
+  @{ path='browser_test_merge_31042/sehvia-app.js'; patterns=@("SEHVIA_APP_VERSION={code:$($config.versionCode),name:'$($config.versionName)'}") }
 )
 foreach ($check in $checks) {
   $content = Get-Content -LiteralPath (Join-Path $root $check.path) -Raw

@@ -1,0 +1,28 @@
+SehVia PRO 3.14.76 - SCHNELLSTART
+
+ANDROID
+1. Android/SehVia-Android-Update-3.14.76-Pilot-FINAL.apk auf das Tablet kopieren.
+2. APK öffnen, Installation zulassen und SehVia PRO starten.
+
+WINDOWS
+1. ZIP vollständig entpacken.
+2. Desktop-Windows/SehVia PRO starten.vbs doppelklicken.
+3. Edge oder Chrome öffnet SehVia PRO ohne Browserleiste. Eine Desktop-
+   Verknüpfung mit SehVia-PRO-Icon wird automatisch erstellt.
+4. Vor dem Wechsel von einem älteren Starter erst ein vollständiges
+   JSON-Backup erstellen; der Browser-Speicher kann wechseln.
+
+ERSTER START
+- Lizenzschlüssel eingeben oder „Kostenlos testen“ wählen.
+- Neuen Betrieb einrichten, mit OneDrive koppeln oder JSON-Backup einspielen.
+- Vorhandene App-Daten bleiben bei einem normalen Update erhalten.
+
+ONEDRIVE
+Kein Azure-Entwicklerkonto nötig. In SehVia PRO das vorinstallierte Profil
+„SehVia“ wählen, mit dem eigenen Microsoft-Konto anmelden und ein eigenes
+Verschlüsselungspasswort vergeben. Die verschlüsselten Daten liegen im
+eigenen OneDrive-App-Ordner.
+Nach dem ersten Abgleich das Notfall-Wiederherstellungsblatt drucken und
+sicher aufbewahren. Es ermöglicht bei vergessenem Passwort einen Reset.
+
+BITTE LESEN: Anleitung/SehVia-Handbuch-und-Installation.pdf

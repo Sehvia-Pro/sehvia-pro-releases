@@ -15,8 +15,8 @@ const beate={customerNo:'K-00210',firstName:'Beate',lastName:'Lauk',birth:'12.04
 const annikaWithoutBirth={customerNo:'K-00210',firstName:'Annika',lastName:'Steinmann',birth:''};
 assert.equal(context.sameCustomer(annika,beate),false,'gleiche Kundennummer darf widersprechende Personen nicht verbinden');
 assert.equal(context.sameCustomer(annika,annikaWithoutBirth),true,'fehlendes Geburtsdatum darf dieselbe benannte Person nicht trennen');
-assert.match(source,/if\(group&&!sameCustomer\(group\.f,f\)\)/,'Kundenkartei muss widersprechende Auftragsidentität abfangen');
+assert.match(source,/if\(group&&!sameCustomer\(group\.f,f\)&&!\(Array\.isArray\(order\.auditTrail\)/,'Kundenkartei muss widersprechende Auftragsidentität außer nach auditierter Nummernkorrektur abfangen');
 assert.match(source,/compatible\.length===1/,'nur genau ein eindeutiger alternativer Kundenstamm darf angezeigt werden');
-assert.match(source,/linkedMatch&&\(!master\|\|sameCustomer\(master,fields\)\)/,'Druck- und Kundenaktionen müssen widersprechende Aufträge ausschließen');
+assert.match(source,/linkedMatch&&\(!master\|\|sameCustomer\(master,fields\)\|\|Array\.isArray\(order\.auditTrail\)/,'Druck- und Kundenaktionen müssen widersprechende Aufträge außer nach auditierter Nummernkorrektur ausschließen');
 assert.match(source,/same=order=>sameCustomer\(fieldsOf\(order\),customer\)/,'Reparaturübernahme muss die Kundenidentität statt nur die Kundennummer prüfen');
 console.log('customer-order-assignment-31402: ok');

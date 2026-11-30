@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.git/
+windows_build_*/
+apk_build_*/
+tmp/
+output/
+_preview_screenshots/
+*.min.js
+*.min.css
+*.map

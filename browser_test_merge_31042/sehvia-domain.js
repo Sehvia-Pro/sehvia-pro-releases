@@ -1308,6 +1308,20 @@
     fail('UNSUPPORTED_NUMBER_KIND', 'Diese Nummernart wird nicht unterstützt.', { kind: kind });
   }
 
+  function publicNumbersOf(record, kind) {
+    var first = numberOf(record, kind);
+    if (kind !== 'invoice') return first ? [first] : [];
+    var numbers = first ? [first] : [];
+    try {
+      var entries = JSON.parse(getFields(record).multiInvoicesJson || '[]');
+      if (Array.isArray(entries)) entries.forEach(function (entry) {
+        if (entry && hasText(entry.number)) numbers.push(String(entry.number).trim());
+      });
+    } catch (error) {}
+    return numbers;
+  }
+
+
   function normalizedPublicNumber(value) {
     return String(value === null || value === undefined ? '' : value)
       .trim()
@@ -1344,33 +1358,25 @@
     var byNumber = new Map();
     var conflicts = [];
     flattened.forEach(function (record, index) {
-      var raw = numberOf(record, kind);
-      var number = normalizedPublicNumber(raw);
-      if (!number) return;
-      var identity = recordIdentity(record, index, kind);
-      var existing = byNumber.get(number);
-      if (!existing) {
-        byNumber.set(number, { identity: identity, record: record, value: raw });
-      } else {
-        var isDifferentOwner = existing.identity !== identity;
-        if (kind === 'customer') {
-          var firstCustomer = getCustomerIdentity(existing.record);
-          var secondCustomer = getCustomerIdentity(record);
-          // A legacy order may only carry the public customer number. It is
-          // compatible with a newer record of the same number. A collision is
-          // proven only when two distinct technical customer IDs claim it.
-          isDifferentOwner = !!(firstCustomer.customerId && secondCustomer.customerId) &&
-            String(firstCustomer.customerId).trim().toLocaleLowerCase('de') !==
-              String(secondCustomer.customerId).trim().toLocaleLowerCase('de');
+      publicNumbersOf(record, kind).forEach(function (raw) {
+        var number = normalizedPublicNumber(raw);
+        if (!number) return;
+        var identity = recordIdentity(record, index, kind);
+        var existing = byNumber.get(number);
+        if (!existing) {
+          byNumber.set(number, { identity: identity, record: record, value: raw });
+        } else {
+          var isDifferentOwner = existing.identity !== identity || kind === 'invoice';
+          if (kind === 'customer') {
+            var firstCustomer = getCustomerIdentity(existing.record);
+            var secondCustomer = getCustomerIdentity(record);
+            isDifferentOwner = !!(firstCustomer.customerId && secondCustomer.customerId) &&
+              String(firstCustomer.customerId).trim().toLocaleLowerCase('de') !==
+                String(secondCustomer.customerId).trim().toLocaleLowerCase('de');
+          }
+          if (isDifferentOwner) conflicts.push({ number: raw, normalizedNumber: number, firstId: existing.identity, secondId: identity });
         }
-        if (!isDifferentOwner) return;
-        conflicts.push({
-          number: raw,
-          normalizedNumber: number,
-          firstId: existing.identity,
-          secondId: identity
-        });
-      }
+      });
     });
     return conflicts;
   }
@@ -1405,13 +1411,14 @@
     var used = new Set();
     var maximum = config.minimum - 1;
     flattenRecords(records).forEach(function (record) {
-      var raw = numberOf(record, kind);
-      var normalized = normalizedPublicNumber(raw);
-      if (!normalized) return;
-      used.add(normalized);
-      var digits = String(raw).replace(/\D/g, '');
-      var numeric = Number(digits);
-      if (Number.isSafeInteger(numeric) && numeric > maximum) maximum = numeric;
+      publicNumbersOf(record, kind).forEach(function (raw) {
+        var normalized = normalizedPublicNumber(raw);
+        if (!normalized) return;
+        used.add(normalized);
+        var digits = String(raw).replace(/\D/g, '');
+        var numeric = Number(digits);
+        if (Number.isSafeInteger(numeric) && numeric > maximum) maximum = numeric;
+      });
     });
     var candidate = Math.max(config.minimum, maximum + 1);
     while (used.has(normalizedPublicNumber(formatPublicNumber(kind, candidate)))) candidate += 1;
@@ -1428,7 +1435,7 @@
     }
     var hits = flattenRecords(records).filter(function (record, index) {
       if (hasText(excludeId) && String(record && record.id) === String(excludeId)) return false;
-      return normalizedPublicNumber(numberOf(record, kind)) === normalized;
+      return publicNumbersOf(record, kind).some(function (number) { return normalizedPublicNumber(number) === normalized; });
     });
     if (hits.length) {
       fail('DUPLICATE_PUBLIC_NUMBER', 'Die öffentliche Nummer ist bereits vergeben.', {
@@ -1918,6 +1925,61 @@
     return next;
   }
 
+  function correctInvoiceNumber(order, invoiceNo, records, at) {
+    var next = normalizeOrder(order);
+    var oldNo = numberOf(next, 'invoice');
+    invoiceNo = String(invoiceNo || '').trim();
+    if (!oldNo || !invoiceNo) fail('INVALID_PUBLIC_NUMBER', 'Bitte eine Rechnungsnummer eingeben.', {});
+    if (normalizedPublicNumber(oldNo) === normalizedPublicNumber(invoiceNo)) return next;
+    if (next.invoiceIdentity && !verifyInvoiceIdentity(next)) fail('INVOICE_SNAPSHOT_TAMPERED', 'Der Rechnungssnapshot ist nicht gültig.', { orderId: next.id });
+    assertPublicNumberUnique('invoice', invoiceNo, records, next.id);
+    var saved = parseInvoiceJson(next.data.fields);
+    if (saved) {
+      saved = deepClone(saved);
+      saved.invoiceNo = invoiceNo;
+      next.data.fields.invoiceJson = JSON.stringify(saved);
+    }
+    if (next.invoiceIdentity) {
+      var identity = deepClone(next.invoiceIdentity);
+      identity.invoiceNo = invoiceNo;
+      identity.snapshot.invoiceNo = invoiceNo;
+      identity.snapshotHash = 'fnv1a-' + stableHash(identity.snapshot);
+      next.invoiceIdentity = identity;
+    }
+    if (hasText(next.invoiceNo)) next.invoiceNo = invoiceNo;
+    if (hasText(next.data.fields.invoiceNo)) next.data.fields.invoiceNo = invoiceNo;
+    if (hasText(next.data.fields.papierkramInvoiceNo)) next.data.fields.papierkramInvoiceNo = invoiceNo;
+    next.auditTrail = getAuditHistory(next).concat([{ action: 'invoice-number-corrected', from: oldNo, to: invoiceNo, at: nowIso(at), actor: 'Benutzer', reason: 'Manuelle Rechnungsnummernkorrektur' }]);
+    next.updatedAt = nowIso(at);
+    return next;
+  }
+
+  function correctOrderCustomerNumber(order, oldNo, newNo, at) {
+    var next = normalizeOrder(order);
+    var fields = next.data.fields;
+    if (normalizedPublicNumber(fields.customerNo) !== normalizedPublicNumber(oldNo)) return next;
+    if (next.invoiceIdentity && !verifyInvoiceIdentity(next)) fail('INVOICE_SNAPSHOT_TAMPERED', 'Der Rechnungssnapshot ist nicht gültig.', { orderId: next.id });
+    fields.customerNo = newNo;
+    if (normalizedPublicNumber(fields.customerMasterId) === normalizedPublicNumber(oldNo)) fields.customerMasterId = newNo;
+    if (normalizedPublicNumber(next.customerNo) === normalizedPublicNumber(oldNo)) next.customerNo = newNo;
+    if (normalizedPublicNumber(next.customerMasterId) === normalizedPublicNumber(oldNo)) next.customerMasterId = newNo;
+    var saved = parseInvoiceJson(fields);
+    if (saved && normalizedPublicNumber(saved.customerNo) === normalizedPublicNumber(oldNo)) {
+      saved = deepClone(saved);
+      saved.customerNo = newNo;
+      fields.invoiceJson = JSON.stringify(saved);
+    }
+    if (next.invoiceIdentity && normalizedPublicNumber(next.invoiceIdentity.snapshot.customerNo) === normalizedPublicNumber(oldNo)) {
+      var identity = deepClone(next.invoiceIdentity);
+      identity.snapshot.customerNo = newNo;
+      identity.snapshotHash = 'fnv1a-' + stableHash(identity.snapshot);
+      next.invoiceIdentity = identity;
+    }
+    next.auditTrail = getAuditHistory(next).concat([{ action: 'customer-number-corrected', from: oldNo, to: newNo, at: nowIso(at), actor: 'Benutzer' }]);
+    next.updatedAt = nowIso(at);
+    return next;
+  }
+
   function statusChanged(base, candidate) {
     return getWorkflowStatus(base) !== getWorkflowStatus(candidate);
   }
@@ -2314,6 +2376,8 @@
     getCustomerReference: getCustomerReference,
     duplicateOrder: duplicateOrder,
     ensureInvoiceIdentity: ensureInvoiceIdentity,
+    correctInvoiceNumber: correctInvoiceNumber,
+    correctOrderCustomerNumber: correctOrderCustomerNumber,
     verifyInvoiceIdentity: verifyInvoiceIdentity,
     detectMergeConflicts: detectMergeConflicts,
     mergeOrder: mergeOrder,

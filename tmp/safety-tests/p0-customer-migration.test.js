@@ -156,6 +156,9 @@ function createInvoiceHarness({ orders, masters, activeOrderId }) {
       return Promise.resolve();
     },
     domainError: error => state.errors.push(error),
+    invoiceNumberError: error => state.errors.push(error),
+    storedInvoiceNumber: order => String(order?.invoiceIdentity?.invoiceNo || order?.invoiceNo || order?.data?.fields?.invoiceNo || ''),
+    advanceInvoiceSequence: () => {},
     invoiceAdminConfirm: message => { throw new Error(String(message)); },
     alert: message => state.alerts.push(String(message)),
     document: { querySelector: () => null },
@@ -405,7 +408,7 @@ test('Invoice: exact technical ID selects the right one of two same-name custome
   assert.equal(harness.state.localStorage.writeCount(), 0);
 });
 
-test('Invoice mismatch: save is blocked before write and does not rehang customer fields', () => {
+test('Invoice mismatch: save is blocked before write and does not rehang customer fields', async () => {
   const order = {
     id: 'order-invoice-mismatch',
     status: 'completed',
@@ -422,7 +425,7 @@ test('Invoice mismatch: save is blocked before write and does not rehang custome
   const before = clone(order);
   const data = invoiceData('K-04002');
   const harness = createInvoiceHarness({ orders: [order], masters: [] });
-  assert.equal(harness.saveInvoice(data), false);
+  assert.equal(await harness.saveInvoice(data), false);
   assert.equal(harness.state.saveCalls, 0);
   assert.equal(harness.state.errors.length, 1);
   assert.match(harness.state.errors[0].message, /weicht von der Auftrags-Kundennummer/i);
@@ -431,7 +434,7 @@ test('Invoice mismatch: save is blocked before write and does not rehang custome
   assert.equal(harness.state.localStorage.writeCount(), 0);
 });
 
-test('Invoice save: stable customerId/customerMasterId survive an exact technical link', () => {
+test('Invoice save: stable customerId/customerMasterId survive an exact technical link', async () => {
   const order = {
     id: 'order-stable-invoice-id',
     customerId: 'customer-uuid-stable',
@@ -449,7 +452,7 @@ test('Invoice save: stable customerId/customerMasterId survive an exact technica
     orders: [order],
     masters: [{ id: 'customer-uuid-stable', customerNo: 'K-05001', firstName: 'Taylor', lastName: 'Klein' }]
   });
-  assert.equal(harness.saveInvoice(invoiceData('K-05001', 'R-95001')), true);
+  assert.equal(await harness.saveInvoice(invoiceData('K-05001', 'R-95001')), true);
   assert.equal(harness.state.saveCalls, 1);
   const saved = harness.state.savedOrders[0];
   assert.equal(saved.id, 'order-stable-invoice-id');

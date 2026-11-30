@@ -14,7 +14,8 @@ assert.doesNotMatch(snapshot,/saveOrderContent|saveOrders|saveInvoice/,'reine Au
 assert.match(snapshot,/reconstructedPaidInvoice/,'Altaufträge ohne Snapshot müssen bei bestehender Rechnungsnummer read-only ausgabefähig sein');
 assert.match(snapshot,/reconstructedPaidInvoice\(activeInvoiceOrder,visibleInvoice\?\.invoiceNo\)/,'die im Dialog sichtbar geprüfte Nummer muss den schreibfreien Altbestandsdruck ermöglichen');
 assert.match(finish,/paidSnapshot=paidInvoiceOutputSnapshot\(data\)/,'sichtbar geprüfte Rechnungsdaten müssen an den Altbestandsdruck übergeben werden');
-assert.match(finish,/if\(paidSnapshot\)data=paidSnapshot;else if\(!saveInvoice\(data\)\)return/,'nur nicht bezahlte Rechnungen dürfen den bisherigen Speicherweg verwenden');
+assert.match(finish,/data\.invoiceNo!==storedInvoiceNumber\(activeInvoiceOrder\).*await saveInvoiceNumberOnly\(true\)/,'bezahlte Rechnungen dürfen nur bei einer bewussten Nummernänderung gespeichert werden');
+assert.match(finish,/if\(paidSnapshot\)data=paidSnapshot;else if\(!await saveInvoice\(data\)\)return/,'der bisherige Rechnungsspeicherweg bleibt nicht bezahlten Rechnungen vorbehalten');
 assert.match(finish,/composeEmailWithPdf\(data\.email[\s\S]*invoiceDocument\(data\)\)/,'derselbe unveränderte Snapshot muss als E-Mail-PDF verwendet werden');
 assert.match(finish,/printInvoice\(data\)/,'derselbe unveränderte Snapshot muss gedruckt beziehungsweise als PDF ausgegeben werden');
 console.log('paid-invoice-pdf-output-31404: ok');

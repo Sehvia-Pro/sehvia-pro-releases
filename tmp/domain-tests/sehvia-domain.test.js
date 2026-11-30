@@ -965,6 +965,48 @@ test('Rechnungsidentität ist nummerneindeutig, operationId-idempotent und snaps
   }), 'INVOICE_IDENTITY_CONFLICT');
 });
 
+test('Rechnungsnummer-Korrektur hält Snapshot, Status und Audit konsistent', () => {
+  const source = transition(domain.normalizeOrder(order()), 'Auftragsbestätigung', 'invoice-correction-confirm', 'order-confirmed');
+  const invoice = { invoiceNo: 'R-00292', items: [{ description: 'Brille', quantity: 1, unitPrice: 199 }] };
+  const identified = domain.ensureInvoiceIdentity(source, { operationId: 'invoice-correction-create', records: [source], invoiceNo: invoice.invoiceNo, snapshot: invoice });
+  identified.data.fields.invoiceJson = JSON.stringify(invoice);
+  identified.data.fields.paymentLedgerJson = '[{"bookingId":"booking-1"}]';
+  const before = clone(identified);
+  const corrected = domain.correctInvoiceNumber(identified, 'R-00293', [identified], '2026-11-24T10:00:00.000Z');
+  assert.equal(corrected.invoiceIdentity.invoiceNo, 'R-00293');
+  assert.equal(corrected.invoiceIdentity.snapshot.invoiceNo, 'R-00293');
+  assert.equal(JSON.parse(corrected.data.fields.invoiceJson).invoiceNo, 'R-00293');
+  assert.equal(domain.verifyInvoiceIdentity(corrected), true);
+  assert.equal(corrected.data.fields.paymentLedgerJson, before.data.fields.paymentLedgerJson);
+  assert.equal(corrected.workflowStatus, before.workflowStatus);
+  assert.equal(corrected.auditTrail.at(-1).from, 'R-00292');
+  assert.equal(before.invoiceIdentity.invoiceNo, 'R-00292');
+  expectCode(() => domain.correctInvoiceNumber(corrected, 'R-00294', [corrected, order({ id: 'other-invoice', fields: { invoiceJson: JSON.stringify({ invoiceNo: 'R-00294' }) } })]), 'DUPLICATE_PUBLIC_NUMBER');
+});
+
+test('Kundennummer-Korrektur erhält Rechnung und Auftragsidentität', () => {
+  const source = transition(domain.normalizeOrder(order()), 'Auftragsbestätigung', 'customer-number-confirm', 'order-confirmed');
+  const invoice = { invoiceNo: 'R-00292', customerNo: 'K-00471', items: [{ description: 'Brille', quantity: 1, unitPrice: 199 }] };
+  const identified = domain.ensureInvoiceIdentity(source, { operationId: 'customer-number-invoice', records: [source], invoiceNo: invoice.invoiceNo, snapshot: invoice });
+  identified.data.fields.invoiceJson = JSON.stringify(invoice);
+  identified.data.fields.customerMasterId = 'K-00471';
+  const before = clone(identified);
+  const corrected = domain.correctOrderCustomerNumber(identified, 'K-00471', 'K-00500', '2026-11-24T11:00:00.000Z');
+  assert.equal(corrected.id, before.id);
+  assert.equal(corrected.data.fields.customerNo, 'K-00500');
+  assert.equal(corrected.data.fields.customerMasterId, 'K-00500');
+  assert.equal(JSON.parse(corrected.data.fields.invoiceJson).customerNo, 'K-00500');
+  assert.equal(corrected.invoiceIdentity.snapshot.customerNo, 'K-00500');
+  assert.equal(domain.verifyInvoiceIdentity(corrected), true);
+  assert.equal(corrected.invoiceIdentity.invoiceNo, 'R-00292');
+  assert.equal(corrected.auditTrail.at(-1).action, 'customer-number-corrected');
+  assert.equal(before.data.fields.customerNo, 'K-00471');
+  const imported=clone(identified);
+  imported.data.fields.customerMasterId='customer-technical-1';
+  const importedCorrected=domain.correctOrderCustomerNumber(imported, 'K-00471', 'K-00500');
+  assert.equal(importedCorrected.data.fields.customerMasterId, 'customer-technical-1');
+});
+
 test('konfliktfreier Dreiwege-Merge kombiniert Inhalt und Statusfortschritt', () => {
   const base = transition(
     domain.normalizeOrder(order()),

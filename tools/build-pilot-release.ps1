@@ -23,12 +23,15 @@ foreach($required in @($javac,$d8,$aapt,$zipalign,$androidJar)){if(-not(Test-Pat
 if(-not $SkipTests){& (Join-Path $root 'tools/run-pilot-regression.ps1') -IncludeAll}
 if(Test-Path -LiteralPath (Join-Path $root 'browser_test_merge_31042/papierkram-import-data.js')){throw 'Eingebettete Papierkram-Kundendaten dürfen nicht ausgeliefert werden.'}
 if(Test-Path -LiteralPath $build){throw "Buildziel existiert bereits: $build"}
+& node (Join-Path $root 'tools/build-web-assets.js')
+if($LASTEXITCODE -ne 0){throw 'Web-Asset-Build fehlgeschlagen.'}
+$web=Join-Path $root ("release/web-assets-{0}/standard" -f $config.versionCode)
 New-Item -ItemType Directory -Path $stage,$classes,$dex,(Join-Path $stage 'assets/www') | Out-Null
 $env:JAVA_HOME=$javaHome
 $env:Path=(Join-Path $javaHome 'bin')+';'+$env:Path
 $localAndroidJar=Join-Path $build 'android.jar'
 Copy-Item -LiteralPath $androidJar -Destination $localAndroidJar
-Copy-Item -Path (Join-Path $root 'browser_test_merge_31042/*') -Destination (Join-Path $stage 'assets/www') -Recurse -Force
+Copy-Item -Path (Join-Path $web '*') -Destination (Join-Path $stage 'assets/www') -Recurse -Force
 if(Test-Path -LiteralPath (Join-Path $stage 'assets/www/papierkram-import-data.js')){throw 'Eingebettete Papierkram-Kundendaten im APK-Staging gefunden.'}
 $sources=Get-ChildItem (Join-Path $root 'native_pdf_fix/src') -Recurse -Filter '*.java' | ForEach-Object FullName
 & $javac -source 8 -target 8 -encoding UTF-8 -cp $localAndroidJar -d $classes $sources
@@ -62,7 +65,7 @@ New-Item -ItemType Directory -Path $temp|Out-Null
 Copy-Item -LiteralPath $final -Destination (Join-Path $temp 'release.zip')
 Expand-Archive -LiteralPath (Join-Path $temp 'release.zip') -DestinationPath (Join-Path $temp 'apk')
 $assetMismatches=@()
-Get-ChildItem (Join-Path $root 'browser_test_merge_31042') -File|ForEach-Object{$packed=Join-Path $temp ('apk/assets/www/'+$_.Name);if(-not(Test-Path -LiteralPath $packed) -or (Get-FileHash $_.FullName).Hash -ne (Get-FileHash $packed).Hash){$assetMismatches+=$_.Name}}
+Get-ChildItem $web -File|ForEach-Object{$packed=Join-Path $temp ('apk/assets/www/'+$_.Name);if(-not(Test-Path -LiteralPath $packed) -or (Get-FileHash $_.FullName).Hash -ne (Get-FileHash $packed).Hash){$assetMismatches+=$_.Name}}
 if($assetMismatches){throw ('Assetabweichungen: '+($assetMismatches-join ', '))}
 $hash=(Get-FileHash -LiteralPath $final -Algorithm SHA256).Hash
 $git='C:\Users\konta\.cache\codex-runtimes\codex-primary-runtime\dependencies\native\git\cmd\git.exe'

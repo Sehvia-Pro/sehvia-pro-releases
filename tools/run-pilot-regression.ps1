@@ -11,9 +11,15 @@ $required = @(
   'draft-delete-refraction-preservation.test.js',
   'simplybook-customer-link.test.js',
   'touch-response-performance.test.js',
+  'customer-record-31489.test.js',
+  'tablet-performance-31490.test.js',
   'pilot-release-safety.test.js'
 )
-if ($IncludeAll) { $required = Get-ChildItem (Join-Path $root 'tmp/integration-qa') -Filter '*.test.js' | ForEach-Object Name }
+if ($IncludeAll) {
+  $all = Get-ChildItem (Join-Path $root 'tmp/integration-qa') -Filter '*.test.js' | ForEach-Object Name
+  $browserFirst = @('settings-license-ui-31465.test.js','label-preview-31486.test.js')
+  $required = @($browserFirst | Where-Object { $_ -in $all }) + @($all | Where-Object { $_ -notin $browserFirst })
+}
 $results = @()
 foreach ($name in $required) {
   $path = Join-Path $root ('tmp/integration-qa/' + $name)

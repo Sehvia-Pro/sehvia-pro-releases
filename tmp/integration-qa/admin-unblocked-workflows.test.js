@@ -53,7 +53,8 @@ test('Jennifer Gruhne kann jeden regulären Status bewusst setzen und erhält da
   });
   assert.equal(domain.getWorkflowStatus(delivered), 'Ausgeliefert');
   assert.equal(delivered.auditTrail.at(-1).action, 'admin-status-selected');
-  assert.match(html, /Kundenbenachrichtigung jetzt vorbereiten\?/);
+  assert.doesNotMatch(html, /confirm\('Status wurde gespeichert\. Kundenbenachrichtigung jetzt vorbereiten\?'\)/);
+  assert.match(html, /if\(offerNotification\)\{if\(next==='Auftragsbestätigung'\)/);
   assert.match(html, /composeStatusEmail\(updated,next\)/);
 });
 

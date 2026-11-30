@@ -1,4 +1,5 @@
 # Python bytecode and tool caches
+node_modules/
 __pycache__/
 *.py[cod]
 
@@ -11,6 +12,10 @@ native_pdf_fix/dex/
 *.idsig
 *.dex
 *.class
+android/.gradle/
+android/build/
+android/app/build/
+*.aab
 
 # Historical extracted browser baseline (the maintained source is
 # browser_test_merge_31042/)

@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..', '..', 'browser_test_merge_31042');
-const app = fs.readFileSync(path.join(root, 'sehvia-app.js'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'sehvia-app.js'), 'utf8').replace(/\r\n/g, '\n');
 const worker = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').toUpperCase();
 
@@ -58,11 +58,11 @@ assert.match(app, /\.glass-small\{font-size:3\.05pt\}/);
 assert.match(app, /<th>Add<\/th><th>PD<\/th><th>H<\/th>/);
 assert.match(app, /data-pass-order/);
 
-const front = app.match(/function batchGlassesPassFront\(order\)\{([\s\S]*?)\}\n  function batchGlassesPassDocument/)[1];
+const front = app.match(/function batchGlassesPassFront\(order\)\{([\s\S]*?)\}\n  function batchGlassesPassBack/)[1];
 assert.doesNotMatch(front, /class="progression"|class="treatment"/);
 assert.match(front, /glass=batchGlassesPassLensName\(f\)/);
 assert.doesNotMatch(front, /brillenpass-vorderseite\.svg/);
-assert.doesNotMatch(app.match(/function batchGlassesPassBack\(order\)\{([\s\S]*?)\}\n  function batchGlassesPassDocument/)[1], /brillenpass-rueckseite\.svg/);
+assert.doesNotMatch(app.match(/function batchGlassesPassBack\(order\)\{([\s\S]*?)\}\n  function glassesPassCalibration/)[1], /brillenpass-rueckseite\.svg/);
 
 const filter = app.match(/function batchGlassesPassOrders\(\)\{([\s\S]*?)\}\n  function batchGlassesPassFront/)[1];
 for (const status of ['Ausgeliefert', 'Bezahlt', 'Storniert']) assert.match(filter, new RegExp(status));

@@ -1,7 +1,8 @@
 {
-  "versionName": "3.14.26",
-  "versionCode": 31426,
-  "assetVersion": "314.26",
-  "cacheName": "sehvia-offline-v314-26",
+  "versionName": "3.14.103",
+  "versionCode": 31503,
+  "assetVersion": "314.103",
+  "cacheName": "sehvia-offline-v314-103",
+  "releaseExcludedScripts": [],
   "packageId": "de.sehvia.optik"
 }

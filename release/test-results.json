@@ -1,10 +1,26 @@
 [
   {
+    "test": "settings-license-ui-31465.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "label-preview-31486.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "admin-unblocked-workflows.test.js",
     "exitCode": 0
   },
   {
     "test": "android-email-pdf-attachment.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "android-input-delete-performance-31440.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "app-update-31457.test.js",
     "exitCode": 0
   },
   {
@@ -20,7 +36,23 @@
     "exitCode": 0
   },
   {
+    "test": "commerce-31455.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "completion-navigation-31439.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "completion-summary-signature-print.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "customer-merge-31441.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "customer-number-sequence.test.js",
     "exitCode": 0
   },
   {
@@ -32,7 +64,15 @@
     "exitCode": 0
   },
   {
+    "test": "customer-record-31489.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "customer-speech-input.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "deployment-demo-31452.test.js",
     "exitCode": 0
   },
   {
@@ -48,6 +88,10 @@
     "exitCode": 0
   },
   {
+    "test": "employee-tracking-31493.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "existing-customer-numbering-fix.test.js",
     "exitCode": 0
   },
@@ -60,6 +104,14 @@
     "exitCode": 0
   },
   {
+    "test": "full-backup-31438.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "glass-availability-31438.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "house-visit-iop-31408.test.js",
     "exitCode": 0
   },
@@ -68,7 +120,15 @@
     "exitCode": 0
   },
   {
+    "test": "hybrid-storage-31491.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "integration-qa.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "invoice-cockpit-performance-31488.test.js",
     "exitCode": 0
   },
   {
@@ -84,7 +144,71 @@
     "exitCode": 0
   },
   {
+    "test": "logo-scale-31487.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "multi-glasses-31499.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "near-vision-presentations.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "obfuscated-completion-31496.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-autosync-no-loop-31472.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-conflict-resolution-31470.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-cross-platform-31462.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-dialog-close-31469.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-hard-override-android-31471.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-licence-migration-31467.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-password-correction-31461.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-password-visibility-31458.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-profiles-pkce-31443.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-recovery-31456.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-status-conflicts-31445.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-token-refresh-31497.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "onedrive-two-way-31442.test.js",
     "exitCode": 0
   },
   {
@@ -93,6 +217,10 @@
   },
   {
     "test": "paid-invoice-pdf-output-31404.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "papierkram-live.test.js",
     "exitCode": 0
   },
   {
@@ -116,6 +244,10 @@
     "exitCode": 0
   },
   {
+    "test": "simplybook-instance-31439.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "status-approval-authority.test.js",
     "exitCode": 0
   },
@@ -124,7 +256,23 @@
     "exitCode": 0
   },
   {
+    "test": "tablet-performance-31490.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "tablet-touch-storage-31491.test.js",
+    "exitCode": 0
+  },
+  {
     "test": "touch-response-performance.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "ux-31450.test.js",
+    "exitCode": 0
+  },
+  {
+    "test": "white-label-modules-31450.test.js",
     "exitCode": 0
   },
   {

@@ -1,6 +1,6 @@
 {
-  "name": "SehVia Optikprogramm",
-  "short_name": "SehVia",
+  "name": "SehVia PRO",
+  "short_name": "SehVia PRO",
   "description": "Offlinefähige Kunden-, Sehprüfungs- und Auftragsverwaltung für Hausbesuche",
   "lang": "de-DE",
   "start_url": "./index.html",
@@ -12,10 +12,16 @@
   "categories": ["business", "productivity", "medical"],
   "icons": [
     {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

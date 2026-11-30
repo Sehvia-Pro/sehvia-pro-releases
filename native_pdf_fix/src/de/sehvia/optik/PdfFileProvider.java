@@ -24,7 +24,7 @@ public class PdfFileProvider extends ContentProvider {
         return file;
     }
 
-    @Override public String getType(Uri uri) { return "application/pdf"; }
+    @Override public String getType(Uri uri) { return uri.getLastPathSegment() != null && uri.getLastPathSegment().toLowerCase().endsWith(".json") ? "application/json" : "application/pdf"; }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         return ParcelFileDescriptor.open(resolve(uri), ParcelFileDescriptor.MODE_READ_ONLY);

@@ -122,7 +122,7 @@ for year_dir in sorted(path for path in ROOT.iterdir() if path.is_dir()):
     contacts = read_csv(contacts_path)
     for contact in contacts:
         number = contact.get("Kunden-/Lieferantennr.", "").strip()
-        if number.startswith("K-"):
+        if re.fullmatch(r"(?:K-|P-)?\d+", number, re.IGNORECASE):
             version = {"_sourceYear": year, **contact}
             contact_versions.setdefault(number, []).append(version)
             previous = contacts_by_number.get(number)
