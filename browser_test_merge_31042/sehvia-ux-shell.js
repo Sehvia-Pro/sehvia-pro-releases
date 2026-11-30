@@ -393,7 +393,7 @@
   function init() {
     if ($('#sehviaUxShellStyle')) return;
     style(); installNavigation(); installFinance(); installInventory(); installSettings(); installOrders(); installStart(); installWorkflow(); installQuickSearch(); installSyncIndicator(); installLeaveGuard(); installSpecialProgress();
-    const main=$('main'); if (main) new MutationObserver(() => { const panel=$('.panel.active')?.id; if (panel && panel!==lastPanel) sync(panel); }).observe(main,{subtree:true,attributes:true,attributeFilter:['class']});
+    const main=$('main'); if (main) {const panelObserver=new MutationObserver(records=>{const active=records.find(record=>record.target.classList.contains('active'))?.target;if(active&&active.id!==lastPanel)sync(active.id)});const observePanel=panel=>panelObserver.observe(panel,{attributes:true,attributeFilter:['class']});main.querySelectorAll('.panel').forEach(observePanel);new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1&&node.classList.contains('panel'))observePanel(node)}))).observe(main,{childList:true});}
     let statusPaintTimer=0;const scheduleStatusPaint=()=>{if(statusPaintTimer)return;statusPaintTimer=setTimeout(()=>{statusPaintTimer=0;paintCustomerStatuses()},60)};
     const customerOrders=$('#customerOrdersBody');if (customerOrders) new MutationObserver(scheduleStatusPaint).observe(customerOrders,{childList:true});
     const customerHistory=$('#customerHistoryList');if (customerHistory) new MutationObserver(scheduleStatusPaint).observe(customerHistory,{childList:true});

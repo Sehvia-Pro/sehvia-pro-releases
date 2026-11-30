@@ -1,11 +1,11 @@
 ﻿{
-    "version":  "3.14.107",
+    "version":  "3.14.108",
     "releaseDate":  "2026-11-30",
-    "releaseNotes":  "Flüssigere Wechsel zwischen Aufträgen, Rechnungen und Zahlungen, Terminen, Lagerverwaltung sowie Auswertung und Betrieb auf Android-Tablets. Inaktive Rubriken werden isoliert; unveränderte Auftrags- und Betriebslisten bleiben erhalten.",
+    "releaseNotes":  "Stabilere Leistung im längeren Betrieb: SimplyBook-Dekoration ohne Observer-Rückkopplung, Ansichtsbeobachtung nur an Panels und begrenzte Diagnoseeinträge. Kunden-, Sehtest- und Rubrikwechsel bleiben auch nach wiederholter Nutzung reaktionsfähig.",
     "androidDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
     "packageDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-    "packageSha256":  "662B8631473C3DE64E5BBDC90E7CF97E1D7F3C15FB30DCBC10E342D93F7B5B3C",
-    "androidSha256":  "BFBCBCDA29720B403F94B9671B79894CD7F0455CF27D172C2E51EBE52BB5E689",
+    "packageSha256":  "E04532CA995387EB63912865E12950DC1EDF0C794F0610E8F633580E10DCE448",
+    "androidSha256":  "B5DD69FAF0C470A3DC5B364533AE9BDB1BB878E4E93B4C9D599F9A8581C983FE",
     "demoDownloadUrl":  "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-    "demoSha256":  "E3691572303861BADA07A679A39D71CA70FA14A1AFF29D713B9F72670BD616C1"
+    "demoSha256":  "F1FEF09745DDB83CF3E2EF960E6C9CD8498013834D61B0B5DD2959EB15D0717C"
 }

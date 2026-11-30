@@ -131,7 +131,7 @@
   }
   function diagnosis(){
     const storage=storageBlocks();
-    return {version:'3.14.107',capturedAt:new Date().toISOString(),platform:/Android/i.test(navigator.userAgent)?'Android-WebView/Browser':'Desktop-Browser',viewport:{width:innerWidth,height:innerHeight},localStorageBytes:storage.total,storageBlocksBytes:storage.blocks,topKeys:storage.topKeys,storageError:storage.error||null,lastFiveClicks:samples.slice(),compaction:readMarker(),customerImageCompaction:(()=>{try{return JSON.parse(localStorage.getItem(CUSTOMER_MARKER)||'null')}catch{return null}})()};
+    return {version:'3.14.108',capturedAt:new Date().toISOString(),platform:/Android/i.test(navigator.userAgent)?'Android-WebView/Browser':'Desktop-Browser',viewport:{width:innerWidth,height:innerHeight},localStorageBytes:storage.total,storageBlocksBytes:storage.blocks,topKeys:storage.topKeys,storageError:storage.error||null,lastFiveClicks:samples.slice(),compaction:readMarker(),customerImageCompaction:(()=>{try{return JSON.parse(localStorage.getItem(CUSTOMER_MARKER)||'null')}catch{return null}})()};
   }
   function updateClickTimes(){
     const host=document.querySelector('#sehviaTabletClickTimes');if(!host)return;

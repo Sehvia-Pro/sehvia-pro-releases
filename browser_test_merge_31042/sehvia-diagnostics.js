@@ -3,7 +3,7 @@
   const KEY='sehviaTechnicalDiagnosticsV1',MAX=50;
   const sensitive=/name|address|street|email|phone|birth|sph|cyl|axis|add|prism|payment|amount|price|customer|refract/i;
   const safeText=value=>String(value??'').replace(/[\r\n]+/g,' ').slice(0,240);
-  function read(){try{const data=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(data)?data:[]}catch{return[]}}
+  function read(){try{const data=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(data)?data.slice(-MAX):[]}catch{return[]}}
   function write(list){try{localStorage.setItem(KEY,JSON.stringify(list.slice(-MAX)))}catch{}}
   function scrub(meta){const output={};Object.entries(meta&&typeof meta==='object'?meta:{}).forEach(([key,value])=>{output[key]=sensitive.test(key)?'[geschützt]':safeText(value)});return output}
   function record(kind,message,meta={}){const list=read();list.push({at:new Date().toISOString(),kind:safeText(kind),message:safeText(message),meta:scrub(meta)});write(list)}
