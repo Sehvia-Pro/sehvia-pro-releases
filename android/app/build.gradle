@@ -1,0 +1,81 @@
+plugins {
+    id 'com.android.application'
+}
+
+def releaseVersion = new groovy.json.JsonSlurper().parse(file('../../release/version.json'))
+def uploadStore = System.getenv('SEHVIA_UPLOAD_KEYSTORE')
+def uploadAlias = System.getenv('SEHVIA_UPLOAD_ALIAS')
+def uploadPassword = System.getenv('SEHVIA_UPLOAD_PASSWORD')
+if (!uploadStore || !uploadAlias || !uploadPassword) {
+    throw new GradleException('Upload-Signaturdaten fehlen in der Build-Umgebung.')
+}
+
+def prepareSehViaWebAssets = tasks.register('prepareSehViaWebAssets', Sync) {
+    into "$buildDir/generated/sehviaAssets"
+    from("../../release/web-assets-${releaseVersion.versionCode}/playstore") {
+        into 'www'
+    }
+}
+
+android {
+    namespace 'de.sehvia.optik'
+    compileSdk 37
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'de.sehvia.optik'
+        minSdk 23
+        targetSdk 36
+        versionCode releaseVersion.versionCode as int
+        versionName releaseVersion.versionName as String
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile "$buildDir/generated/playManifest/AndroidManifest.xml"
+            java.srcDirs = ['../../native_pdf_fix/src']
+            res.srcDirs = ['../../native_pdf_fix/res']
+            assets.srcDirs = [prepareSehViaWebAssets]
+        }
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(uploadStore)
+            storePassword uploadPassword
+            keyAlias uploadAlias
+            keyPassword uploadPassword
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+def preparePlayManifest = tasks.register('preparePlayManifest') {
+    def original = file('../../native_pdf_fix/AndroidManifest.xml')
+    def generated = file("$buildDir/generated/playManifest/AndroidManifest.xml")
+    inputs.file original
+    outputs.file generated
+    doLast {
+        generated.parentFile.mkdirs()
+        generated.text = original.getText('UTF-8')
+            .replaceAll(/(?m)^\s*<uses-sdk[^>]*\/>\r?\n/, '')
+            .replaceAll(/(?m)^\s*<uses-permission android:name="android\.permission\.REQUEST_INSTALL_PACKAGES"\s*\/>\r?\n/, '')
+            .replace('android:allowBackup="true"', 'android:allowBackup="false"')
+    }
+}
+tasks.matching { it.name == 'processReleaseMainManifest' }.configureEach {
+    dependsOn preparePlayManifest
+}
+tasks.matching { it.name == 'mergeReleaseAssets' || it.name.toLowerCase().contains('lintvital') }.configureEach {
+    dependsOn prepareSehViaWebAssets
+}
+

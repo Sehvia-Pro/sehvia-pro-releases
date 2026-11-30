@@ -1,0 +1,24 @@
+{
+  "sourceContacts": 199,
+  "sourceContactVersions": 400,
+  "sourceInvoicePdfs": 307,
+  "sourceInvoiceItems": 636,
+  "generatedOrders": 323,
+  "splitInvoices": 15,
+  "sourceGrossSum": "67908.96",
+  "allocatedOrderGrossSum": "67908.96",
+  "grossReconciled": true,
+  "classifications": {
+    "Brille/Arbeitsplatzbrille": 35,
+    "Brille/Bifokalbrille": 24,
+    "Brille/Fernbrille": 117,
+    "Brille/Gleitsichtbrille": 61,
+    "Brille/Lesebrille": 33,
+    "Brille/Reparatur": 12,
+    "Kontaktlinsen/Kontaktlinsen": 2,
+    "Sonstiges/Sonstiges": 39
+  },
+  "nonPrescriptionSunglasses": 49,
+  "anomalyCount": 0,
+  "anomalies": []
+}

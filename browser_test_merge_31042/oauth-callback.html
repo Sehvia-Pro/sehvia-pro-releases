@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>SehVia PRO · Microsoft-Anmeldung</title>
+<style>body{min-height:100vh;margin:0;display:grid;place-items:center;background:#eaf2f0;color:#183a35;font:16px/1.5 Arial,sans-serif}main{max-width:520px;margin:20px;padding:30px;border-radius:18px;background:#fff;box-shadow:0 12px 40px #1232}h1{margin:0 0 12px;color:#17623f;font-size:1.35rem}p{margin:0}body.error h1{color:#9b241c}</style></head>
+<body><main role="status" aria-live="polite"><h1 id="title">Microsoft-Anmeldung wird abgeschlossen …</h1><p id="message">Bitte warten.</p></main>
+<script>
+(() => {
+  'use strict';
+  const pendingKey='sehviaOneDrivePkcePendingV1', configKey='sehviaOneDriveConfigV1';
+  const params=new URLSearchParams(location.search);
+  history.replaceState(null,'',location.pathname);
+  function showError(error){document.body.classList.add('error');document.querySelector('#title').textContent='Microsoft-Verbindung fehlgeschlagen';document.querySelector('#message').textContent=error.message||String(error)}
+  (async()=>{
+    const pending=JSON.parse(localStorage.getItem(pendingKey)||'null');
+    if(!pending||Date.now()-Number(pending.at)>600000)throw new Error('Die Anmeldung ist abgelaufen. Bitte in SehVia erneut starten.');
+    if(params.get('state')!==pending.state)throw new Error('Die Sicherheitsprüfung des Rückrufs ist fehlgeschlagen.');
+    if(params.has('error'))throw new Error(params.get('error_description')||params.get('error'));
+    const code=params.get('code');if(!code)throw new Error('Microsoft hat keinen Anmeldecode zurückgegeben.');
+    const response=await fetch('https://login.microsoftonline.com/'+encodeURIComponent(pending.tenant||'common')+'/oauth2/v2.0/token',{
+      method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:pending.clientId,grant_type:'authorization_code',code,redirect_uri:pending.redirectUri,code_verifier:pending.verifier,scope:'Files.ReadWrite.AppFolder offline_access openid profile'})
+    });
+    const token=await response.json();if(!response.ok||!token.access_token)throw new Error(token.error_description||token.error||'Microsoft hat keinen Zugriffstoken geliefert.');
+    const delivered=await fetch('/api/oauth-result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:pending.state,clientId:pending.clientId,token})});
+    if(!delivered.ok)throw new Error('Die Verbindung konnte nicht an SehVia PRO übergeben werden.');
+    const config=JSON.parse(localStorage.getItem(configKey)||'{}');config.clientId=pending.clientId;
+    config.accessToken=token.access_token;config.expiresAt=Date.now()+Math.max(60,Number(token.expires_in)||3600)*1000-60000;
+    if(token.refresh_token)config.refreshToken=token.refresh_token;
+    localStorage.setItem(configKey,JSON.stringify(config));localStorage.removeItem(pendingKey);
+    if(window.opener)window.opener.postMessage({type:'sehvia-oauth-complete',state:pending.state},'http://127.0.0.1:4173');
+    const signal=JSON.stringify({at:Date.now(),clientId:pending.clientId});
+    localStorage.setItem('sehviaOneDriveOauthResultV1',signal);
+    try{const channel=new BroadcastChannel('sehvia-oauth');channel.postMessage({type:'connected',clientId:pending.clientId});channel.close()}catch{}
+    document.querySelector('#title').textContent='✓ Microsoft-Konto erfolgreich mit SehVia PRO verbunden!';
+    document.querySelector('#message').textContent='Dieses Fenster schließt sich automatisch …';
+    setTimeout(()=>window.close(),1500);
+  })().catch(showError);
+})();
+</script></body></html>

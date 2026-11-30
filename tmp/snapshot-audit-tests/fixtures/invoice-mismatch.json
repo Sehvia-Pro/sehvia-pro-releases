@@ -1,0 +1,24 @@
+{
+  "orders": [
+    {
+      "id": "order-invoice",
+      "status": "completed",
+      "data": {
+        "fields": {
+          "orderNo": "A-00600",
+          "customerId": "customer-invoice",
+          "customerNo": "K-00600",
+          "invoiceJson": "{\"invoiceNo\":\"R-00600\",\"customerNo\":\"K-00601\"}"
+        }
+      }
+    }
+  ],
+  "customerMasters": [
+    {
+      "id": "customer-invoice",
+      "customerNo": "K-00600",
+      "firstName": "Richtige",
+      "lastName": "Kundin"
+    }
+  ]
+}

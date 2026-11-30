@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-08-22T11:09:12+02:00",
+  "originatingAgent": "Migration-/Approval-/QA-Gate-Agent",
+  "sourceReport": "docs/development/DATA_MIGRATION_REPORT.md",
+  "allowedStatuses": [
+    "OPEN",
+    "DEFERRED",
+    "READY FOR USER",
+    "APPROVED",
+    "REJECTED",
+    "SUPERSEDED",
+    "NO LONGER REQUIRED"
+  ],
+  "decisions": [
+    {
+      "id": "AQ-MIG-001",
+      "dateTime": "2026-08-22T11:09:12+02:00",
+      "originatingAgent": "Migration-/Approval-/QA-Gate-Agent",
+      "module": "Customer / Migration / OneDrive",
+      "exactDecision": "Welche Quelle ist bei abweichenden Kundenstammdaten fachlich maßgeblich, und dürfen bestehende Kunden automatisch zusammengeführt oder ihre öffentlichen Kundennummern geändert werden?",
+      "whyNeeded": "Lokaler Kundenmaster, eingebettete Auftragskundendaten, Papierkram-Kontaktversionen und OneDrive können abweichen. Die Papierkram-Migration stoppt inzwischen bei widersprüchlichen Nummer-/Namenskombinationen; andere aktuelle Pfade können dennoch gleiche Nummern oder Fallback-Identitäten zusammenfassen, eine zeitlich neuere Cloud-Variante wählen, fehlende Kundennummern vergeben oder Auftragsbeziehungen normalisieren.",
+      "options": [
+        {
+          "id": "A",
+          "label": "Konservative Einzelfallprüfung",
+          "description": "Alle Varianten und Nummern erhalten; operative Anzeige ist keine endgültige Wahrheit; Merge, Nummern- und Relationswechsel pro Kundenakte auditierbar bestätigen."
+        },
+        {
+          "id": "B",
+          "label": "Lokale SehVia-Daten maßgeblich",
+          "description": "Lokale Kundenfelder gewinnen standardmäßig; Papierkram- und Cloud-Abweichungen bleiben als Herkunftsnachweis archiviert."
+        },
+        {
+          "id": "C",
+          "label": "Papierkram für historische Identität maßgeblich",
+          "description": "Papierkram-Kundennummern und Kontaktstände gewinnen für importierte Historie; lokale Werte bleiben als Version erhalten."
+        }
+      ],
+      "recommendedOption": {
+        "id": "A",
+        "rationale": "Minimiert Fehlzuordnungen und erfüllt das Verbot stiller Zusammenführung und unkontrollierter Umnummerierung."
+      },
+      "risk": {
+        "priority": "P0",
+        "level": "CRITICAL",
+        "summary": "Falsche Zusammenführung kann Gesundheits-, Auftrags- und Rechnungsdaten einer anderen Person zuordnen."
+      },
+      "scope": [
+        "alle lokalen Origins und Geräte",
+        "Papierkram 2025/2026",
+        "OneDrive-Kunden",
+        "SimplyBook-Kunden",
+        "aktive Aufträge und Papierkorb"
+      ],
+      "dataImpact": "Customer-Crosswalk, Kundennummern, Customer-Versionen, Order-to-Customer, Invoice-to-BillingParty und Konfliktsnapshots.",
+      "commercialLegalImpact": "Datenschutz, Rechnungsadressierung, Auskunft/Berichtigung und steuerliche Belegzuordnung.",
+      "technicalImpact": "Variantenobjekte, immutable Crosswalk und auditierte Merge-Aktion statt Zeitstempel- oder Identitäts-Deduplizierung.",
+      "safeTemporaryImplementation": "Keine automatische Zusammenführung oder Umnummerierung; Varianten in Staging als PENDING_REVIEW erhalten und nur konfliktfreie Kunden testen.",
+      "affectedFiles": [
+        "browser_test_merge_31042/sehvia-app.js",
+        "future customer migration and sync modules",
+        "future customer crosswalk storage"
+      ],
+      "blockedActions": [
+        "produktiver Kunden-Cutover",
+        "automatische Kundenverschmelzung",
+        "automatische Umnummerierung",
+        "ungeprüftes Relationsmapping"
+      ],
+      "status": "READY FOR USER"
+    },
+    {
+      "id": "AQ-STATUS-001",
+      "dateTime": "2026-08-22T11:09:12+02:00",
+      "originatingAgent": "Migration-/Approval-/QA-Gate-Agent",
+      "module": "Order / Fulfilment / Document / Invoice / Payment",
+      "exactDecision": "Wie werden die aktuellen und historischen Workflowwerte in getrennte Order-, Fulfilment-, Document-, Invoice- und Payment-Zustände überführt, und wann gilt ein Auftrag als geschlossen?",
+      "whyNeeded": "Der aktuelle eindimensionale Status überlädt Dokument-, Fulfilment- und Zahlungsbedeutungen. Ein Statusname beweist weder Dokumenterzeugung noch Rechnung oder Zahlung.",
+      "options": [
+        {
+          "id": "A",
+          "label": "Evidenzbasierte Trennung",
+          "description": "Lifecycle und Fulfilment konservativ ableiten; Versand als separaten Shipment/Dispatch-Fakt statt Zustellung erhalten; Document, Invoice und Payment nur aus vorhandenen Belegen/Audits; Papierkorb bleibt Archivmetadatum."
+        },
+        {
+          "id": "B",
+          "label": "Gesamtstatus bleibt führend",
+          "description": "Aktuellen eindimensionalen Status beibehalten und neue Dimensionen weitgehend daraus ableiten."
+        },
+        {
+          "id": "C",
+          "label": "Historie manuell klassifizieren",
+          "description": "Außer eindeutigen Entwurf-/Storno-Fällen werden Datensätze nach Gruppe oder Einzelfall manuell klassifiziert."
+        }
+      ],
+      "recommendedOption": {
+        "id": "A",
+        "rationale": "Bewahrt fachliche Trennung; unklare Ausnahmen können zusätzlich manuell geprüft werden."
+      },
+      "risk": {
+        "priority": "P0",
+        "level": "CRITICAL",
+        "summary": "Falsche Abbildung verändert offene Arbeiten, Kommunikation, Statistik, Rechnung und Zahlungshistorie."
+      },
+      "scope": [
+        "alle Auftragstypen",
+        "Papierkram-Importe",
+        "Recovery-Varianten",
+        "Papierkorb",
+        "OneDrive-Konflikte"
+      ],
+      "dataImpact": "Statushistorie, Abschlusszeitpunkt, Statistik und Document/Invoice/Payment-Verknüpfungen.",
+      "commercialLegalImpact": "Statusmails, Auftragszählung, Liefer- und Zahlungsaussagen.",
+      "technicalImpact": "Getrennte State Machines, evidenzbasierte Migration, unveränderliche Rohstatuswerte und Konfliktzustand.",
+      "safeTemporaryImplementation": "Rohstatus erhalten; überladene Werte PENDING_MAPPING; keine Mail, Statistik oder Zahlung aus Migrationswert auslösen.",
+      "affectedFiles": [
+        "browser_test_merge_31042/sehvia-domain.js",
+        "browser_test_merge_31042/sehvia-app.js",
+        "browser_test_merge_31042/index.html",
+        "future status migration and reporting modules"
+      ],
+      "blockedActions": [
+        "kanonische Statusmigration",
+        "migrierte Abschlussstatistik",
+        "statusbasierte Dokument- oder Zahlungsableitung"
+      ],
+      "status": "READY FOR USER"
+    },
+    {
+      "id": "AQ-BILL-001",
+      "dateTime": "2026-08-22T11:09:12+02:00",
+      "originatingAgent": "Migration-/Approval-/QA-Gate-Agent",
+      "module": "Billing / Invoice / Correction Documents",
+      "exactDecision": "Welches System und Nummernschema sind für neue produktive Rechnungen, Stornorechnungen und Gutschriften maßgeblich, und wie wird nach historischen Papierkram-Nummern fortgesetzt?",
+      "whyNeeded": "Historische Nummern müssen unverändert reserviert bleiben. Ohne festgelegte Nummernhoheit können SehVia und externe Buchhaltung dieselbe Nummer vergeben oder Korrekturbelege falsch verknüpfen.",
+      "options": [
+        {
+          "id": "A",
+          "label": "Bestehende SehVia-Serie fortführen",
+          "description": "Alle historischen/gelöschten/stornierten Nummern reservieren und nächste freie Nummer transaktional in einer freigegebenen Serie vergeben."
+        },
+        {
+          "id": "B",
+          "label": "Neue Jahresserie",
+          "description": "Historische Nummern bleiben reserviert; ab freigegebenem Geschäftsjahr beginnt eine eindeutige Jahresfolge."
+        },
+        {
+          "id": "C",
+          "label": "Externe Buchhaltung nummernführend",
+          "description": "SehVia erhält endgültige Nummer ausschließlich bei erfolgreicher externer Finalisierung."
+        }
+      ],
+      "recommendedOption": {
+        "id": "A",
+        "rationale": "Auf Basis des vorliegenden Stands erscheint Papierkram als historische Importquelle und SehVia als künftige Arbeitsanwendung. Falls ein externes System weiterhin produktiv nummernführend ist, muss stattdessen C ausdrücklich freigegeben werden."
+      },
+      "risk": {
+        "priority": "P0",
+        "level": "CRITICAL",
+        "summary": "Doppelte, übersprungene oder wiederverwendete Rechnungsnummern und fehlerhafte Korrekturketten."
+      },
+      "scope": [
+        "neue Rechnungen nach Cutover",
+        "Papierkram-Rechnungen",
+        "Stornorechnungen",
+        "Gutschriften"
+      ],
+      "dataImpact": "Invoice-Identität, Nummernreservierung, Finalisierung, Korrekturbeziehungen und Dokument-Snapshots.",
+      "commercialLegalImpact": "Buchführung, Steuerprüfung und Korrektheit versandter Rechnungen.",
+      "technicalImpact": "Transaktionale Nummernvergabe, Unique Constraints, Idempotenz und immutable Invoice-Snapshots.",
+      "safeTemporaryImplementation": "Nur TEST-Nummern und Vorschauen; keine echte E-Mail, externe Buchung oder produktive Finalisierung.",
+      "affectedFiles": [
+        "browser_test_merge_31042/index.html",
+        "browser_test_merge_31042/sehvia-app.js",
+        "future billing numbering and migration modules"
+      ],
+      "blockedActions": [
+        "produktive Rechnungsfinalisierung",
+        "Vergabe echter Rechnungsnummern",
+        "produktiver Rechnungsversand"
+      ],
+      "status": "READY FOR USER"
+    },
+    {
+      "id": "AQ-PAY-001",
+      "dateTime": "2026-08-22T11:09:12+02:00",
+      "originatingAgent": "Migration-/Approval-/QA-Gate-Agent",
+      "module": "Payment / Invoice Migration / Open Items",
+      "exactDecision": "Sollen Papierkram-Felder zu bezahltem Betrag, letztem Bezahldatum und Rechnungsstatus eigenständige historische Payment-Transaktionen erzeugen oder nur Evidenz am Invoice-Snapshot bleiben?",
+      "whyNeeded": "Die Quelle enthält Aggregate, keine vollständige Transaktionsliste. Split-Rechnungen erzeugen mehrere Aufträge; eine Zahlung je Auftrag würde Geldflüsse vervielfachen.",
+      "options": [
+        {
+          "id": "A",
+          "label": "Nur Evidenz",
+          "description": "Quellbetrag, Status und Datum bleiben am Invoice-Snapshot; kein historisches Payment-Ledger."
+        },
+        {
+          "id": "B",
+          "label": "Eine Importzahlung je Rechnung",
+          "description": "Belegten Betrag einmal auf Invoice-Ebene read-only als IMPORTED_PAPIERKRAM buchen; keine Zahlungen je Split-Auftrag."
+        },
+        {
+          "id": "C",
+          "label": "Prüfen und selektiv importieren",
+          "description": "Eindeutige voll bezahlte Rechnungen nach Freigabe importieren; Teilzahlung, Mahnung, Split, Storno und Gutschrift bleiben bis Einzelfallprüfung offen."
+        }
+      ],
+      "recommendedOption": {
+        "id": "C",
+        "rationale": "Erlaubt aussagekräftige Historie, ohne aus Aggregaten erfundene Transaktionen zu erzeugen."
+      },
+      "risk": {
+        "priority": "P0",
+        "level": "CRITICAL",
+        "summary": "Doppelte Zahlungen, falsche offene Posten und fehlerhafte Kassenhistorie."
+      },
+      "scope": [
+        "Papierkram 2025/2026",
+        "259 bezahlte Quellrechnungen",
+        "Teilzahlung und Mahnung",
+        "39 Stornorechnungen",
+        "2 Gutschriften",
+        "15 Split-Rechnungen"
+      ],
+      "dataImpact": "Payment-Count, Datum, Betrag, Restbetrag, Invoice-Payment-Link und Split-Zuordnung.",
+      "commercialLegalImpact": "Buchführung, Mahnwesen, Kundensaldo und Kassenabgleich.",
+      "technicalImpact": "Invoice-basierter Payment-Import, Quellprovenienz, read-only Flag, Idempotenz und Reviewstatus.",
+      "safeTemporaryImplementation": "Keine Payment-Entität aus Papierkram erzeugen; Rohfelder vollständig erhalten und als nicht reconciled kennzeichnen.",
+      "affectedFiles": [
+        "papierkram_raw.json",
+        "papierkram-import-data.js",
+        "browser_test_merge_31042/sehvia-app.js",
+        "future payment migration and reconciliation modules"
+      ],
+      "blockedActions": [
+        "Materialisierung historischer Payments",
+        "produktive offene-Posten-Übernahme",
+        "historischer Kassenabgleich"
+      ],
+      "status": "READY FOR USER"
+    },
+    {
+      "id": "AQ-PAY-002",
+      "dateTime": "2026-08-22T11:09:12+02:00",
+      "originatingAgent": "Migration-/Approval-/QA-Gate-Agent",
+      "module": "House Visit / Fulfilment / Payment",
+      "exactDecision": "Darf Hausbesuch abgeschlossen automatisch sowohl Ausgeliefert als auch Bezahlt setzen, oder muss Zahlung mit Betrag und Zahlungsart ausdrücklich bestätigt werden?",
+      "whyNeeded": "Der aktuelle Spezialpfad koppelt Fulfilment und Payment. Ein abgeschlossener Besuch beweist bei Überweisung oder offenem Restbetrag keine Zahlung.",
+      "options": [
+        {
+          "id": "A",
+          "label": "Immer getrennte Aktionen",
+          "description": "Hausbesuch abgeschlossen setzt nur Übergabe; Zahlung wird separat gebucht."
+        },
+        {
+          "id": "B",
+          "label": "Automatisch bezahlt",
+          "description": "Jeder abgeschlossene Hausbesuch gilt unabhängig von Zahlungsart und Restbetrag als vollständig bezahlt."
+        },
+        {
+          "id": "C",
+          "label": "Eine Oberfläche, zwei Bestätigungen",
+          "description": "Übergabe und Zahlung erhalten werden getrennt aktiv bestätigt; Payment benötigt Betrag, Datum und Zahlungsart."
+        }
+      ],
+      "recommendedOption": {
+        "id": "C",
+        "rationale": "Bleibt im Außendienst schnell, trennt aber fachliche Nachweise und Audit."
+      },
+      "risk": {
+        "priority": "P0",
+        "level": "HIGH",
+        "summary": "Offene Beträge können fälschlich als bezahlt verschwinden."
+      },
+      "scope": [
+        "bestehende Hausbesuch-Aufträge",
+        "neue Hausbesuch-Aufträge",
+        "Bar, Karte und Überweisung",
+        "Anzahlung und Restbetrag"
+      ],
+      "dataImpact": "Fulfilment-Zeitpunkt, Payment-Transaktion, Restbetrag, Zahlungsart und Statushistorie.",
+      "commercialLegalImpact": "Kasse, Mahnwesen, Zahlungseingang und Quittung.",
+      "technicalImpact": "Getrennte Aktionen und operationIds; atomare Speicherung ausdrücklich ausgewählter Ergebnisse.",
+      "safeTemporaryImplementation": "Historischen Rohwert erhalten, aber kein kanonisches Payment allein aus house-visit-completed erzeugen; neue Logik nur im Testmodus.",
+      "affectedFiles": [
+        "browser_test_merge_31042/sehvia-domain.js",
+        "browser_test_merge_31042/sehvia-app.js",
+        "future house visit and payment modules"
+      ],
+      "blockedActions": [
+        "kanonische Hausbesuch-Payment-Migration",
+        "automatische Payment-Erzeugung bei Übergabe"
+      ],
+      "status": "READY FOR USER"
+    },
+    {
+      "id": "AQ-APPT-001",
+      "dateTime": "2026-08-22T11:09:12+02:00",
+      "originatingAgent": "Migration-/Approval-/QA-Gate-Agent",
+      "module": "Appointment / SimplyBook / Customer Sync",
+      "exactDecision": "Soll SehVia nach der Migration die fachlich führende Terminakte führen und SimplyBook synchronisieren, oder bleibt SimplyBook das allein maßgebliche Terminsystem; außerdem gilt ein providerseitiges Cancel+Rebook als verschobener bestehender Termin oder als zwei getrennte Termine?",
+      "whyNeeded": "Termine, Services, Units und Clients liegen primär beim Provider und werden nur zur Laufzeit geladen. Cancel+Rebook kann fachlich eine Verschiebung oder zwei Termine darstellen. Der aktuelle Kundenimport kann über E-Mail oder Telefonnummer zuordnen; das ist kein ausreichender Identitätsbeleg.",
+      "options": [
+        {
+          "id": "A",
+          "label": "SehVia führt die kanonische Terminakte",
+          "description": "Stabile interne Appointment-ID; SimplyBook als Adapter; Providerereignisse und Cancel+Rebook vollständig in ExternalSyncRecord und Audit erhalten."
+        },
+        {
+          "id": "B",
+          "label": "SimplyBook bleibt allein führend",
+          "description": "SehVia speichert eine read-only Projektion und Links; Terminänderung und Historie kommen ausschließlich vom Provider."
+        },
+        {
+          "id": "C",
+          "label": "Termincutover verschieben",
+          "description": "Providerdaten nur als Rohsnapshot archivieren; vorerst keine kanonische Appointment-Migration."
+        }
+      ],
+      "recommendedOption": {
+        "id": "A",
+        "rationale": "Ermöglicht stabile Historie und Anbieterwechsel, ohne Providerereignisse zu verbergen."
+      },
+      "risk": {
+        "priority": "P0",
+        "level": "HIGH",
+        "summary": "Doppelte oder verlorene Termine, falscher Kundenbezug und unvollständige Termin-zu-Auftrag-Historie."
+      },
+      "scope": [
+        "SimplyBook-Bookings",
+        "SimplyBook-Clients",
+        "Services und Events",
+        "Units und Provider",
+        "Customer- und Order-Links"
+      ],
+      "dataImpact": "Appointment-ID, Providerstatus, Reschedule-Historie, Customer-Link, Service/Location und sourceAppointmentId am Auftrag.",
+      "commercialLegalImpact": "Terminverbindlichkeit, Kundenkommunikation, Nachweis von Absage/No-show und Datenschutz bei Kundenzuordnung.",
+      "technicalImpact": "Kanonischer Appointment-Store, ExternalSyncRecord, idempotente Provideroperationen, Konflikt-/Retrylogik und Customer-Crosswalk.",
+      "safeTemporaryImplementation": "SimplyBook im Dry-Run nur lesen; vollständigen Providerexport sichern; keine Anlage, Änderung oder Absage senden; E-Mail/Telefon nur als Zuordnungsvorschlag.",
+      "affectedFiles": [
+        "browser_test_merge_31042/sehvia-app.js",
+        "future appointment provider customer sync and migration modules"
+      ],
+      "blockedActions": [
+        "produktiver Appointment-Cutover",
+        "automatische Provider-Cancel/Rebook-Zuordnung",
+        "automatische Customer-Zuordnung aus SimplyBook"
+      ],
+      "status": "READY FOR USER"
+    },
+    {
+      "id": "AQ-DOC-001",
+      "dateTime": "2026-08-22T11:09:12+02:00",
+      "originatingAgent": "Migration-/Approval-/QA-Gate-Agent",
+      "module": "Document / Invoice History / Retention",
+      "exactDecision": "Sollen 307 historische Papierkram-PDFs als unveränderliche, in SehVia verfügbare Originaldokumente mit Hash und Provenienz geführt werden oder ausschließlich in einem externen Archiv bleiben?",
+      "whyNeeded": "Dateiname, Pfad und Rohtext garantieren weder Binärvollständigkeit noch spätere Verfügbarkeit. Für historische Rekonstruktion muss feststehen, welches Dokument als Original gilt.",
+      "options": [
+        {
+          "id": "A",
+          "label": "Original-PDFs in SehVia übernehmen",
+          "description": "Binärdateien unverändert hashen, als historische Originale markieren und mit Invoice sowie Split-Aufträgen verknüpfen."
+        },
+        {
+          "id": "B",
+          "label": "Externes Archiv maßgeblich",
+          "description": "SehVia speichert Hash, Archivkennung und Metadaten; Verfügbarkeit und Backup liegen verbindlich im externen Archiv."
+        },
+        {
+          "id": "C",
+          "label": "Hybrid",
+          "description": "Ausgewählte Jahre/Belegarten binär übernehmen; übrige mit Hash/Locator extern lassen."
+        }
+      ],
+      "recommendedOption": {
+        "id": "A",
+        "rationale": "Ermöglicht vollständige historische Rekonstruktion, sofern datenschutzkonformer Speicher und Zugriff vorhanden sind."
+      },
+      "risk": {
+        "priority": "P1",
+        "level": "HIGH",
+        "summary": "Fehlende oder veränderte Belege verhindern historische Rekonstruktion und Nachweis."
+      },
+      "scope": [
+        "307 Papierkram-PDFs 2025/2026",
+        "zukünftige historische Belegimporte"
+      ],
+      "dataImpact": "Document-Count, PDF-Hash, Invoice/Order-Verknüpfung, Provenienz und Backupumfang.",
+      "commercialLegalImpact": "Belegaufbewahrung, Kunden-/Buchhaltungsnachweis, Datenschutz und Zugriffskontrolle.",
+      "technicalImpact": "Immutable Blob-/Document-Speicher, Hashprüfung und Mehrfachreferenz für Split-Aufträge.",
+      "safeTemporaryImplementation": "Roh-PDF-Verzeichnis read-only archivieren, SHA-256-Manifest erzeugen und nur Kopien verwenden; nichts verschieben oder überschreiben.",
+      "affectedFiles": [
+        "papierkram_import_2025_2026",
+        "papierkram_raw.json",
+        "papierkram-import-data.js",
+        "future document storage and migration modules"
+      ],
+      "blockedActions": [
+        "Document-Cutover historischer PDFs",
+        "Kennzeichnung eines Belegs als Original"
+      ],
+      "status": "READY FOR USER"
+    },
+    {
+      "id": "AQ-RET-001",
+      "dateTime": "2026-08-22T11:09:12+02:00",
+      "originatingAgent": "Migration-/Approval-/QA-Gate-Agent",
+      "module": "Retention / Recycle Bin / Customer / Order / Billing",
+      "exactDecision": "Welche Daten dürfen nach welcher fachlich/rechtlich freigegebenen Frist endgültig gelöscht werden, und welche Kunden-, Auftrags-, Refraktions-, Dokument-, Rechnungs-, Korrektur- und Zahlungsdaten müssen archiviert bleiben?",
+      "whyNeeded": "Aktuelle Pfade erlauben endgültige Löschung und OneDrive-Tombstones. Eine pauschale Regel kann notwendige Belege löschen oder personenbezogene Daten zu lange speichern.",
+      "options": [
+        {
+          "id": "A",
+          "label": "Nur Archivierung bis Policyfreigabe",
+          "description": "Kein Hard-Delete; operative Ausblendung nur per Soft-Delete."
+        },
+        {
+          "id": "B",
+          "label": "Eine feste Frist für alles",
+          "description": "Alle Entitäten werden nach einer einheitlichen vom Betrieb genannten Frist gelöscht."
+        },
+        {
+          "id": "C",
+          "label": "Entitätsspezifische Retention",
+          "description": "Frist und Löschvoraussetzung je Datenklasse; Finanzbelege, Nummernreservierungen und Audits bleiben referenziell geschützt."
+        }
+      ],
+      "recommendedOption": {
+        "id": "C",
+        "rationale": "Nach fachlicher, datenschutzrechtlicher und steuerlicher Prüfung; bis dahin Option A."
+      },
+      "risk": {
+        "priority": "P0",
+        "level": "CRITICAL",
+        "summary": "Irreversibler Verlust, falsche geräteübergreifende Löschung oder unzulässige Langzeitspeicherung."
+      },
+      "scope": [
+        "alle lokalen Daten",
+        "OneDrive-Daten",
+        "Recovery-Konflikte",
+        "Papierkorb",
+        "Papierkram-Belege",
+        "Backups"
+      ],
+      "dataImpact": "Hard-Delete, Archivstatus, Tombstones, Nummernreservierung, Anonymisierung und Finanzreferenzen.",
+      "commercialLegalImpact": "Datenschutz, Aufbewahrungspflichten, Belegnachweis und Betroffenenrechte; rechtliche Prüfung erforderlich.",
+      "technicalImpact": "Konfigurierbare Retention, referenzielle Schutzregeln, Berechtigungen, Audit und Anonymisierung statt Kaskadenlöschung.",
+      "safeTemporaryImplementation": "Hard-Delete und Tombstone-Propagation im Migrations-/Cutovermodus deaktivieren; kontrollierter Papierkorb, Nummern bleiben reserviert.",
+      "affectedFiles": [
+        "browser_test_merge_31042/sehvia-app.js",
+        "browser_test_merge_31042/index.html",
+        "future retention authorization persistence and sync modules"
+      ],
+      "blockedActions": [
+        "Hard-Delete",
+        "produktive Tombstone-Propagation",
+        "Löschung von finanziell referenzierten Datensätzen"
+      ],
+      "status": "READY FOR USER"
+    }
+  ]
+}

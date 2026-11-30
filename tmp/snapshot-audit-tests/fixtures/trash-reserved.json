@@ -1,0 +1,46 @@
+{
+  "orders": [
+    {
+      "id": "order-active",
+      "status": "completed",
+      "data": {
+        "fields": {
+          "orderNo": "A-00700",
+          "customerId": "customer-trash-test",
+          "customerNo": "K-00700"
+        }
+      }
+    },
+    {
+      "id": "order-trash",
+      "status": "recycle-bin",
+      "workflowStatus": "Papierkorb",
+      "recycleBin": {
+        "deletedAt": "2026-08-20T12:00:00.000Z",
+        "previousStatus": "completed",
+        "previousWorkflowStatus": "Auftragsbestätigung"
+      },
+      "data": {
+        "fields": {
+          "orderNo": "A-00701",
+          "customerId": "customer-trash-test",
+          "customerNo": "K-00700",
+          "workflowStatus": "Papierkorb"
+        }
+      }
+    }
+  ],
+  "customerMasters": [
+    {
+      "id": "customer-trash-test",
+      "customerNo": "K-00700",
+      "firstName": "Tara",
+      "lastName": "Papierkorb"
+    }
+  ],
+  "tombstones": {
+    "order-trash": {
+      "deletedAt": "2026-08-20T12:00:00.000Z"
+    }
+  }
+}

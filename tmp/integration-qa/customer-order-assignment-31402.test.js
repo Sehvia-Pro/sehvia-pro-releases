@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const root=path.resolve(__dirname,'../..');
+const source=fs.readFileSync(path.join(root,'browser_test_merge_31042/sehvia-app.js'),'utf8');
+
+const context={text:value=>value==null?'':String(value)};
+const sameCustomerSource=source.match(/^\s*function sameCustomer\([^\r\n]+$/m)?.[0];
+assert.ok(sameCustomerSource,'sameCustomer fehlt');
+vm.runInNewContext(sameCustomerSource+';this.sameCustomer=sameCustomer',context);
+const annika={customerNo:'K-00210',firstName:'Annika',lastName:'Steinmann',birth:'27.08.1980'};
+const beate={customerNo:'K-00210',firstName:'Beate',lastName:'Lauk',birth:'12.04.1970'};
+const annikaWithoutBirth={customerNo:'K-00210',firstName:'Annika',lastName:'Steinmann',birth:''};
+assert.equal(context.sameCustomer(annika,beate),false,'gleiche Kundennummer darf widersprechende Personen nicht verbinden');
+assert.equal(context.sameCustomer(annika,annikaWithoutBirth),true,'fehlendes Geburtsdatum darf dieselbe benannte Person nicht trennen');
+assert.match(source,/if\(group&&!sameCustomer\(group\.f,f\)&&!\(Array\.isArray\(order\.auditTrail\)/,'Kundenkartei muss widersprechende Auftragsidentität außer nach auditierter Nummernkorrektur abfangen');
+assert.match(source,/compatible\.length===1/,'nur genau ein eindeutiger alternativer Kundenstamm darf angezeigt werden');
+assert.match(source,/linkedMatch&&\(!master\|\|sameCustomer\(master,fields\)\|\|Array\.isArray\(order\.auditTrail\)/,'Druck- und Kundenaktionen müssen widersprechende Aufträge außer nach auditierter Nummernkorrektur ausschließen');
+assert.match(source,/same=order=>sameCustomer\(fieldsOf\(order\),customer\)/,'Reparaturübernahme muss die Kundenidentität statt nur die Kundennummer prüfen');
+console.log('customer-order-assignment-31402: ok');

@@ -1,0 +1,16 @@
+SehVia PRO – Demo-Edition 3.14.76
+
+Windows: ZIP entpacken und SehVia PRO starten.vbs
+doppelklicken. Das App-Fenster und die Desktop-Verknüpfung starten automatisch.
+
+Beim ersten Start „Kostenlos testen (Interaktive Demo mit Musterdaten)“ wählen.
+Mustermann Optik lädt fünf fiktive Kunden und drei Beispiel-Aufträge.
+Das obere Banner bietet „Demo-Daten zurücksetzen“ und „Jetzt Vollversion
+freischalten“. Für die Vollversion ist ein gültiger Lizenzschlüssel nötig. Diesen unter Einstellungen → Lizenz, Geräte & Updates eingeben.
+
+Im Demo-Modus keine echten Kundendaten eingeben. Papierkram-Übertragungen
+sind gesperrt. Mit dem richtigen OneDrive-Verschlüsselungspasswort kann ein
+Zweitgerät eine gültige Cloud-Lizenz übernehmen, wenn ein Geräteplatz frei ist.
+Ausdrucke tragen eine Demo-Kennzeichnung.
+
+Das vollständige Handbuch liegt im SehVia-PRO-Komplettpaket unter Anleitung.
