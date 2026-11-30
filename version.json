@@ -1,11 +1,11 @@
 {
-  "version": "3.14.103",
-  "releaseDate": "2026-11-29",
-  "releaseNotes": "Laufkunden-Sofortstart, schnellere Navigation und OneDrive-Abgleich bei ETag-Konflikten.",
+  "version": "3.14.104",
+  "releaseDate": "2026-11-30",
+  "releaseNotes": "Verbesserte Reaktionszeit in der Android-WebView und Update-Hinweis auf der Startseite.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "3A309B0ECE3EA684AA1C4969DF0B58C2519E629B161C950500F6B6B8BC2012FA",
-  "androidSha256": "EE6FDB50146AC5C7F0B9E09DFE1572BF2BC51D16859C9713F050E6E86F6BF015",
+  "packageSha256": "861320A5EDD0E7138A1ED726953E5AC75CFB953441B03BF6C3FC40A26688CAB0",
+  "androidSha256": "1A4647609210E7BA103C3C1A53BA412DD48C9AEC24C9890B74BC4DDFBB778A92",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "68951AE6BE7FA411A734422E22FF57CF099BB884F75A6779132A948A78D91A99"
+  "demoSha256": "E9C68111ED485122405C4D9E8C7B9844EF56EDCD6A223E7374E83EF2F9F1864E"
 }
