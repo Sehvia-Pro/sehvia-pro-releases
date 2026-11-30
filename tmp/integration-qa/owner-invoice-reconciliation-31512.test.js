@@ -1,0 +1,45 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const root=path.resolve(__dirname,'../../browser_test_merge_31042');
+const app=fs.readFileSync(path.join(root,'sehvia-app.js'),'utf8');
+const storage=fs.readFileSync(path.join(root,'sehvia-storage-service.js'),'utf8');
+const paper=fs.readFileSync(path.join(root,'papierkram-live.js'),'utf8');
+const ownerId='dd22b357-a27c-4e93-aa53-49f8edc7ab69';
+const ownerRaw='<div class="invoice-top-logo"></div><img class="invoice-qr" src="sehvia-invoice-qr.png"><img class="invoice-footer-logo" src="sehvia-invoice-footer.png">Bank: FYRST / Deutsche Bank AG';
+const start=app.indexOf('  const ownerInvoiceDocument=invoiceDocument;');
+const end=app.indexOf('  for (const name of [',start);
+assert.ok(start>0&&end>start,'Rechnungs-Routing vorhanden');
+let token='owner';
+const payloads={owner:{licenseId:ownerId,business:'Sehvia mobiler Optiker'},business:{licenseId:'other-id',business:'Sehvia mobiler Optiker'},other:{licenseId:'other-id',business:'Andere Optik'}};
+const ctx={invoiceDocument:()=>ownerRaw,localStorage:{getItem:()=>token},window:{SehViaLicense:{verify:async value=>{if(!payloads[value])throw Error('Signatur ungültig');return payloads[value]}}}};
+vm.runInNewContext(app.slice(start,end)+';this.output=invoiceDocumentForOutput;',ctx);
+ctx.invoiceDocument=()=>'<div>Fremdes White-Label-Rechnungslayout</div>';
+const gateStart=storage.indexOf('  async function verifyReconciliationLicense()');
+const gateEnd=storage.indexOf('  function applyReconciliationJournal(',gateStart);
+assert.ok(gateStart>0&&gateEnd>gateStart,'Bereinigungs-Lizenzprüfung vorhanden');
+const gate={window:ctx.window,localStorage:ctx.localStorage,RECON_LICENSE:ownerId};
+vm.runInNewContext(storage.slice(gateStart,gateEnd)+';this.verify=verifyReconciliationLicense;',gate);
+(async()=>{
+  for(const value of ['owner','business']){
+    token=value;
+    const html=await ctx.output({});
+    assert.match(html,/sehvia-invoice-footer\.png/);
+    assert.match(html,/sehvia-invoice-qr\.png/);
+    assert.match(html,/Bank: FYRST \/ Deutsche Bank AG/);
+    assert.match(html,/<img class="invoice-top-logo"/);
+    await gate.verify();
+  }
+  token='other';
+  assert.match(await ctx.output({}),/Fremdes White-Label-Rechnungslayout/);
+  await assert.rejects(gate.verify(),/nicht berechtigt/);
+  token='invalid';
+  assert.match(await ctx.output({}),/Fremdes White-Label-Rechnungslayout/);
+  await assert.rejects(gate.verify(),/Signatur ungültig/);
+  assert.match(paper,/reconcile\.textContent='Papierkram-Nummern & P00100-Bereinigung \(Vorschau & Start\)'/);
+  assert.match(paper,/actions\.append\(bulk\)/);
+  assert.match(paper,/actions\.append\(reconcile\)/);
+  console.log('PASS owner invoice, signed-license gate and Papierkram header action');
+})().catch(error=>{console.error(error);process.exitCode=1});

@@ -534,17 +534,26 @@
     return result;
   }
   function renderSyncReport(target, report, onlyIssues = false) {
+    const reconciliation=document.querySelector('#sehviaCustomerReconciliation');
+    if(reconciliation&&target.contains(reconciliation))document.querySelector('#papierkramLiveSettings')?.append(reconciliation);
     target.textContent = '';
     if (!report || report.account !== config().subdomain) return;
     const title = document.createElement('strong');
     title.textContent = 'Papierkram-Abgleich (Stand ' + new Date(report.syncedAt).toLocaleString('de-DE') + ')';
     target.append(title);
+    const actions=document.createElement('div');actions.className='actions';actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:10px 0';target.append(actions);
     const choices = report.ambiguousChoices || [];
     if (choices.length) {
       const bulk = document.createElement('button');bulk.type = 'button';bulk.className = 'btn primary';bulk.textContent = 'Alle empfohlenen Zuordnungen automatisch übernehmen';bulk.style.margin = '10px 0';
       bulk.onclick = async () => { bulk.disabled = true;try { const next = await applyRecommendedChoices();renderSyncReport(target, next, onlyIssues); } catch (error) { alert('Papierkram-Zuordnung fehlgeschlagen: ' + String(error?.message || error)); } finally { bulk.disabled = false; } };
-      target.append(bulk);
+      actions.append(bulk);
     }
+    if(window.sehviaStorageService?.verifyReconciliationLicense)void window.sehviaStorageService.verifyReconciliationLicense().then(()=>{
+      if(!target.isConnected||target.firstChild!==title||!actions.isConnected)return;
+      const reconcile=document.createElement('button');reconcile.type='button';reconcile.className='btn primary';reconcile.textContent='Papierkram-Nummern & P00100-Bereinigung (Vorschau & Start)';
+      reconcile.onclick=()=>window.sehviaOpenCustomerReconciliation?.(actions);
+      actions.append(reconcile);
+    }).catch(()=>{});
     for (const [label, entries] of [
       ['Neu verknüpft / aktualisiert', report.linked || []],
       ['Verknüpft (lokale Tablet-Nummer beibehalten)', report.keptLocal || []],
