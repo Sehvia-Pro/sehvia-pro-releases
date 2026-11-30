@@ -1,11 +1,11 @@
 {
-  "version": "3.14.111",
+  "version": "3.14.112",
   "releaseDate": "2026-11-30",
-  "releaseNotes": "Performance-Fix für verzögerte Entwurfsspeicherung, erneuerter Service-Worker-Cache und lizenzgeschützte Bereinigung direkt im Papierkram-Konflikthinweis.",
+  "releaseNotes": "Originales SehVia-Rechnungslayout für die signierte Inhaberlizenz wiederhergestellt; Papierkram-Bereinigung direkt im Abgleichkopf erreichbar.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "216AEEE10C852927CA2B72A2AD3E76EFE9759A0CE5379C96AD7263A280F7276C",
-  "androidSha256": "2B28F50E1A58CF322217C07A614FBF2AB609AB729A513491713AACA81ABBFEB4",
+  "packageSha256": "C9A2CF5484D701687884F72F6E1B13FF3086435753FAFE7F45CA584BC74102CF",
+  "androidSha256": "209CCC5374E077F7DBC6EA7C3D658EEA312642A7632E7BB1DF2E4E28E91CBC3B",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "9755130BDDB35125DC415764770E0BE2FCFE9A718F4C265FEC9387554D6ABF94"
+  "demoSha256": "3B9D117594D1926FDC02817383F4D2A7D297689131287BA5CFD3E4AE153D89E3"
 }
