@@ -364,22 +364,32 @@
   function paintCustomerStatuses() {
     const records=window.getOrders?.()||[];
     const ordersById=new Map(records.map(order=>[String(order.id),order]));
-    document.querySelectorAll('#customerOrdersBody tr').forEach(row=>{
+    const rows=[...document.querySelectorAll('#customerOrdersBody tr,#customerHistoryList .history-table tbody tr')];
+    let position=0;
+    const paintNext=()=>{
+    const end=Math.min(position+30,rows.length);
+    for(;position<end;position++){
+      const row=rows[position];
+      if(row.closest('#customerHistoryList')){
+        const id=row.querySelector('[data-history-open]')?.dataset.historyOpen,order=ordersById.get(String(id)),cell=row.querySelector('td:nth-child(4)');if(!order||!cell)continue;
+        let badge=cell.querySelector('.ux-status-badge');if(!badge){badge=document.createElement('span');badge.textContent=cell.textContent;cell.replaceChildren(badge)}
+        badge.className='ux-status-badge ux-tone-'+statusTone(order.workflowStatus||order.data?.fields?.workflowStatus,order);
+        continue;
+      }
       const id=row.querySelector('[data-customer-order-open],[data-unified-view],[data-history-open]')?.dataset.customerOrderOpen||row.querySelector('[data-unified-view]')?.dataset.unifiedView||row.querySelector('[data-history-open]')?.dataset.historyOpen;
-      const order=ordersById.get(String(id)), cell=row.querySelector('td:nth-child(4)'); if (!cell || !order) return;
+      const order=ordersById.get(String(id)), cell=row.querySelector('td:nth-child(4)'); if (!cell || !order) continue;
       let badge=cell.querySelector('.ux-status-badge');if (!badge) {badge=document.createElement('span');badge.className='ux-status-badge';badge.textContent=cell.textContent;cell.replaceChildren(badge)}
       badge.className='ux-status-badge ux-tone-'+statusTone(order.workflowStatus||order.data?.fields?.workflowStatus,order);
-    });
-    document.querySelectorAll('#customerHistoryList .history-table tbody tr').forEach(row=>{
-      const id=row.querySelector('[data-history-open]')?.dataset.historyOpen,order=ordersById.get(String(id)),cell=row.querySelector('td:nth-child(4)');if (!order || !cell) return;
-      let badge=cell.querySelector('.ux-status-badge');if (!badge) {badge=document.createElement('span');badge.textContent=cell.textContent;cell.replaceChildren(badge)}
-      badge.className='ux-status-badge ux-tone-'+statusTone(order.workflowStatus||order.data?.fields?.workflowStatus,order);
-    });
+    }
+    if(position<rows.length)requestAnimationFrame(paintNext);
+    };
+    requestAnimationFrame(paintNext);
   }
   function installSyncIndicator() {
     const header=$('.top'); if (!header || $('#uxSyncIndicator')) return;const indicator=document.createElement('span');indicator.id='uxSyncIndicator';indicator.className='ux-sync-indicator';header.querySelector('#autosaveStatus')?.before(indicator);
     window.addEventListener('online',updateSyncIndicator);window.addEventListener('offline',updateSyncIndicator);window.addEventListener('sehvia-storage-ready',updateSyncIndicator);window.addEventListener('sehvia-licence-activated',updateSyncIndicator);window.addEventListener('sehvia-onedrive-status',updateSyncIndicator);setInterval(updateSyncIndicator,10000);updateSyncIndicator();
   }
+  let panelSyncToken=0;
   function sync(panel = $('.panel.active')?.id || 'dashboard') {
     if (!panel) return;
     if (workflowPanels.includes(panel) && !workflowSnapshot) workflowSnapshot=captureWorkflowSnapshot();
@@ -389,9 +399,13 @@
     document.querySelectorAll('.ux-nav').forEach(button => { const active=button.dataset.uxArea===area; button.classList.toggle('active',active); button.setAttribute('aria-current',active?'page':'false'); });
     renderWorkflow(panel);
     if (panel==='product') renderLastSupply();
-    if (panel==='customerHistory' || panel==='customer') paintCustomerStatuses();
-    updateSyncIndicator();
-    if (panel==='dashboard') window.sehviaUxRenderToday?.();
+    const token=++panelSyncToken;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+      if(token!==panelSyncToken||$('.panel.active')?.id!==panel)return;
+      if(panel==='customerHistory'||panel==='customer')paintCustomerStatuses();
+      updateSyncIndicator();
+      if(panel==='dashboard')window.sehviaUxRenderToday?.();
+    },0)));
   }
   function init() {
     if ($('#sehviaUxShellStyle')) return;

@@ -6,7 +6,7 @@
   const DB_STORE = 'kv';
   const LAST_KEY = 'sehviaFullBackupLastAtV1';
   const CATALOG_KEY = 'sehviaFullCatalogSnapshotV1';
-  const VERSION = window.SehViaInstalledVersion || '3.14.117';
+  const VERSION = window.SehViaInstalledVersion || '3.14.118';
   const $ = id => document.getElementById(id);
   let busy = false;
 
