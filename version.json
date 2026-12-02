@@ -1,11 +1,11 @@
 {
-  "version": "3.14.115",
-  "releaseDate": "2026-11-30",
-  "releaseNotes": "Manueller Papierkram-Entwurfsversand für noch ungesendete Aufträge; sichtbare Status- und Fehlermeldungen; erste verfügbare Zahlungsbedingung als Fallback.",
+  "version": "3.14.116",
+  "releaseDate": "2026-12-02",
+  "releaseNotes": "Fehlerbehebungen für Papierkram-Vorschau, Buttons und Speicherpfade; bereinigte Funktionen und schnellere Suche und Listen.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "3DA69C98BBFA740A0E11E39E65321E14722674F4247D3D472F8AE28440B5655F",
-  "androidSha256": "2B680C95D0E5AC02328E5DCA554B8FD0488BEC85700A45389C9B953975F5FC11",
+  "packageSha256": "BBD5B5D0CD53D11431A29A5B352FD5E21B858ACE4DF05A132CB3F9A95C4B8855",
+  "androidSha256": "79216C98F892E26A724442B50F0DC185D9E88EBAA82ED718FACC8468D87B2715",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "B97EC644D51077F8CB66E2B0229442D35EAAEF96F955C0FEE7863056461CD8C3"
+  "demoSha256": "A49C75CC1A49B4AFC2579747C9B4DC53E7748FA952FC7A9F0098A0DA57803206"
 }
