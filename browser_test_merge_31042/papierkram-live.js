@@ -747,8 +747,21 @@
     });
   };
   let observedUiTimer = 0;
-  const observer = new MutationObserver(() => { clearTimeout(observedUiTimer); observedUiTimer = setTimeout(() => { observedUiTimer = 0; updateObservedUi(); }, 250); });
-  observer.observe(document.body, { childList: true, subtree: true });
+  const observedUiRoots = new WeakSet();
+  const scheduleObservedUi = () => { clearTimeout(observedUiTimer); observedUiTimer = setTimeout(() => { observedUiTimer = 0; requestAnimationFrame(updateObservedUi); }, 250); };
+  const observeUiRoots = () => {
+    ['#settings', '#customer', '#customerMasterOverlay', '#orderOverviewOverlay', '#houseVisitOverlay'].forEach(selector => {
+      const root = document.querySelector(selector);
+      if (!root || observedUiRoots.has(root)) return;
+      observedUiRoots.add(root);
+      new MutationObserver(scheduleObservedUi).observe(root, { childList: true, subtree: true });
+      scheduleObservedUi();
+    });
+  };
+  new MutationObserver(records => {
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 && /^(customerMasterOverlay|orderOverviewOverlay|houseVisitOverlay)$/.test(node.id)))) observeUiRoots();
+  }).observe(document.body, { childList: true });
+  observeUiRoots();
   addPChoice(document.querySelector('#customerNo'));
   window.addEventListener('sehvia-storage-ready', () => { if (localStorage.getItem('sehviaDemoModeV1')!=='1' && config().token && (!localStorage.getItem('sehviaAccountingModeV1') || localStorage.getItem('sehviaAccountingModeV1')==='papierkram')) void sync(true).catch(error => console.warn('Papierkram-Live-Abgleich:', error?.message || error)); }, { once: true });
   if (window.sehviaStorageReady && localStorage.getItem('sehviaDemoModeV1')!=='1' && config().token && (!localStorage.getItem('sehviaAccountingModeV1') || localStorage.getItem('sehviaAccountingModeV1')==='papierkram')) void sync(true).catch(error => console.warn('Papierkram-Live-Abgleich:', error?.message || error));

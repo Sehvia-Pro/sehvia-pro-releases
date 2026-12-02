@@ -1,11 +1,11 @@
 {
-  "version": "3.14.116",
+  "version": "3.14.117",
   "releaseDate": "2026-12-02",
-  "releaseNotes": "Fehlerbehebungen für Papierkram-Vorschau, Buttons und Speicherpfade; bereinigte Funktionen und schnellere Suche und Listen.",
+  "releaseNotes": "Tablet-Performance: DOM-Observer begrenzt, inaktive Panels ausgeblendet und Android-WebView mit Hardware-Beschleunigung und normalem Asset-Cache.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "BBD5B5D0CD53D11431A29A5B352FD5E21B858ACE4DF05A132CB3F9A95C4B8855",
-  "androidSha256": "79216C98F892E26A724442B50F0DC185D9E88EBAA82ED718FACC8468D87B2715",
+  "packageSha256": "FEAAD82C98E9EA2D86DA1A58BBC0C2D23130FF9CA9D8D625598D11F6C9B93838",
+  "androidSha256": "2D91841BC8427451ACA34FF7136D790ECD4D942B23938B2B4988F88BD909A344",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "A49C75CC1A49B4AFC2579747C9B4DC53E7748FA952FC7A9F0098A0DA57803206"
+  "demoSha256": "A83C9A8348726D70B3E124B13E098E66D8324C6C8E5F13263901F9278D25B8CB"
 }

@@ -30,6 +30,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import android.widget.FrameLayout;
+import android.view.View;
 import android.util.Base64;
 
 import java.io.File;
@@ -84,6 +85,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         rootView = new FrameLayout(this);
         webView = new WebView(this);
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         rootView.addView(webView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(rootView);
 
@@ -96,8 +98,8 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.116");
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.117");
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.setWebChromeClient(new WebChromeClient() {
@@ -132,8 +134,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.116");
+        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.117");
     }
 
     @Override
@@ -233,6 +234,8 @@ public class MainActivity extends Activity {
                         if (!"https".equals(url.getProtocol()) || url.getHost().isEmpty() || url.getUserInfo() != null)
                             throw new IllegalArgumentException("Nur HTTPS-Update-Adressen erlaubt");
                         connection = (HttpURLConnection) url.openConnection();
+                        connection.setUseCaches(false);
+                        connection.setRequestProperty("Cache-Control", "no-cache");
                         connection.setInstanceFollowRedirects(false);
                         connection.setConnectTimeout(6000);
                         connection.setReadTimeout(8000);
