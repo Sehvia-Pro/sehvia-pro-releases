@@ -1,11 +1,11 @@
 {
-  "version": "3.14.118",
+  "version": "3.14.119",
   "releaseDate": "2026-12-02",
-  "releaseNotes": "Kundenhistorie startet mit 25 kompakten Karten und lädt Details erst beim Öffnen; Navigations-Statusarbeiten laufen nach dem ersten Bild in kleinen Schritten.",
+  "releaseNotes": "Tablet: aktueller schneller Web-Core in der Android-APK; PNG-Assets verlustfrei optimiert.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "274220F6792018CE33E6B3B85351F58983D497616E8AC499A53CA4FB24E6FA1E",
-  "androidSha256": "22079141731A78DF67208957E113F51F8DAF1A7CCD4D679C465C1484D63A7039",
+  "packageSha256": "71E7F93D778771E548C0A9069E2ADAF82531A65301E1B698E591BCF2DAB22621",
+  "androidSha256": "90B2816FEF29DE5FDEB917E199D5C7259CF152DFE3CB4EF31F4E7545F96A3DED",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "BED26C3FE844BCC7DBD4E4C9CFE9E30D225C5812EB1FFBF1C88551299A023127"
+  "demoSha256": "62B71ECC24ABE1E8AC3B58FAD87CDEAC11071D50FAFD1753017B1440C973DDEC"
 }
