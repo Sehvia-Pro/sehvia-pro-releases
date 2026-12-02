@@ -20,7 +20,7 @@
       return Array.isArray(records) ? records.filter(item => ['R','L'].includes(item.eye) && zones.includes(item.zone) && typeof item.finding === 'string') : [];
     } catch { return []; }
   }
-  function write(records) { field().value = JSON.stringify(records); render(); }
+  function write(records) { field().value = JSON.stringify(records); field().dispatchEvent(new Event('change', { bubbles: true })); render(); }
   function point(zone) {
     const hour = Number.parseInt(zone,10);
     if (Number.isInteger(hour) && hour >= 1 && hour <= 12) {
@@ -101,7 +101,7 @@
     overlay.querySelector('[data-cl-close]').onclick = () => overlay.remove();
     overlay.querySelectorAll('[data-cl-print]').forEach(button => button.onclick = () => {
       const choice = button.dataset.clPrint; overlay.remove();
-      if (choice === 'invoice') { window.sehviaOpenContactInvoice?.(id ?? (typeof currentOrderId !== 'undefined' ? currentOrderId : null)); return; }
+      if (choice === 'invoice') { const orderId=id ?? (typeof currentOrderId !== 'undefined' ? currentOrderId : null); if (!orderId || (typeof getOrders === 'function' && !getOrders().some(order => String(order.id) === String(orderId)))) { alert('Bitte den Kontaktlinsenauftrag zuerst speichern.'); return; } if (typeof window.sehviaOpenInvoice !== 'function') { alert('Die Rechnungsansicht ist nicht verfügbar.'); return; } window.sehviaOpenInvoice(orderId); return; }
       if (choice === 'bag') { if (typeof prepareClOrder === 'function') prepareClOrder(); print(typeof contactPrintHtml === 'function' ? contactPrintHtml() : ''); return; }
       const html = choice === 'pass' ? passHtml() : choice === 'receipt' ? receiptHtml() : followupHtml(); if (html) print(html);
     });

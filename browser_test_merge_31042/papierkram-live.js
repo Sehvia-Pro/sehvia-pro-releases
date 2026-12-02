@@ -574,6 +574,7 @@
       if(!target.isConnected||target.firstChild!==title||!actions.isConnected)return;
       const reconcile=document.createElement('button');reconcile.type='button';reconcile.className='btn primary';reconcile.textContent='Papierkram-Nummern & P00100-Bereinigung (Vorschau & Start)';
       reconcile.dataset.sehviaReconciliationOpen='1';
+      reconcile.onclick=event=>{event.preventDefault();event.stopPropagation();if(typeof window.sehviaOpenCustomerReconciliation==='function')window.sehviaOpenCustomerReconciliation();else alert('Die Nummern-Bereinigung ist noch nicht bereit. Bitte die Einstellungen erneut öffnen.')};
       actions.append(reconcile);
     }).catch(()=>{});
     for (const [label, entries] of [
@@ -710,9 +711,12 @@
       retry.textContent = 'Jetzt nachholen / Sync';
       retry.onclick = async () => {
         retry.disabled = true;
-        const result = await finalize(id);
-        if (result.state === 'pending') alert('Papierkram-Übertragung noch offen: ' + result.message);
-        if (typeof renderOrders === 'function') renderOrders();
+        try {
+          const result = await finalize(id);
+          if (result.state === 'pending') alert('Papierkram-Übertragung noch offen: ' + result.message);
+          if (typeof renderOrders === 'function') renderOrders();
+        } catch (error) { alert('Papierkram-Übertragung fehlgeschlagen: ' + String(error?.message || error)); }
+        finally { retry.disabled = false; }
       };
       row.cells[row.cells.length - 1]?.append(' ', retry);
     });
