@@ -10,10 +10,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <title>SehVia PRO – Offline</title>
-<script src="sehvia-domain.js?v=314.119"></script>
-<script src="sehvia-recovery.js?v=314.119"></script>
-<script src="sehvia-storage-service.js?v=314.119"></script>
-<script src="sehvia-invoice-cockpit-core.js?v=314.119"></script>
+<script src="sehvia-domain.js?v=314.120"></script>
+<script src="sehvia-recovery.js?v=314.120"></script>
+<script src="sehvia-storage-service.js?v=314.120"></script>
+<script src="sehvia-invoice-cockpit-core.js?v=314.120"></script>
 <style id="sehvia-statistics-cockpit-runtime-31201">#sehviaCoreIntegrationPanel{display:none!important;pointer-events:none!important}html[data-sehvia-recovery-mode="false"] #sehviaRecoveryOverlay,html[data-sehvia-recovery-mode="false"] #sehviaRecoveryOpen,#sehviaRecoveryOverlay[hidden],#sehviaRecoveryOpen[hidden]{display:none!important;pointer-events:none!important}.near-crossword-classic{display:inline-block;max-width:none;text-align:left;font-family:Arial,sans-serif}.near-crossword-classic h4{margin:0 0 .65em;border-bottom:.12em double #111;padding-bottom:.3em}.near-crossword-layout{display:flex;align-items:flex-start;gap:1.4em}.near-crossword-grid{grid-template-columns:repeat(9,1.65em);flex:0 0 auto}.near-crossword-grid span{position:relative;width:1.65em;height:1.65em;background:#fff}.near-crossword-grid span.block{background:#111}.near-crossword-grid small{position:absolute;left:.12em;top:.08em;font-size:.45em;font-weight:700;line-height:1}.near-crossword-clues{display:grid;grid-template-columns:1fr 1fr;gap:1em;min-width:30em}.near-crossword-clues h5{margin:0 0 .25em;font-size:1em}.near-crossword-clues ol{margin:0;padding-left:1.6em}.near-crossword-clues li{margin:.18em 0;line-height:1.25}@media(max-width:700px){.near-crossword-layout{display:block}.near-crossword-clues{margin-top:1em;min-width:24em}}</style>
 <style id="sehvia-touch-response">button,a,input,select,textarea,[role="button"],.nav-btn,.tab-btn,.btn,.card,label{touch-action:manipulation}button:active,.btn:active,[role="button"]:active{transform:scale(.985)}</style>
 <style id="sehvia-android-paint-response">html.sehvia-tablet-android .pv-blur,html.sehvia-tablet-android .pv-soft,html.sehvia-tablet-android .pv-sideblur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}html.sehvia-tablet-android .pv-focus,html.sehvia-tablet-android .pv-focus-area,html.sehvia-tablet-android .pv-zone-guide{transition:none!important}html.sehvia-tablet-android .dashboard-kpi{box-shadow:none!important}</style>
@@ -902,7 +902,7 @@ function initCustomerSpeech(){let customer=$('#customer');if(!customer||$('#cust
  function prismText(side,fields=null,checks=null){const enabled=fields?prismEnabled(side,fields,checks):prismEnabled(side);if(!enabled)return '–';const strength=fields?fields[side+'Prism']:val(side+'Prism'),base=fields?fields[side+'PrismBase']:val(side+'PrismBase');return [strength?strength+' Δ':'Prismenstärke fehlt',base!==''&&base!=null?'Basis '+base+'°':'Basis fehlt'].join(' · ')}
  function validatePrismFields(){let valid=true;['r','l'].forEach(side=>{const state=prismSideState(side),strength=$('#'+side+'Prism'),base=$('#'+side+'PrismBase');strength.required=state.enabled;base.required=state.enabled;strength.setCustomValidity(state.enabled&&!(state.strengthPresent&&Number.isFinite(state.strength)&&state.strength>0)?'Bitte eine Prismenstärke größer 0 eintragen.':'');base.setCustomValidity(state.enabled&&!(state.basePresent&&Number.isFinite(state.base)&&Number.isInteger(state.base)&&state.base>=0&&state.base<=359)?'Bitte die Basislage als ganze Gradzahl von 0 bis 359 eintragen.':'');if(!state.valid)valid=false});return valid}
  function syncPrismFields(){['r','l'].forEach(side=>{const enabled=prismEnabled(side),fields=$('#'+side+'PrismFields'),toggle=$('#'+side+'PrismEnabled');if(fields)fields.hidden=!enabled;if(toggle)toggle.setAttribute('aria-expanded',enabled?'true':'false')});validatePrismFields()}
- function initPrismFields(){installPrismInputs();['r','l'].forEach(side=>{$('#'+side+'PrismEnabled')?.addEventListener('change',()=>{syncPrismFields();autosave();refreshPrintData()});[side+'Prism',side+'PrismBase'].forEach(id=>$('#'+id)?.addEventListener('input',()=>{validatePrismFields();autosave();refreshPrintData()}))});syncPrismFields()}
+ function initPrismFields(){installPrismInputs();let prismTimer=0;['r','l'].forEach(side=>{$('#'+side+'PrismEnabled')?.addEventListener('change',()=>{syncPrismFields();autosave();refreshPrintData()});[side+'Prism',side+'PrismBase'].forEach(id=>$('#'+id)?.addEventListener('input',()=>{clearTimeout(prismTimer);prismTimer=setTimeout(()=>{validatePrismFields();schedulePrintDataRefresh()},250)}))});syncPrismFields()}
 
  installPrismInputs();
 
@@ -973,7 +973,7 @@ function visionOptotypeSvg(symbol,sizePx){
 }
 function setOptotypeMode(mode){if(!['letters','numbers','e','landolt','children'].includes(mode))return;optotypeMode=mode;letters()}
 function balancedFive(){return [...pool].sort(()=>Math.random()-.5).slice(0,5)}
-function drawOptotypes(){let first=currentOptotypes.slice(0,symbolsShown),second=rowsShown===2?nextOptotypes.slice(0,symbolsShown):[];$('#letters').innerHTML='<div class="optotype-row primary">'+first.map(x=>visionOptotypeSvg(x,currentPrimarySize)).join('')+'</div>'+(second.length?'<div class="optotype-row secondary">'+second.map(x=>visionOptotypeSvg(x,currentSecondarySize)).join('')+'</div>':'');$('#letters').setAttribute('aria-label',(optotypeMode==='letters'?'Sloan-Zeichen':'Orientierende '+optotypeMode+'-Zeichen')+', Visus '+levels[level]+': '+first.join(', ')+(second.length?'; nächste Stufe '+second.join(', '):''));let needed=Math.ceil(symbolsShown*.6);$('#shownInfo').textContent=currentLineValid?(rowsShown===2?'Obere Reihe bewerten: Anzahl der fünf korrekt erkannten Zeichen auswählen. Die untere Reihe zeigt die nächste Stufe.':'Obere Reihe bewerten: Anzahl der fünf korrekt erkannten Zeichen auswählen.'):'Teilreihe mit '+symbolsShown+' Zeichen: Ab '+needed+' richtigen Zeichen geht es zur nächsten Stufe. Das Ergebnis wird als Teilreihe gekennzeichnet.';if(optotypeMode!=='letters')$('#acuityValidity').textContent='Orientierende Zeichenart; keine normierte ETDRS-Fünferreihe.';$$('#scoreButtons button').forEach((b,i)=>{b.hidden=i>symbolsShown;b.disabled=i>symbolsShown;b.setAttribute('aria-label',i+' von '+symbolsShown+' Zeichen korrekt')})}
+function drawOptotypes(){let first=currentOptotypes.slice(0,symbolsShown),second=rowsShown===2?nextOptotypes.slice(0,symbolsShown):[],host=$('#letters');if(!host.querySelector('.optotype-slot'))host.innerHTML='<div class="optotype-row primary">'+Array(5).fill('<span class="optotype-slot"></span>').join('')+'</div><div class="optotype-row secondary">'+Array(5).fill('<span class="optotype-slot"></span>').join('')+'</div>';const paint=(row,symbols,size)=>{row.style.display=symbols.length?'':'none';[...row.children].forEach((slot,index)=>{const symbol=symbols[index];slot.style.display=symbol?'':'none';if(!symbol)return;const key=optotypeMode+'|'+symbol;if(slot.dataset.optotypeKey!==key){slot.innerHTML=visionOptotypeSvg(symbol,1);slot.dataset.optotypeKey=key}const svg=slot.firstElementChild,dimension=size+'px';if(svg.style.width!==dimension){svg.style.width=dimension;svg.style.height=dimension;svg.style.flex='0 0 '+dimension}})};paint(host.querySelector('.optotype-row.primary'),first,currentPrimarySize);paint(host.querySelector('.optotype-row.secondary'),second,currentSecondarySize);host.setAttribute('aria-label',(optotypeMode==='letters'?'Sloan-Zeichen':'Orientierende '+optotypeMode+'-Zeichen')+', Visus '+levels[level]+': '+first.join(', ')+(second.length?'; nächste Stufe '+second.join(', '):''));let needed=Math.ceil(symbolsShown*.6);$('#shownInfo').textContent=currentLineValid?(rowsShown===2?'Obere Reihe bewerten: Anzahl der fünf korrekt erkannten Zeichen auswählen. Die untere Reihe zeigt die nächste Stufe.':'Obere Reihe bewerten: Anzahl der fünf korrekt erkannten Zeichen auswählen.'):'Teilreihe mit '+symbolsShown+' Zeichen: Ab '+needed+' richtigen Zeichen geht es zur nächsten Stufe. Das Ergebnis wird als Teilreihe gekennzeichnet.';if(optotypeMode!=='letters')$('#acuityValidity').textContent='Orientierende Zeichenart; keine normierte ETDRS-Fünferreihe.';$$('#scoreButtons button').forEach((b,i)=>{b.hidden=i>symbolsShown;b.disabled=i>symbolsShown;b.setAttribute('aria-label',i+' von '+symbolsShown+' Zeichen korrekt')})}
 function letters(){const choices=optotypeMode==='letters'?balancedFive():optotypeMode==='numbers'?['2','3','4','5','6','7','8','9']:optotypeMode==='children'?['Haus','Stern','Kreis','Dreieck','Herz']:['0','1','2','3','0','1','2','3'];currentOptotypes=[...choices].sort(()=>Math.random()-.5).slice(0,5);nextOptotypes=[...choices].sort(()=>Math.random()-.5).slice(0,5);updateDistanceControl()}
 function normalizedTestDistanceCm(){let input=$('#testDistance'),cm=Number(input.value);if(cm>0&&cm<=10){cm*=100;input.value=String(cm)}if(!Number.isFinite(cm))cm=400;cm=Math.min(1000,Math.max(50,cm));return cm}
 let currentPrimarySize=20,currentSecondarySize=16;
@@ -1232,7 +1232,7 @@ function workflowOf(o){try{let api=sehviaDomain();if(api)return api.getWorkflowS
 function displayWorkflowOf(o){return canonicalLegacyStatusLabel(workflowOf(o))}
 function publicNumberOf(o){let f=o?.data?.fields||{};return f.orderNo||f.quoteNo||f.draftNo||''}
 let ordersVisibleLimit=50,ordersViewKey='';
-function renderOrders(){let q=(val('orderSearch')||'').toLowerCase(),sf=val('statusFilter'),sort=val('orderSort')||'created-desc',openOnly=$('#openBalanceOnly').checked,created=o=>String(o.createdAt||o.data?.fields?.date||o.completedAt||o.updatedAt||''),list=getOrders().filter(o=>{let f=o.data?.fields||{},text=[publicNumberOf(o),f.firstName,f.lastName].join(' ').toLowerCase(),st=workflowOf(o);return (!window.sehviaOperationalAllowedOrderIds||window.sehviaOperationalAllowedOrderIds.has(String(o.id)))&&(!q||text.includes(q))&&(!sf||st===sf)&&(!openOnly||Number(f.balance)>0)}).sort((a,b)=>(sort==='created-asc'?1:-1)*created(a).localeCompare(created(b))),body=$('#ordersBody');const viewKey=[q,sf,sort,openOnly].join('|');if(viewKey!==ordersViewKey){ordersVisibleLimit=50;ordersViewKey=viewKey}body.innerHTML='';$('#ordersEmpty').hidden=list.length>0;list.slice(0,ordersVisibleLimit).forEach(o=>{let f=o.data?.fields||{},draft=!sehviaDomain()?.isRegularOrder(o),st=displayWorkflowOf(o),tr=document.createElement('tr');tr.innerHTML=`<td><strong>${esc(st)}</strong></td><td>${esc(created(o).slice(0,10))}</td><td>${esc(publicNumberOf(o))}</td><td>${esc([f.firstName,f.lastName].filter(Boolean).join(' '))}</td><td>${esc(f.glassesType)}</td><td>${money(Number(f.totalPrice))}${parseEuroInput(f.discountAmount)>0?`<br><small>Gutschein/Gutschrift −${money(parseEuroInput(f.discountAmount))}<br>${esc(f.discountNote)}</small>`:``}</td><td>${money(Number(f.balance))}</td><td><button class="btn secondary" data-open="${o.id}">${draft?'Weiterbearbeiten':'Bearbeiten'}</button> <button class="btn secondary" data-duplicate="${o.id}">Duplizieren</button> <button class="btn secondary" data-status="${o.id}">Status</button> <button class="btn secondary" data-print="${o.id}">Drucken</button> <button class="btn secondary" data-delete="${o.id}">Löschen</button></td>`;body.append(tr)});$$('[data-open]').forEach(b=>b.onclick=()=>openCompleted(b.dataset.open,false));$$('[data-duplicate]').forEach(b=>b.onclick=()=>duplicateOrder(b.dataset.duplicate));$$('[data-print]').forEach(b=>b.onclick=()=>openCompleted(b.dataset.print,true));$$('[data-delete]').forEach(b=>b.onclick=()=>deleteCompleted(b.dataset.delete));$$('[data-status]').forEach(b=>b.onclick=()=>changeStatus(b.dataset.status));let more=$('#ordersLoadMore');if(!more){more=document.createElement('button');more.id='ordersLoadMore';more.type='button';more.className='btn secondary';body.closest('table')?.after(more)}more.hidden=list.length<=ordersVisibleLimit;more.textContent='Weitere laden (+'+Math.min(50,Math.max(0,list.length-ordersVisibleLimit))+')';more.onclick=()=>{ordersVisibleLimit+=50;renderOrders()};updateBackupStatus()}
+function renderOrders(){let q=(val('orderSearch')||'').toLowerCase(),sf=val('statusFilter'),sort=val('orderSort')||'created-desc',openOnly=$('#openBalanceOnly').checked,created=o=>String(o.createdAt||o.data?.fields?.date||o.completedAt||o.updatedAt||''),list=getOrders().filter(o=>{let f=o.data?.fields||{},text=[publicNumberOf(o),f.firstName,f.lastName].join(' ').toLowerCase(),st=workflowOf(o);return (!window.sehviaOperationalAllowedOrderIds||window.sehviaOperationalAllowedOrderIds.has(String(o.id)))&&(!q||text.includes(q))&&(!sf||st===sf)&&(!openOnly||Number(f.balance)>0)}).sort((a,b)=>(sort==='created-asc'?1:-1)*created(a).localeCompare(created(b))),body=$('#ordersBody');const viewKey=[q,sf,sort,openOnly].join('|');if(viewKey!==ordersViewKey){ordersVisibleLimit=50;ordersViewKey=viewKey}$('#ordersEmpty').hidden=list.length>0;body.innerHTML=list.slice(0,ordersVisibleLimit).map(o=>{let f=o.data?.fields||{},draft=!sehviaDomain()?.isRegularOrder(o),st=displayWorkflowOf(o);return `<tr><td><strong>${esc(st)}</strong></td><td>${esc(created(o).slice(0,10))}</td><td>${esc(publicNumberOf(o))}</td><td>${esc([f.firstName,f.lastName].filter(Boolean).join(' '))}</td><td>${esc(f.glassesType)}</td><td>${money(Number(f.totalPrice))}${parseEuroInput(f.discountAmount)>0?`<br><small>Gutschein/Gutschrift −${money(parseEuroInput(f.discountAmount))}<br>${esc(f.discountNote)}</small>`:``}</td><td>${money(Number(f.balance))}</td><td><button class="btn secondary" data-open="${o.id}">${draft?'Weiterbearbeiten':'Bearbeiten'}</button> <button class="btn secondary" data-duplicate="${o.id}">Duplizieren</button> <button class="btn secondary" data-status="${o.id}">Status</button> <button class="btn secondary" data-print="${o.id}">Drucken</button> <button class="btn secondary" data-delete="${o.id}">Löschen</button></td></tr>`;}).join('');$$('[data-open]').forEach(b=>b.onclick=()=>openCompleted(b.dataset.open,false));$$('[data-duplicate]').forEach(b=>b.onclick=()=>duplicateOrder(b.dataset.duplicate));$$('[data-print]').forEach(b=>b.onclick=()=>openCompleted(b.dataset.print,true));$$('[data-delete]').forEach(b=>b.onclick=()=>deleteCompleted(b.dataset.delete));$$('[data-status]').forEach(b=>b.onclick=()=>changeStatus(b.dataset.status));let more=$('#ordersLoadMore');if(!more){more=document.createElement('button');more.id='ordersLoadMore';more.type='button';more.className='btn secondary';body.closest('table')?.after(more)}more.hidden=list.length<=ordersVisibleLimit;more.textContent='Weitere laden (+'+Math.min(50,Math.max(0,list.length-ordersVisibleLimit))+')';more.onclick=()=>{ordersVisibleLimit+=50;renderOrders()};updateBackupStatus()}
 const renderOrdersDomainBase=renderOrders;renderOrders=function(){renderOrdersDomainBase();let errors=getOrders().filter(order=>order?.domainConsistencyError),host=$('#orderConsistencyNotice');if(!host){host=document.createElement('div');host.id='orderConsistencyNotice';host.className='notice warn';host.hidden=true;$('#ordersBody')?.closest('div')?.before(host)}if(errors.length){host.hidden=false;host.innerHTML='<strong>Auftragskonsistenz prüfen</strong><br>'+errors.length+' Vorgang'+(errors.length===1?' enthält':'e enthalten')+' einen unbekannten oder widersprüchlichen Status und wurde nicht automatisch überschrieben. Bitte den Statusdialog öffnen und bewusst korrigieren.'}else host.hidden=true};
 const duplicateCustomerFields=['salutation','lastName','firstName','birth','phone','email','street','houseNo','postalCode','city','customerNo','careHomeName','careHomeContact','careHomePhone','careHomeEmail','legalGuardianName','legalGuardianPhone','legalGuardianEmail','legalGuardianNote','powerOfAttorneyName','powerOfAttorneyPhone','powerOfAttorneyEmail','powerOfAttorneyNote'];
 const duplicateRxFields=['correction','rSph','rCyl','rAxis','rAdd','rPd','rH','lSph','lCyl','lAxis','lAdd','lPd','lH','hsa','panto','wrapAngle','frameLensWidth','frameLensHeight','readingDistance','visionPreference'];
@@ -2080,7 +2080,7 @@ renderProductQuickSummary();
 </script>
 <script>
 window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=false;
-window.SEHVIA_CORE_RUNTIME_DISABLED='statistics-cockpit-3.14.119';
+window.SEHVIA_CORE_RUNTIME_DISABLED='statistics-cockpit-3.14.120';
 const nearClassicCrosswordSamples=[
   {title:'Klassisches Kreuzworträtsel – Alltag',grid:['...#.....','.#...#.#.','.....#...','##...#...','...#.....','.#...#.#.','.....#...','...#...##','.....#...'],across:['1 Gegenteil von dunkel','4 Sitzmöbel für eine Person','7 Tageszeit nach dem Mittag','9 Gefrorenes Wasser','11 Gegenteil von fern'],down:['1 Jahreszeit nach dem Sommer','2 Gerät zum Lesen der Uhrzeit','3 Kleines Gewässer','5 Gegenteil von alt','8 Farbe des Himmels']},
   {title:'Klassisches Kreuzworträtsel – Natur',grid:['....#....','.#.....#.','...#.....','.....#...','##.....##','...#.....','.....#...','.#.....#.','....#....'],across:['1 Baumfrucht mit Schale','5 Fließendes Gewässer','7 Blühende Gartenpflanze','10 Niederschlag im Winter','12 Großes stehendes Gewässer'],down:['1 Tier mit rotem Fell','2 Tagesbeginn','4 Starker Luftzug','6 Grünes Blattgewächs','9 Heller Himmelskörper']},
@@ -2145,10 +2145,10 @@ $('#newNearSample').addEventListener('click',applyNearPresentationExactScale);
 applyNearOptotypeExactScale();
 applyNearPresentationExactScale();
 </script>
-<script src="sehvia-commerce-core.js?v=314.119"></script>
-<script src="sehvia-app.js?v=314.119"></script>
-<script src="sehvia-employees.js?v=314.119"></script>
-<!-- Reparaturgrundlage bleibt aktiv: sehvia-core.js?v=314.119, sehvia-core-adapter.js?v=314.119 und sehvia-core-integration.js?v=314.119 bleiben als APK-Assets erhalten, werden jedoch bewusst nicht geladen. -->
+<script src="sehvia-commerce-core.js?v=314.120"></script>
+<script src="sehvia-app.js?v=314.120"></script>
+<script src="sehvia-employees.js?v=314.120"></script>
+<!-- Reparaturgrundlage bleibt aktiv: sehvia-core.js?v=314.120, sehvia-core-adapter.js?v=314.120 und sehvia-core-integration.js?v=314.120 bleiben als APK-Assets erhalten, werden jedoch bewusst nicht geladen. -->
 <script id="sehvia-prism-contact-workflow">
 (()=>{
  const workflowSteps={glasses:[['customer','Kundendaten'],['needs','Anamnese'],['vision','Visus'],['screenTests','Zusatztests'],['refraction','Refraktion'],['product','Produkt und Preis'],['finish','Abschluss']],contact:[['customer','Kundendaten'],['contactLenses','Kontaktlinsen und Preis'],['finish','Abschluss']]};
@@ -2181,25 +2181,25 @@ applyNearPresentationExactScale();
  if(typeof orderConfirmationPdfHtml==='function'){const confirmationPdfBase=orderConfirmationPdfHtml;orderConfirmationPdfHtml=function(order){const output=confirmationPdfBase(order),fields=order?.data?.fields||{},checks=order?.data?.checks||{};if(fields.glassesType==='Kontaktlinsen')return output;const doc=new DOMParser().parseFromString(output,'text/html'),section=[...doc.querySelectorAll('.section')].find(node=>node.textContent.includes('Mess- und Bestellwerte')),table=section?.nextElementSibling;if(!table?.matches('table'))return output;const rows=[...table.querySelectorAll('tr')];rows[0]?.insertAdjacentHTML('beforeend','<th>Prisma</th><th>Basis</th>');['r','l'].forEach((side,index)=>{const enabled=prismEnabled(side,fields,checks),row=rows[index+1];row?.insertAdjacentHTML('beforeend','<td>'+esc(enabled?(fields[side+'Prism']||'–')+' Δ':'–')+'</td><td>'+esc(enabled?(fields[side+'PrismBase']||'–')+'°':'–')+'</td>')});const style=doc.querySelector('style');if(style)style.textContent+='\n.section+table{font-size:12px}';return '<!doctype html>'+doc.documentElement.outerHTML};orderConfirmationPdfHtml.__sehviaPrism=true}
 })();
 </script>
-<script src="sehvia-statistics-core.js?v=314.119"></script>
-<script src="sehvia-statistics-cockpit.js?v=314.119"></script>
-<script src="sehvia-diagnostics.js?v=314.119"></script>
-<script src="papierkram-live.js?v=314.119"></script>
-<script src="sehvia-full-backup.js?v=314.119"></script>
-<script src="sehvia-glass-availability.js?v=314.119"></script>
-<script src="sehvia-ux-shell.js?v=314.119"></script>
-<script src="sehvia-white-label.js?v=314.119"></script>
-<script src="sehvia-accounting-bridge.js?v=314.119"></script>
-<script src="sehvia-license.js?v=314.119"></script>
-<script src="sehvia-deployment.js?v=314.119"></script>
-<script src="sehvia-app-update.js?v=314.119"></script>
-<script src="sehvia-demo.js?v=314.119"></script>
-<script src="sehvia-privacy.js?v=314.119"></script>
-<script src="sehvia-frames.js?v=314.119"></script>
-<script src="sehvia-gkv.js?v=314.119"></script>
-<script src="sehvia-customer-import.js?v=314.119"></script>
-<script src="sehvia-cl-followup.js?v=314.119"></script>
-<script src="sehvia-tablet-performance.js?v=314.119"></script>
-<script src="sehvia-multi-glasses.js?v=314.119"></script>
+<script src="sehvia-statistics-core.js?v=314.120"></script>
+<script src="sehvia-statistics-cockpit.js?v=314.120"></script>
+<script src="sehvia-diagnostics.js?v=314.120"></script>
+<script src="papierkram-live.js?v=314.120"></script>
+<script src="sehvia-full-backup.js?v=314.120"></script>
+<script src="sehvia-glass-availability.js?v=314.120"></script>
+<script src="sehvia-ux-shell.js?v=314.120"></script>
+<script src="sehvia-white-label.js?v=314.120"></script>
+<script src="sehvia-accounting-bridge.js?v=314.120"></script>
+<script src="sehvia-license.js?v=314.120"></script>
+<script src="sehvia-deployment.js?v=314.120"></script>
+<script src="sehvia-app-update.js?v=314.120"></script>
+<script src="sehvia-demo.js?v=314.120"></script>
+<script src="sehvia-privacy.js?v=314.120"></script>
+<script src="sehvia-frames.js?v=314.120"></script>
+<script src="sehvia-gkv.js?v=314.120"></script>
+<script src="sehvia-customer-import.js?v=314.120"></script>
+<script src="sehvia-cl-followup.js?v=314.120"></script>
+<script src="sehvia-tablet-performance.js?v=314.120"></script>
+<script src="sehvia-multi-glasses.js?v=314.120"></script>
 
 </body></html>

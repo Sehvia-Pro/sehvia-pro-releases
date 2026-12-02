@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.119");
+        settings.setUserAgentString(settings.getUserAgentString() + " SehViaAndroid/3.14.120");
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.setWebChromeClient(new WebChromeClient() {
@@ -134,7 +134,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.119");
+        webView.loadUrl("file:///android_asset/www/index.html?appVersion=3.14.120");
     }
 
     @Override

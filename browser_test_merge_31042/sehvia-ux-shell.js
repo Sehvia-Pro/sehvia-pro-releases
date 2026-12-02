@@ -21,11 +21,13 @@
   };
   let orderTab = 'all', activeSettingsTab = 'business', lastPanel = '', adviceFromOrder = false, workflowDirty = false, workflowSnapshot = null;
   const mainViewStamps = new Map();
+  const orderViewVersions = new WeakMap();
+  let nextOrderViewVersion = 0;
   const mainViewStamp = panel => {
     const records = window.getOrders?.() || [];
-    const orders = records.map(order => { const fields=order.data?.fields||{},activity=order.employeeActivity||[];return [order.id,order.updatedAt,order.status,order.workflowStatus,fields.orderNo,fields.firstName,fields.lastName,fields.glassesType,fields.totalPrice,fields.balance,fields.discountAmount,fields.discountNote,order.domainConsistencyError?.code,activity[activity.length-1]?.timestamp] });
+    if (!orderViewVersions.has(records)) orderViewVersions.set(records, ++nextOrderViewVersion);
     const filters = panel === 'orders' ? [$('#orderSearch')?.value,$('#statusFilter')?.value,$('#orderSort')?.value,$('#openBalanceOnly')?.checked,orderTab] : [$('#businessCustomerSearch')?.value,new Date().toISOString().slice(0,10),window.sehviaStorageService?.getCustomersSync?.().length];
-    return JSON.stringify([orders,filters]);
+    return JSON.stringify([orderViewVersions.get(records),filters]);
   };
   window.sehviaMainViewNeedsRender = panel => !mainViewStamps.has(panel) || mainViewStamps.get(panel) !== mainViewStamp(panel);
 
