@@ -206,7 +206,25 @@
     style.textContent='html.sehvia-tablet-android .pv-blur,html.sehvia-tablet-android .pv-soft,html.sehvia-tablet-android .pv-sideblur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}html.sehvia-tablet-android .pv-focus,html.sehvia-tablet-android .pv-focus-area,html.sehvia-tablet-android .pv-lens-vignette,html.sehvia-tablet-android .order-start-dialog,html.sehvia-tablet-android .dashboard-tile,html.sehvia-tablet-android .customer-card,html.sehvia-tablet-android #frameList .resultbox{box-shadow:none!important}html.sehvia-tablet-android .order-start-overlay,html.sehvia-tablet-android .customer-card{filter:none!important}@supports(content-visibility:auto){html.sehvia-tablet-android .panel:not(.active),html.sehvia-tablet-android .ux-settings-pane[hidden],html.sehvia-tablet-android .order-start-overlay[hidden]{content-visibility:hidden;contain-intrinsic-size:0 0}}';
     style.textContent+='@supports(content-visibility:auto){html.sehvia-tablet-android #orders,html.sehvia-tablet-android #finance,html.sehvia-tablet-android #simplyBook,html.sehvia-tablet-android #inventory,html.sehvia-tablet-android #business{content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 800px}html.sehvia-tablet-android #business #statusBoard,html.sehvia-tablet-android #business #attentionList,html.sehvia-tablet-android #business #expectedPaymentsSection,html.sehvia-tablet-android #inventory #frameList{content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 320px}}';
     style.textContent+='@media screen{html.sehvia-tablet-android .pv-cloud,html.sehvia-tablet-android .pv-legend-blur i{filter:none!important}html.sehvia-tablet-android .pv-sideblur{transition-property:clip-path,opacity!important}@supports(content-visibility:auto){html.sehvia-tablet-android body:not(.vision-fullscreen) main .panel:not(#vision):not(#customer),html.sehvia-tablet-android :is(#customerHistoryList,#existingCustomerPickerResults,#frameList,#attentionList,#statusBoard,#expectedPaymentsSection,.customer-list,.table-wrap){content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 480px}html.sehvia-tablet-android :is(#customerHistoryList .customer-card,#frameList .resultbox){content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 110px}}}';
+    style.textContent+='@media screen{html.sehvia-tablet-android [data-sehvia-touch-pressed]{outline:3px solid #e97824!important;outline-offset:-3px;transition:none!important}html.sehvia-tablet-android :is(.btn,.ux-nav,.ux-tabs button,.dashboard-tile,.order-type-card,button):active{transform:none!important;filter:none!important}}';
     document.head.append(style);
+    let pressed=null;
+    const releasePress=event=>{
+      if(!pressed||(event.pointerId!=null&&event.pointerId!==pressed.id))return;
+      pressed.control.removeAttribute('data-sehvia-touch-pressed');
+      pressed=null;
+    };
+    document.addEventListener('pointerdown',event=>{
+      if(event.pointerType!=='touch'||!event.isPrimary)return;
+      const control=event.target.closest?.('button,[role="button"],.btn');
+      if(!control||control.matches('.ux-nav,:disabled,[aria-disabled="true"]'))return;
+      pressed?.control.removeAttribute('data-sehvia-touch-pressed');
+      pressed={control,id:event.pointerId};
+      control.setAttribute('data-sehvia-touch-pressed','');
+    },{capture:true,passive:true});
+    document.addEventListener('pointerup',releasePress,{capture:true,passive:true});
+    document.addEventListener('pointercancel',releasePress,{capture:true,passive:true});
+    window.addEventListener('blur',releasePress);
   }
   document.addEventListener('click',event=>{
     const control=event.target.closest?.('button,a,[role="button"],[data-panel],[data-to],.btn,.card');if(!control)return;
