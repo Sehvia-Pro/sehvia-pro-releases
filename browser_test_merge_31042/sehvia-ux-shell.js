@@ -24,7 +24,7 @@
   const orderViewVersions = new WeakMap();
   let nextOrderViewVersion = 0;
   const mainViewStamp = panel => {
-    const records = window.getOrders?.() || [];
+    const records = panel === 'orders' && typeof orderCache !== 'undefined' && Array.isArray(orderCache) ? orderCache : window.getOrders?.() || [];
     if (!orderViewVersions.has(records)) orderViewVersions.set(records, ++nextOrderViewVersion);
     const filters = panel === 'orders' ? [$('#orderSearch')?.value,$('#statusFilter')?.value,$('#orderSort')?.value,$('#openBalanceOnly')?.checked,orderTab] : [$('#businessCustomerSearch')?.value,new Date().toISOString().slice(0,10),window.sehviaStorageService?.getCustomersSync?.().length];
     return JSON.stringify([orderViewVersions.get(records),filters]);
@@ -257,14 +257,16 @@
     [['all','Alle'],['open','Offen / Entwurf'],['ordered','Bestellt'],['production','Fertigung'],['done','Abgeschlossen'],['trash','Papierkorb']].forEach(([id,label]) => tabs.append(makeButton(label,event => {
       if (id==='trash') { $('#orderRecycleBinButton')?.click(); return; }
       orderTab=id; tabs.querySelectorAll('button').forEach(button => button.setAttribute('aria-selected',button.dataset.uxOrderTab===id?'true':'false'));
+      const previousRow=$('#ordersBody tr');
       const filter=$('#statusFilter'), balance=$('#openBalanceOnly'); if (filter) { filter.value=''; filter.dispatchEvent(new Event('change',{bubbles:true})); } if (balance) balance.checked=false;
+      if (previousRow && !previousRow.isConnected) return;
       if (typeof window.renderOrders==='function') window.renderOrders(); else applyOrderTab();
     })));
     [...tabs.children].forEach((button,i) => { button.dataset.uxOrderTab=['all','open','ordered','production','done','trash'][i]; button.setAttribute('role','tab'); });
     panel.querySelector('h1').after(tabs); tabs.firstElementChild.setAttribute('aria-selected','true');
     const batch = $('#printGlassesPassBatch'); if (batch) { batch.textContent = 'Brillenpässe gesammelt drucken'; tabs.after(batch); }
     const toolbar=panel.querySelector('.toolbar'); if (toolbar) { toolbar.classList.add('ux-orders-toolbar'); const advanced=document.createElement('details'); advanced.className='ux-start-more'; advanced.innerHTML='<summary>Weitere Filter und Sortierung</summary><div class="toolbar"></div>'; toolbar.after(advanced); ['statusFilter','orderSort','openBalanceOnly'].forEach(id=>{const control=$('#'+id); if (control) advanced.querySelector('.toolbar').append(control.closest('.field,.check')||control); }); }
-    const table = $('#ordersBody'); if (table) {let pending=0;new MutationObserver(() => {clearTimeout(pending);pending=setTimeout(()=>{pending=0;mainViewStamps.set('orders',mainViewStamp('orders'));decorateOrderRows();applyOrderTab()},250)}).observe(table,{childList:true});}
+    const table = $('#ordersBody'); if (table) {let pending=0;new MutationObserver(() => {clearTimeout(pending);mainViewStamps.set('orders',mainViewStamp('orders'));pending=setTimeout(()=>{pending=0;decorateOrderRows();applyOrderTab()},250)}).observe(table,{childList:true});}
     decorateOrderRows(); applyOrderTab();
   }
   function applyOrderTab() {
@@ -372,9 +374,10 @@
     host.textContent='🟡 Sync einrichten';host.title='OneDrive oder Lizenz ist noch nicht vollständig eingerichtet';
   }
   function paintCustomerStatuses() {
+    const rows=[...document.querySelectorAll('#customerOrdersBody tr,#customerHistoryList .history-table tbody tr')];
+    if(!rows.length)return;
     const records=window.getOrders?.()||[];
     const ordersById=new Map(records.map(order=>[String(order.id),order]));
-    const rows=[...document.querySelectorAll('#customerOrdersBody tr,#customerHistoryList .history-table tbody tr')];
     let position=0;
     const paintNext=()=>{
     const end=Math.min(position+30,rows.length);
