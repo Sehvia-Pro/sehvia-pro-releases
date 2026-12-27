@@ -35,7 +35,7 @@
   async function set(key,value){try{await putVerified(key,value);if(localStorage.getItem(key)!==null)localStorage.removeItem(key);if(key===PAPER_KEY)paperCache=value;return value}catch(error){mode='localStorage';lastError=String(error?.message||error);localStorage.setItem(key,JSON.stringify(value));if(key===PAPER_KEY)paperCache=value;return value}}
   async function remove(key){if(!window.indexedDB){localStorage.removeItem(key);verified.delete(key);paperCache=null;mode='localStorage';return}try{await deleteIdb(key);if(await readIdb(key)!==undefined)throw new Error('IndexedDB-Löschprüfung fehlgeschlagen.');await deleteIdb(key+META_SUFFIX);localStorage.removeItem(key);verified.delete(key);if(key===PAPER_KEY)paperCache=null;mode='indexeddb'}catch(error){mode='localStorage';lastError=String(error?.message||error);throw error}}
   function searchIndex(list){const rows=list.map(item=>[item.id||item.customerNo||'',item.customerNo||'',item.firstName||'',item.lastName||'',item.company||'',item.city||'',item.phone||'',item.email||'',item.updatedAt||'']);const mark=fingerprint(rows);return{version:1,revision:mark.length+'-'+mark.hash,rows}}
-  function storeIndex(list){const index=searchIndex(list),raw=JSON.stringify(index);if((INDEX_KEY.length+raw.length)*2>=150*1024)localStorage.removeItem(INDEX_KEY);else localStorage.setItem(INDEX_KEY,raw);customerIndex=index;return index}
+  function storeIndex(list,index=searchIndex(list)){const raw=JSON.stringify(index);if((INDEX_KEY.length+raw.length)*2>=150*1024)localStorage.removeItem(INDEX_KEY);else localStorage.setItem(INDEX_KEY,raw);customerIndex=index;return index}
   async function verifyReconciliationLicense(){const payload=await window.SehViaLicense?.verify(localStorage.getItem('sehviaLicenseCodeV1')||'');if(payload?.licenseId!==RECON_LICENSE&&payload?.business!=='Sehvia mobiler Optiker')throw new Error('Die aktive, signierte Lizenz ist für diese Bereinigung nicht berechtigt.');return payload}
   function applyReconciliationJournal(journal){for(const [key,entry] of Object.entries(journal?.local||{})){const current=localStorage.getItem(key);if(current!==entry.before&&current!==entry.after)throw new Error('Lokaler Speicher wurde inzwischen geändert: '+key);if(entry.after===null)localStorage.removeItem(key);else localStorage.setItem(key,entry.after)}}
   async function reconcileCustomers(plan){
@@ -94,13 +94,15 @@
       }
       let lean=await readVerified(CUSTOMER_KEY);if(lean===undefined){if(await readIdb(RECON_DONE)!==undefined||await readIdb(SNAPSHOT_KEY)!==undefined)throw new Error('Kundenstamm fehlt in IndexedDB; geschützten Snapshot prüfen.');return rememberCustomers([])}
       if(!Array.isArray(lean))throw new Error('IndexedDB-Kundenstamm hat ein ungültiges Format.');
-      let list=hydrateMedia(lean,await readIdb(MEDIA_KEY)||{});
-      if(Object.keys(splitMedia(list).media).length&&await readIdb(MEDIA_KEY)===undefined)await writeCustomerPair(list);
+      const media=await readIdb(MEDIA_KEY);
+      let list=hydrateMedia(lean,media||{});
+      if(media===undefined&&Object.keys(splitMedia(list).media).length&&await readIdb(MEDIA_KEY)===undefined)await writeCustomerPair(list);
       if(!Array.isArray(list))throw new Error('IndexedDB-Kundenstamm hat ein ungültiges Format.');
       rememberCustomers(list);verified.add(CUSTOMER_KEY);mode='indexeddb';
       const journal=await readIdb(RECON_JOURNAL);if(journal){applyReconciliationJournal(journal);await deleteIdb(RECON_JOURNAL)}
       const done=await readIdb(RECON_DONE);reconciliationDone=!!done;reconciliationReferences=done?.references||[];
-      if(getCustomerIndex().revision!==searchIndex(list).revision)storeIndex(list);
+      const index=searchIndex(list);
+      if(getCustomerIndex().revision!==index.revision)storeIndex(list,index);
       return list;
     }catch(error){mode='localStorage';lastError=String(error?.message||error);if(await readIdb(RECON_DONE)!==undefined)throw error;if(raw!==null){try{return rememberCustomers(JSON.parse(localStorage.getItem(CUSTOMER_KEY)||raw))}catch{return rememberCustomers([])}}throw error}
   })();return customerInit}

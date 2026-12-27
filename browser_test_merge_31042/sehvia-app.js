@@ -898,9 +898,13 @@
     const status = order => typeof workflowOf === 'function' ? workflowOf(order) : (order?.workflowStatus || fields(order).workflowStatus || order?.status || '');
     const orders = all.filter(order => isCountedOrder(order));
     const terminal = new Set(['Ausgeliefert','Bezahlt','Storniert']);
-    const openOrders = orders.filter(order => !terminal.has(status(order)));
-    const readyOrders = openOrders.filter(order => status(order) === 'Abholbereit');
-    const paymentOrders = orders.filter(order => !['Bezahlt','Storniert'].includes(status(order)) && Math.max(0,Number(fields(order).balance) || 0) > .004);
+    const openOrders = [], readyOrders = [], paymentOrders = [];
+    orders.forEach(order => {
+      const current = status(order);
+      if (!terminal.has(current)) openOrders.push(order);
+      if (current === 'Abholbereit') readyOrders.push(order);
+      if (!['Bezahlt','Storniert'].includes(current) && Math.max(0,Number(fields(order).balance) || 0) > .004) paymentOrders.push(order);
+    });
     const customers = readOnlyCustomerCandidates();
     return {all,orders,openOrders,readyOrders,paymentOrders,customers,balance:paymentOrders.reduce((sum,order)=>sum+Math.max(0,Number(fields(order).balance)||0),0),status,fields};
   }
