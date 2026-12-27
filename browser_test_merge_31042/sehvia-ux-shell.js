@@ -323,11 +323,19 @@
     const norm=value=>String(value||'').toLocaleLowerCase('de').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const row=(label,action)=>{const button=makeButton(label,event=>{results.hidden=true;input.value='';action(event);}); results.append(button);};
     const group=(label,items,format,open)=>{if (!items.length) return; const heading=document.createElement('h3');heading.textContent=label;results.append(heading);items.slice(0,6).forEach(item=>row(format(item),event=>open(item,event)));};
+    const firstMatches=(items,matches)=>{
+      const hits=[];
+      for(const item of items){
+        if(matches(item))hits.push(item);
+        if(hits.length===6)break;
+      }
+      return hits;
+    };
     const render=()=>{
       const query=norm(input.value.trim()); results.textContent=''; if (query.length<2) { results.hidden=true; return; }
-      const sources=window.sehviaUxSearchSources, customers=(sources?.customers?.()||[]).filter(item=>norm([item.firstName,item.lastName,item.customerNo].join(' ')).includes(query));
-      const orders=(window.getOrders?.()||[]).filter(item=>{const f=item.data?.fields||{};return norm([f.firstName,f.lastName,f.orderNo,f.draftNo,f.quoteNo].join(' ')).includes(query)});
-      const appointments=(sources?.appointments?.()||[]).filter(item=>norm([item.client,item.id,item.phone,item.email].join(' ')).includes(query));
+      const sources=window.sehviaUxSearchSources, customers=firstMatches(sources?.customers?.()||[],item=>norm([item.firstName,item.lastName,item.customerNo].join(' ')).includes(query));
+      const orders=firstMatches(window.getOrders?.()||[],item=>{const f=item.data?.fields||{};return norm([f.firstName,f.lastName,f.orderNo,f.draftNo,f.quoteNo].join(' ')).includes(query)});
+      const appointments=firstMatches(sources?.appointments?.()||[],item=>norm([item.client,item.id,item.phone,item.email].join(' ')).includes(query));
       group('Kunden',customers,item=>[item.customerNo,[item.firstName,item.lastName].filter(Boolean).join(' ')].filter(Boolean).join(' · '),(item,event)=>sources.openCustomer(item,event));
       group('Aufträge',orders,item=>{const f=item.data?.fields||{};return [f.orderNo||f.draftNo||f.quoteNo,[f.firstName,f.lastName].filter(Boolean).join(' ')].filter(Boolean).join(' · ')},item=>sources?.openOrder(item.id));
       group('Termine',appointments,item=>[item.start?.date,item.start?.time,item.client].filter(Boolean).join(' · '),item=>sources.openAppointment(item.id));
