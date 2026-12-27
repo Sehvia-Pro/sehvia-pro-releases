@@ -1,11 +1,11 @@
 {
-  "version": "3.14.123",
+  "version": "3.14.124",
   "releaseDate": "2026-12-27",
-  "releaseNotes": "Die Kundenhistorie löst im Hintergrund keine fortlaufenden Aktualisierungen mehr aus. Bestandskunden in Seiten mit 30 Treffern, gebündelte Anzeigeaktualisierungen und erweiterte Tablet-Diagnose.",
+  "releaseNotes": "Android-Tablet: Schaltflächen zeigen bereits beim Berühren eine sichtbare Rückmeldung. Beim Loslassen oder Abbrechen verschwindet die Markierung.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "39877FB8228F54BCBF90A3C35F5211F2AB8DFA61456C1B4207CF40EDFA7072E7",
-  "androidSha256": "100AACC3DD0123F406688503D665475856FC5A5DC2DAD42E9182F59A212B3AA3",
+  "packageSha256": "0348BBC77BE6EA0124E0B0BEC21A64FCF18D703B8D1527F73AC71F533DE1951C",
+  "androidSha256": "22DB879D8F334D19D38BC3C35434BF145DAAE050422C75D4A8DEFD8CD925B879",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "7422200965CD1B57F64CD75D8DB6F6C5F8DAFB0381B2C00C0BB5880D1A49BEBD"
+  "demoSha256": "AA0E7075DCE29C1C717C9021412DEC38AB7459DC77F386A831CD8F0B662BCBC4"
 }
