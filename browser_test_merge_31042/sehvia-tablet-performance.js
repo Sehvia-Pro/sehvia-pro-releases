@@ -9,7 +9,41 @@
   const DIAGNOSTICS_KEY = 'sehviaTechnicalDiagnosticsV1';
   const AUTO_SNAPSHOT = /^sehviaAutoSnapshotV1:(\d{13})$/;
   const MAX_DIAGNOSTICS = 50;
-  const samples = [];
+  const samples = [], longTasks=[], timedClicks=[];
+  const domCount=()=>document.getElementsByTagName?.('*').length??null;
+  const observePerformance=(type,receive)=>{
+    try{
+      if(!window.PerformanceObserver?.supportedEntryTypes?.includes(type))return false;
+      const observer=new PerformanceObserver(list=>list.getEntries().forEach(receive));
+      observer.observe(type==='event'?{type,durationThreshold:16}:{type});
+      return true;
+    }catch{return false}
+  };
+  const longTaskSupport=observePerformance('longtask',entry=>{
+    if(entry.duration<=50)return;
+    longTasks.push({startMs:Math.round(entry.startTime),durationMs:Math.round(entry.duration)});
+    if(longTasks.length>20)longTasks.shift();
+  });
+  const eventTimingSupport=observePerformance('event',entry=>{
+    if(entry.name!=='click')return;
+    const sample=timedClicks.find(item=>Math.abs(item.stamp-entry.startTime)<1);
+    if(!sample)return;
+    sample.jsMs=+(entry.processingEnd-entry.processingStart).toFixed(2);
+    sample.inputDelayMs=+(entry.processingStart-entry.startTime).toFixed(2);
+    sample.timing='event';
+  });
+  function clickElement(control){
+    const parts=[];
+    for(let node=control;node?.tagName&&parts.length<8;node=node.parentElement){
+      const tag=node.tagName.toLowerCase();
+      if(node.id&&/^[a-zA-Z][a-zA-Z_-]{0,60}$/.test(node.id)){parts.unshift(tag+'#'+node.id);break}
+      const attr=Array.from(node.attributes||[]).find(a=>a.name.startsWith('data-'));
+      let index=1;
+      for(let sibling=node.previousElementSibling;sibling;sibling=sibling.previousElementSibling)index++;
+      parts.unshift(tag+(attr?'['+attr.name+']':'')+':nth-child('+index+')');
+    }
+    return parts.join(' > ');
+  }
   let compactionPromise = null;
 
   function storageBlocks() {
@@ -131,11 +165,11 @@
   }
   function diagnosis(){
     const storage=storageBlocks();
-    return {version:window.SehViaInstalledVersion||'3.14.118',capturedAt:new Date().toISOString(),platform:/Android/i.test(navigator.userAgent)?'Android-WebView/Browser':'Desktop-Browser',viewport:{width:innerWidth,height:innerHeight},localStorageBytes:storage.total,storageBlocksBytes:storage.blocks,topKeys:storage.topKeys,storageError:storage.error||null,lastFiveClicks:samples.slice(),compaction:readMarker(),customerImageCompaction:(()=>{try{return JSON.parse(localStorage.getItem(CUSTOMER_MARKER)||'null')}catch{return null}})()};
+    return {version:window.SehViaInstalledVersion||'3.14.123',domElements:domCount(),appActivity:window.sehviaUiCounts?.()||null,eventTimingSupport,longTaskSupport,longTasks:longTasks.slice(),capturedAt:new Date().toISOString(),platform:/Android/i.test(navigator.userAgent)?'Android-WebView/Browser':'Desktop-Browser',viewport:{width:innerWidth,height:innerHeight},localStorageBytes:storage.total,storageBlocksBytes:storage.blocks,topKeys:storage.topKeys,storageError:storage.error||null,lastFiveClicks:samples.slice(),compaction:readMarker(),customerImageCompaction:(()=>{try{return JSON.parse(localStorage.getItem(CUSTOMER_MARKER)||'null')}catch{return null}})()};
   }
   function updateClickTimes(){
     const host=document.querySelector('#sehviaTabletClickTimes');if(!host)return;
-    host.textContent=samples.length?samples.map(item=>item.area+': JS '+item.jsMs.toFixed(1)+' ms, Zeichnen '+item.frameMs.toFixed(1)+' ms').join(' | '):'Noch keine Klicks gemessen.';
+    host.textContent=samples.length?samples.map(item=>item.area+(item.timing==='event'?': Ereignis ':': Schätzung ')+item.jsMs.toFixed(1)+' ms, bis zum zweiten Frame '+item.frameMs.toFixed(1)+' ms').join(' | '):'Noch keine Klicks gemessen.';
   }
   function updateMonitor(){
     const host=document.querySelector('#sehviaTabletMonitor');if(!host||!document.querySelector('#settings')?.classList.contains('active')||host.closest('#uxSettingsBusiness')?.hidden)return;
@@ -171,12 +205,21 @@
     const style=document.createElement('style');style.id='sehviaTabletPaintRules';
     style.textContent='html.sehvia-tablet-android .pv-blur,html.sehvia-tablet-android .pv-soft,html.sehvia-tablet-android .pv-sideblur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}html.sehvia-tablet-android .pv-focus,html.sehvia-tablet-android .pv-focus-area,html.sehvia-tablet-android .pv-lens-vignette,html.sehvia-tablet-android .order-start-dialog,html.sehvia-tablet-android .dashboard-tile,html.sehvia-tablet-android .customer-card,html.sehvia-tablet-android #frameList .resultbox{box-shadow:none!important}html.sehvia-tablet-android .order-start-overlay,html.sehvia-tablet-android .customer-card{filter:none!important}@supports(content-visibility:auto){html.sehvia-tablet-android .panel:not(.active),html.sehvia-tablet-android .ux-settings-pane[hidden],html.sehvia-tablet-android .order-start-overlay[hidden]{content-visibility:hidden;contain-intrinsic-size:0 0}}';
     style.textContent+='@supports(content-visibility:auto){html.sehvia-tablet-android #orders,html.sehvia-tablet-android #finance,html.sehvia-tablet-android #simplyBook,html.sehvia-tablet-android #inventory,html.sehvia-tablet-android #business{content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 800px}html.sehvia-tablet-android #business #statusBoard,html.sehvia-tablet-android #business #attentionList,html.sehvia-tablet-android #business #expectedPaymentsSection,html.sehvia-tablet-android #inventory #frameList{content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 320px}}';
+    style.textContent+='@media screen{html.sehvia-tablet-android .pv-cloud,html.sehvia-tablet-android .pv-legend-blur i{filter:none!important}html.sehvia-tablet-android .pv-sideblur{transition-property:clip-path,opacity!important}@supports(content-visibility:auto){html.sehvia-tablet-android body:not(.vision-fullscreen) main .panel:not(#vision):not(#customer),html.sehvia-tablet-android :is(#customerHistoryList,#existingCustomerPickerResults,#frameList,#attentionList,#statusBoard,#expectedPaymentsSection,.customer-list,.table-wrap){content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 480px}html.sehvia-tablet-android :is(#customerHistoryList .customer-card,#frameList .resultbox){content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 110px}}}';
     document.head.append(style);
   }
   document.addEventListener('click',event=>{
     const control=event.target.closest?.('button,a,[role="button"],[data-panel],[data-to],.btn,.card');if(!control)return;
     const area=control.closest('.panel')?.id||control.closest('.order-start-overlay')?.id||'Navigation',started=performance.now();
-    queueMicrotask(()=>{const logicEnd=performance.now(),jsMs=Math.max(0,logicEnd-started);requestAnimationFrame(()=>requestAnimationFrame(()=>{samples.push({area,jsMs,frameMs:Math.max(0,performance.now()-logicEnd)});if(samples.length>5)samples.shift();if(document.querySelector('#settings')?.classList.contains('active'))updateClickTimes()}))});
+    const sample={area,element:clickElement(control),stamp:event.timeStamp,startMs:Math.round(started),timing:'task-estimate',jsMs:0};
+    timedClicks.push(sample);if(timedClicks.length>10)timedClicks.shift();
+    setTimeout(()=>{if(sample.timing==='task-estimate')sample.jsMs=+(performance.now()-started).toFixed(2)},0);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      sample.frameMs=+(performance.now()-started).toFixed(2);
+      sample.domElements=domCount();
+      samples.push(sample);if(samples.length>5)samples.shift();
+      if(document.querySelector('#settings')?.classList.contains('active'))updateClickTimes();
+    }));
   },true);
   window.sehviaTabletPerformance={storageBlocks,diagnosis,runSafeStorageCompactionOnce,compactCustomerImages};
   const start=()=>{

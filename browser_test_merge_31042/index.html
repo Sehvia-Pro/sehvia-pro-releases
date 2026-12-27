@@ -10,10 +10,52 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <title>SehVia PRO – Offline</title>
-<script src="sehvia-domain.js?v=314.122"></script>
-<script src="sehvia-recovery.js?v=314.122"></script>
-<script src="sehvia-storage-service.js?v=314.122"></script>
-<script src="sehvia-invoice-cockpit-core.js?v=314.122"></script>
+<script>
+(() => {
+  const subscriptions=new Map(),intervals=[];
+  let bodyObserver=null,localCount=0,deliveries=0;
+  function observeBody(records){
+    const added=[];
+    for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)added.push(node);
+    if(!added.length)return;
+    for(const [observer,{selector,callback}] of subscriptions){
+      if(!added.some(node=>node.matches(selector)))continue;
+      deliveries++;
+      try{callback(records,observer)}catch(error){console.error(error)}
+    }
+  }
+  window.SehViaUiObserver=class extends MutationObserver {
+    constructor(callback,selector){
+      super(callback);
+      this.callback=callback;this.selector=selector;
+    }
+    observe(target,options){
+      if(this.selector&&target===document.body){
+        if(!bodyObserver){bodyObserver=new MutationObserver(observeBody);bodyObserver.observe(target,{childList:true})}
+        subscriptions.set(this,{selector:this.selector,callback:this.callback});
+        return;
+      }
+      super.observe(target,options);
+      if(!this.tracked){this.tracked=true;localCount++}
+    }
+    disconnect(){
+      subscriptions.delete(this);
+      if(this.tracked){this.tracked=false;localCount--}
+      super.disconnect();
+    }
+  };
+  window.sehviaUiInterval=(handler,ms)=>{
+    const id=window.setInterval(handler,ms);
+    intervals.push(ms);
+    return id;
+  };
+  window.sehviaUiCounts=()=>({mutationObservers:localCount+Number(!!bodyObserver),bodySubscriptions:subscriptions.size,bodyDeliveries:deliveries,intervals:intervals.length,intervalMs:intervals.slice()});
+})();
+</script>
+<script src="sehvia-domain.js?v=314.123"></script>
+<script src="sehvia-recovery.js?v=314.123"></script>
+<script src="sehvia-storage-service.js?v=314.123"></script>
+<script src="sehvia-invoice-cockpit-core.js?v=314.123"></script>
 <style id="sehvia-statistics-cockpit-runtime-31201">#sehviaCoreIntegrationPanel{display:none!important;pointer-events:none!important}html[data-sehvia-recovery-mode="false"] #sehviaRecoveryOverlay,html[data-sehvia-recovery-mode="false"] #sehviaRecoveryOpen,#sehviaRecoveryOverlay[hidden],#sehviaRecoveryOpen[hidden]{display:none!important;pointer-events:none!important}.near-crossword-classic{display:inline-block;max-width:none;text-align:left;font-family:Arial,sans-serif}.near-crossword-classic h4{margin:0 0 .65em;border-bottom:.12em double #111;padding-bottom:.3em}.near-crossword-layout{display:flex;align-items:flex-start;gap:1.4em}.near-crossword-grid{grid-template-columns:repeat(9,1.65em);flex:0 0 auto}.near-crossword-grid span{position:relative;width:1.65em;height:1.65em;background:#fff}.near-crossword-grid span.block{background:#111}.near-crossword-grid small{position:absolute;left:.12em;top:.08em;font-size:.45em;font-weight:700;line-height:1}.near-crossword-clues{display:grid;grid-template-columns:1fr 1fr;gap:1em;min-width:30em}.near-crossword-clues h5{margin:0 0 .25em;font-size:1em}.near-crossword-clues ol{margin:0;padding-left:1.6em}.near-crossword-clues li{margin:.18em 0;line-height:1.25}@media(max-width:700px){.near-crossword-layout{display:block}.near-crossword-clues{margin-top:1em;min-width:24em}}</style>
 <style id="sehvia-touch-response">button,a,input,select,textarea,[role="button"],.nav-btn,.tab-btn,.btn,.card,label{touch-action:manipulation}button:active,.btn:active,[role="button"]:active{transform:scale(.985)}</style>
 <style id="sehvia-android-paint-response">html.sehvia-tablet-android .pv-blur,html.sehvia-tablet-android .pv-soft,html.sehvia-tablet-android .pv-sideblur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}html.sehvia-tablet-android .pv-focus,html.sehvia-tablet-android .pv-focus-area,html.sehvia-tablet-android .pv-zone-guide{transition:none!important}html.sehvia-tablet-android .dashboard-kpi{box-shadow:none!important}</style>
@@ -107,7 +149,7 @@
 /* V14: Optovision-Prinzip – gleiche reale Szene, seitliche Unschärfen je Qualitätsstufe */
 .pv-stage{height:455px;background:linear-gradient(180deg,#f8fbfa,#eef5f3);padding:14px}.pv-layout{grid-template-columns:minmax(0,1fr) 205px}.pv-work-shell{background:#fff;border-radius:28px;padding:10px}.pv-real-scene{inset:10px;border-radius:22px}.pv-real-photo{object-fit:cover;filter:none}
 .pv-lens-vignette{position:absolute;inset:5% 9%;border-radius:48% 48% 44% 44% / 36% 36% 44% 44%;border:2px solid rgba(255,255,255,.75);box-shadow:0 0 0 999px rgba(255,255,255,.08),inset 0 0 24px rgba(0,0,0,.04);z-index:4;pointer-events:none}
-.pv-sideblur{top:0;bottom:0;width:34%;z-index:5;background:rgba(245,247,247,.58);backdrop-filter:blur(8px) saturate(.82);-webkit-backdrop-filter:blur(8px) saturate(.82);transition:width .35s ease,backdrop-filter .35s ease,opacity .35s ease}.pv-sideblur.left{left:0;clip-path:polygon(0 0,100% 0,78% 24%,58% 46%,62% 57%,82% 76%,100% 100%,0 100%)}.pv-sideblur.right{right:0;transform:scaleX(-1);clip-path:polygon(0 0,100% 0,78% 24%,58% 46%,62% 57%,82% 76%,100% 100%,0 100%)}
+.pv-sideblur{top:0;bottom:0;width:34%;z-index:5;background:rgba(245,247,247,.58);backdrop-filter:blur(8px) saturate(.82);-webkit-backdrop-filter:blur(8px) saturate(.82);transition:width .35s ease,opacity .35s ease}.pv-sideblur.left{left:0;clip-path:polygon(0 0,100% 0,78% 24%,58% 46%,62% 57%,82% 76%,100% 100%,0 100%)}.pv-sideblur.right{right:0;transform:scaleX(-1);clip-path:polygon(0 0,100% 0,78% 24%,58% 46%,62% 57%,82% 76%,100% 100%,0 100%)}
 .pv-center-guide{position:absolute;left:50%;top:7%;bottom:7%;transform:translateX(-50%);width:86%;z-index:6;pointer-events:none}.pv-center-guide:after{content:'nutzbare Bereiche';position:absolute;left:50%;bottom:8px;transform:translateX(-50%);white-space:nowrap;background:rgba(255,255,255,.9);color:#075e56;padding:4px 8px;border-radius:999px;font-size:.7rem;font-weight:900}
 .pv-zone-guide{position:absolute;left:50%;transform:translateX(-50%);border:2px dashed rgba(7,79,74,.28);background:rgba(103,194,170,.12);border-radius:999px;transition:width .35s ease, height .35s ease}.pv-zone-guide.far{top:6%;height:26%}.pv-zone-guide.mid{top:39%;height:19%}.pv-zone-guide.near{bottom:12%;height:18%}
 .pv-distance-tags{position:absolute;inset:0;z-index:7;pointer-events:none}.pv-distance-tags span{position:absolute;background:rgba(255,255,255,.92);color:#075e56;border:1px solid rgba(7,79,74,.12);border-radius:999px;padding:4px 8px;font-size:.71rem;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.05)}.pv-distance-tags .far{top:10%;left:56%}.pv-distance-tags .pc{top:43%;left:50%}.pv-distance-tags .near{bottom:10%;left:44%}
@@ -123,7 +165,7 @@
   background:rgba(245,247,247,.58);
   backdrop-filter:blur(8px) saturate(.82);
   -webkit-backdrop-filter:blur(8px) saturate(.82);
-  transition:clip-path .35s ease,backdrop-filter .35s ease,-webkit-backdrop-filter .35s ease;
+  transition:clip-path .35s ease;
   pointer-events:none;
 }
 .pv-sideblur.left{left:0!important;right:0!important;transform:none!important}
@@ -1207,7 +1249,7 @@ async function initStorage(){
  await window.sehviaStorageService?.initCustomers();window.sehviaStorageReady=true;window.dispatchEvent(new CustomEvent('sehvia-storage-ready',{detail:{orders:orderCache.length,fallback:storageFallback}}));
  if(!storageFallback&&!window.SEHVIA_RECOVERY_MODE){try{localStorage.removeItem(draftKey);localStorage.removeItem(ordersKey)}catch(e){}}
 }
-function setAutosaveStatus(text,cls=''){let el=$('#autosaveStatus');el.textContent=text;el.className='autosave '+cls}
+function setAutosaveStatus(text,cls=''){let el=$('#autosaveStatus');if(el.textContent!==text)el.textContent=text;if(el.className!=='autosave '+cls)el.className='autosave '+cls}
 function persistDraftNow(){if(window.sehviaUxDraftManaged?.()){clearTimeout(autosaveTimer);autosaveTimer=null;return window.sehviaUxFlushDraft()}let snapshot=state();snapshot.recordId=currentOrderId||snapshot.recordId||Date.now();let index=orderCache.findIndex(order=>String(order.id)===String(currentOrderId)),jobs=[];if(index>=0){let previous=normalizeOrderRecord(orderCache[index]),workflow=previous.status==='draft'?'Entwurf':workflowOf(previous),at=new Date().toISOString();snapshot.fields=snapshot.fields||{};snapshot.fields.workflowStatus=workflow;try{let api=sehviaDomain();let updated=api?api.saveOrderContent(previous,{fields:snapshot.fields,order:{data:{schemaVersion:SCHEMA_VERSION,checks:snapshot.checks||{},results:snapshot.results||{},level:snapshot.level||0,eye:snapshot.eye||'R',recordId:snapshot.recordId}}},{at}):normalizeOrderRecord({...previous,status:previous.status,workflowStatus:workflow,updatedAt:at,data:JSON.parse(JSON.stringify(snapshot))});orderCache[index]=window.sehviaEmployees?.annotate(updated,previous)||updated}catch(error){setAutosaveStatus(error?.message||'Speichern fehlgeschlagen','error');return Promise.reject(error)}jobs.push(writeOrdersSnapshot(orderCache))}draftCache=JSON.parse(JSON.stringify(snapshot));jobs.unshift(dbSet('draft',draftCache));return Promise.all(jobs).then(()=>setAutosaveStatus('✓ Auftrag automatisch gespeichert '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}))).catch(()=>{setAutosaveStatus('Speichern fehlgeschlagen','error');return false})}
 function autosave(){clearTimeout(autosaveTimer);setAutosaveStatus('speichert …','saving');if(window.sehviaUxScheduleDraft?.())return;autosaveTimer=setTimeout(()=>{autosaveTimer=null;void persistDraftNow()},1500)}
 function getOrders(){return orderCache}
@@ -2080,7 +2122,7 @@ renderProductQuickSummary();
 </script>
 <script>
 window.SEHVIA_CORE_READ_AUTHORITY_APPROVED=false;
-window.SEHVIA_CORE_RUNTIME_DISABLED='statistics-cockpit-3.14.122';
+window.SEHVIA_CORE_RUNTIME_DISABLED='statistics-cockpit-3.14.123';
 const nearClassicCrosswordSamples=[
   {title:'Klassisches Kreuzworträtsel – Alltag',grid:['...#.....','.#...#.#.','.....#...','##...#...','...#.....','.#...#.#.','.....#...','...#...##','.....#...'],across:['1 Gegenteil von dunkel','4 Sitzmöbel für eine Person','7 Tageszeit nach dem Mittag','9 Gefrorenes Wasser','11 Gegenteil von fern'],down:['1 Jahreszeit nach dem Sommer','2 Gerät zum Lesen der Uhrzeit','3 Kleines Gewässer','5 Gegenteil von alt','8 Farbe des Himmels']},
   {title:'Klassisches Kreuzworträtsel – Natur',grid:['....#....','.#.....#.','...#.....','.....#...','##.....##','...#.....','.....#...','.#.....#.','....#....'],across:['1 Baumfrucht mit Schale','5 Fließendes Gewässer','7 Blühende Gartenpflanze','10 Niederschlag im Winter','12 Großes stehendes Gewässer'],down:['1 Tier mit rotem Fell','2 Tagesbeginn','4 Starker Luftzug','6 Grünes Blattgewächs','9 Heller Himmelskörper']},
@@ -2145,10 +2187,10 @@ $('#newNearSample').addEventListener('click',applyNearPresentationExactScale);
 applyNearOptotypeExactScale();
 applyNearPresentationExactScale();
 </script>
-<script src="sehvia-commerce-core.js?v=314.122"></script>
-<script src="sehvia-app.js?v=314.122"></script>
-<script src="sehvia-employees.js?v=314.122"></script>
-<!-- Reparaturgrundlage bleibt aktiv: sehvia-core.js?v=314.122, sehvia-core-adapter.js?v=314.122 und sehvia-core-integration.js?v=314.122 bleiben als APK-Assets erhalten, werden jedoch bewusst nicht geladen. -->
+<script src="sehvia-commerce-core.js?v=314.123"></script>
+<script src="sehvia-app.js?v=314.123"></script>
+<script src="sehvia-employees.js?v=314.123"></script>
+<!-- Reparaturgrundlage bleibt aktiv: sehvia-core.js?v=314.123, sehvia-core-adapter.js?v=314.123 und sehvia-core-integration.js?v=314.123 bleiben als APK-Assets erhalten, werden jedoch bewusst nicht geladen. -->
 <script id="sehvia-prism-contact-workflow">
 (()=>{
  const workflowSteps={glasses:[['customer','Kundendaten'],['needs','Anamnese'],['vision','Visus'],['screenTests','Zusatztests'],['refraction','Refraktion'],['product','Produkt und Preis'],['finish','Abschluss']],contact:[['customer','Kundendaten'],['contactLenses','Kontaktlinsen und Preis'],['finish','Abschluss']]};
@@ -2181,25 +2223,25 @@ applyNearPresentationExactScale();
  if(typeof orderConfirmationPdfHtml==='function'){const confirmationPdfBase=orderConfirmationPdfHtml;orderConfirmationPdfHtml=function(order){const output=confirmationPdfBase(order),fields=order?.data?.fields||{},checks=order?.data?.checks||{};if(fields.glassesType==='Kontaktlinsen')return output;const doc=new DOMParser().parseFromString(output,'text/html'),section=[...doc.querySelectorAll('.section')].find(node=>node.textContent.includes('Mess- und Bestellwerte')),table=section?.nextElementSibling;if(!table?.matches('table'))return output;const rows=[...table.querySelectorAll('tr')];rows[0]?.insertAdjacentHTML('beforeend','<th>Prisma</th><th>Basis</th>');['r','l'].forEach((side,index)=>{const enabled=prismEnabled(side,fields,checks),row=rows[index+1];row?.insertAdjacentHTML('beforeend','<td>'+esc(enabled?(fields[side+'Prism']||'–')+' Δ':'–')+'</td><td>'+esc(enabled?(fields[side+'PrismBase']||'–')+'°':'–')+'</td>')});const style=doc.querySelector('style');if(style)style.textContent+='\n.section+table{font-size:12px}';return '<!doctype html>'+doc.documentElement.outerHTML};orderConfirmationPdfHtml.__sehviaPrism=true}
 })();
 </script>
-<script src="sehvia-statistics-core.js?v=314.122"></script>
-<script src="sehvia-statistics-cockpit.js?v=314.122"></script>
-<script src="sehvia-diagnostics.js?v=314.122"></script>
-<script src="papierkram-live.js?v=314.122"></script>
-<script src="sehvia-full-backup.js?v=314.122"></script>
-<script src="sehvia-glass-availability.js?v=314.122"></script>
-<script src="sehvia-ux-shell.js?v=314.122"></script>
-<script src="sehvia-white-label.js?v=314.122"></script>
-<script src="sehvia-accounting-bridge.js?v=314.122"></script>
-<script src="sehvia-license.js?v=314.122"></script>
-<script src="sehvia-deployment.js?v=314.122"></script>
-<script src="sehvia-app-update.js?v=314.122"></script>
-<script src="sehvia-demo.js?v=314.122"></script>
-<script src="sehvia-privacy.js?v=314.122"></script>
-<script src="sehvia-frames.js?v=314.122"></script>
-<script src="sehvia-gkv.js?v=314.122"></script>
-<script src="sehvia-customer-import.js?v=314.122"></script>
-<script src="sehvia-cl-followup.js?v=314.122"></script>
-<script src="sehvia-tablet-performance.js?v=314.122"></script>
-<script src="sehvia-multi-glasses.js?v=314.122"></script>
+<script src="sehvia-statistics-core.js?v=314.123"></script>
+<script src="sehvia-statistics-cockpit.js?v=314.123"></script>
+<script src="sehvia-diagnostics.js?v=314.123"></script>
+<script src="papierkram-live.js?v=314.123"></script>
+<script src="sehvia-full-backup.js?v=314.123"></script>
+<script src="sehvia-glass-availability.js?v=314.123"></script>
+<script src="sehvia-ux-shell.js?v=314.123"></script>
+<script src="sehvia-white-label.js?v=314.123"></script>
+<script src="sehvia-accounting-bridge.js?v=314.123"></script>
+<script src="sehvia-license.js?v=314.123"></script>
+<script src="sehvia-deployment.js?v=314.123"></script>
+<script src="sehvia-app-update.js?v=314.123"></script>
+<script src="sehvia-demo.js?v=314.123"></script>
+<script src="sehvia-privacy.js?v=314.123"></script>
+<script src="sehvia-frames.js?v=314.123"></script>
+<script src="sehvia-gkv.js?v=314.123"></script>
+<script src="sehvia-customer-import.js?v=314.123"></script>
+<script src="sehvia-cl-followup.js?v=314.123"></script>
+<script src="sehvia-tablet-performance.js?v=314.123"></script>
+<script src="sehvia-multi-glasses.js?v=314.123"></script>
 
 </body></html>

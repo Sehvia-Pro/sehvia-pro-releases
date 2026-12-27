@@ -25,6 +25,6 @@
   localStorage.removeItem(LAST_KEY);
   setTimeout(()=>void check(false),1800);
   window.addEventListener('online',()=>void check(false));
-  if(typeof window.setInterval==='function')window.setInterval(()=>void check(false),60*60*1000);
+  if(typeof window.setInterval==='function')(window.sehviaUiInterval||window.setInterval)(()=>void check(false),60*60*1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void check(false)});
 })();

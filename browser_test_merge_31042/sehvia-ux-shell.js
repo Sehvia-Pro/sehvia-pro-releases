@@ -66,9 +66,9 @@
     const watch=()=>[['repairOrderOverlay','repair','Reparaturauftrag'],['houseVisitOverlay','house','Hausbesuch']].forEach(([id,type,label])=>{
       const overlay=$('#'+id);if (!overlay || overlay.dataset.uxProgressObserved) return;overlay.dataset.uxProgressObserved='1';
       const update=()=>{if (!overlay.hidden) {let progress=overlay.querySelector('.ux-special-progress');if (!progress) {progress=document.createElement('div');progress.className='ux-steps ux-special-progress';progress.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';overlay.querySelector('.order-start-dialog')?.prepend(progress)}progress.innerHTML='<span class="ux-step done">1. Kundendaten</span><span class="ux-step active" aria-current="step">2. '+label+'</span>';} else if ($('.panel.active')?.id==='customer' && document.body.dataset.orderWorkflow===type) {workflowDirty=false;workflowSnapshot=null;void window.sehviaBack?.({source:'special-return',trigger:'special-dialog-closed'});}};
-      new MutationObserver(update).observe(overlay,{attributes:true,attributeFilter:['hidden']});update();
+      new (window.SehViaUiObserver||MutationObserver)(update).observe(overlay,{attributes:true,attributeFilter:['hidden']});update();
     });
-    let watchTimer=0;new MutationObserver(()=>{clearTimeout(watchTimer);watchTimer=setTimeout(watch,250)}).observe(document.body,{childList:true});watch();
+    let watchTimer=0;new (window.SehViaUiObserver||MutationObserver)(()=>{clearTimeout(watchTimer);watchTimer=setTimeout(watch,250)},'#repairOrderOverlay,#houseVisitOverlay').observe(document.body,{childList:true});watch();
   }
   function makeButton(label, onClick, className = 'btn secondary') {
     const button = document.createElement('button'); button.type = 'button'; button.className = className; button.textContent = label; button.addEventListener('click', onClick); return button;
@@ -241,7 +241,7 @@
     const calibration = $('#calibrateGlassesPassBatch'); if (calibration) business.append(calibration);
     selectSettings(activeSettingsTab);
     const movePNumber = () => { const field=$('#papierkramPNext')?.closest('.field'); if (!field || field.parentElement === business) return; business.append(field); const message=document.createElement('p'); message.id='uxPNumberMessage'; message.setAttribute('role','status'); business.append(makeButton('P-Nummer speichern',() => { const value=$('#papierkramPNext').value.trim(), key=window.sehviaPapierkramLive?.keys?.P_SEQUENCE_KEY; if (!/^P-\d+$/.test(value) || !key) { message.textContent='Bitte eine gültige P-Nummer wie P-00239 eingeben.'; return; } localStorage.setItem(key,value); message.textContent='Nächste P-Nummer gespeichert: '+value; },'btn primary'),message); };
-    movePNumber(); let pNumberTimer=0;new MutationObserver(()=>{clearTimeout(pNumberTimer);pNumberTimer=setTimeout(movePNumber,250)}).observe(paper,{childList:true});
+    movePNumber(); let pNumberTimer=0;new (window.SehViaUiObserver||MutationObserver)(()=>{clearTimeout(pNumberTimer);pNumberTimer=setTimeout(movePNumber,250)}).observe(paper,{childList:true});
   }
   function selectSettings(id) {
     activeSettingsTab = id;
@@ -266,7 +266,7 @@
     panel.querySelector('h1').after(tabs); tabs.firstElementChild.setAttribute('aria-selected','true');
     const batch = $('#printGlassesPassBatch'); if (batch) { batch.textContent = 'Brillenpässe gesammelt drucken'; tabs.after(batch); }
     const toolbar=panel.querySelector('.toolbar'); if (toolbar) { toolbar.classList.add('ux-orders-toolbar'); const advanced=document.createElement('details'); advanced.className='ux-start-more'; advanced.innerHTML='<summary>Weitere Filter und Sortierung</summary><div class="toolbar"></div>'; toolbar.after(advanced); ['statusFilter','orderSort','openBalanceOnly'].forEach(id=>{const control=$('#'+id); if (control) advanced.querySelector('.toolbar').append(control.closest('.field,.check')||control); }); }
-    const table = $('#ordersBody'); if (table) {let pending=0;new MutationObserver(() => {clearTimeout(pending);mainViewStamps.set('orders',mainViewStamp('orders'));pending=setTimeout(()=>{pending=0;decorateOrderRows();applyOrderTab()},250)}).observe(table,{childList:true});}
+    const table = $('#ordersBody'); if (table) {let pending=0;new (window.SehViaUiObserver||MutationObserver)(() => {clearTimeout(pending);mainViewStamps.set('orders',mainViewStamp('orders'));pending=setTimeout(()=>{pending=0;decorateOrderRows();applyOrderTab()},250)}).observe(table,{childList:true});}
     decorateOrderRows(); applyOrderTab();
   }
   function applyOrderTab() {
@@ -363,6 +363,10 @@
       ['brandVariant','coating','progressionLength','manualLensName','manualMaterial','manualCoating'].forEach(id=>select(id,f[id]));
     }); card.replaceChildren(label,copy);
   }
+  let syncIndicatorFrame=0;
+  function scheduleSyncIndicator(){
+    if(!syncIndicatorFrame)syncIndicatorFrame=requestAnimationFrame(()=>{syncIndicatorFrame=0;updateSyncIndicator()});
+  }
   function updateSyncIndicator() {
     const host=$('#uxSyncIndicator'); if (!host) return;
     const state=window.sehviaUxSyncState?.()||{}, licensed=!!localStorage.getItem('sehviaLicenseCodeV1');
@@ -400,9 +404,10 @@
   }
   function installSyncIndicator() {
     const header=$('.top'); if (!header || $('#uxSyncIndicator')) return;const indicator=document.createElement('span');indicator.id='uxSyncIndicator';indicator.className='ux-sync-indicator';header.querySelector('#autosaveStatus')?.before(indicator);
-    window.addEventListener('online',updateSyncIndicator);window.addEventListener('offline',updateSyncIndicator);window.addEventListener('sehvia-storage-ready',updateSyncIndicator);window.addEventListener('sehvia-licence-activated',updateSyncIndicator);window.addEventListener('sehvia-onedrive-status',updateSyncIndicator);setInterval(updateSyncIndicator,10000);updateSyncIndicator();
+    window.addEventListener('online',scheduleSyncIndicator);window.addEventListener('offline',scheduleSyncIndicator);window.addEventListener('sehvia-storage-ready',scheduleSyncIndicator);window.addEventListener('sehvia-licence-activated',scheduleSyncIndicator);window.addEventListener('sehvia-onedrive-status',scheduleSyncIndicator);(window.sehviaUiInterval||setInterval)(scheduleSyncIndicator,10000);updateSyncIndicator();
   }
   let panelSyncToken=0;
+  let statusPaintTimer=0;const scheduleStatusPaint=()=>{clearTimeout(statusPaintTimer);statusPaintTimer=setTimeout(()=>{statusPaintTimer=0;paintCustomerStatuses()},250)};
   function sync(panel = $('.panel.active')?.id || 'dashboard') {
     if (!panel) return;
     if (workflowPanels.includes(panel) && !workflowSnapshot) workflowSnapshot=captureWorkflowSnapshot();
@@ -415,19 +420,20 @@
     const token=++panelSyncToken;
     requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
       if(token!==panelSyncToken||$('.panel.active')?.id!==panel)return;
-      if(panel==='customerHistory'||panel==='customer')paintCustomerStatuses();
-      updateSyncIndicator();
+      if(panel==='customerHistory'||panel==='customer')scheduleStatusPaint();
+      scheduleSyncIndicator();
       if(panel==='dashboard')window.sehviaUxRenderToday?.();
     },0)));
   }
   function init() {
     if ($('#sehviaUxShellStyle')) return;
     style(); installNavigation(); installFinance(); installInventory(); installSettings(); installOrders(); installStart(); installWorkflow(); installQuickSearch(); installSyncIndicator(); installLeaveGuard(); installSpecialProgress();
-    const main=$('main'); if (main) {const panelObserver=new MutationObserver(records=>{const active=records.find(record=>record.target.classList.contains('active'))?.target;if(active&&active.id!==lastPanel)sync(active.id)});const observePanel=panel=>panelObserver.observe(panel,{attributes:true,attributeFilter:['class']});main.querySelectorAll('.panel').forEach(observePanel);new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1&&node.classList.contains('panel'))observePanel(node)}))).observe(main,{childList:true});}
-    let statusPaintTimer=0;const scheduleStatusPaint=()=>{clearTimeout(statusPaintTimer);statusPaintTimer=setTimeout(()=>{statusPaintTimer=0;paintCustomerStatuses()},250)};
-    const customerOrders=$('#customerOrdersBody');if (customerOrders) new MutationObserver(scheduleStatusPaint).observe(customerOrders,{childList:true});
-    const customerHistory=$('#customerHistoryList');if (customerHistory) new MutationObserver(scheduleStatusPaint).observe(customerHistory,{childList:true});
-    const businessKpis=$('#businessKpis');if(businessKpis){let pending=0;new MutationObserver(()=>{clearTimeout(pending);pending=setTimeout(()=>{pending=0;mainViewStamps.set('business',mainViewStamp('business'))},250)}).observe(businessKpis,{childList:true});}
+    const main=$('main'); if (main) {const panelObserver=new (window.SehViaUiObserver||MutationObserver)(records=>{const active=records.find(record=>record.target.classList.contains('active'))?.target;if(active&&active.id!==lastPanel)sync(active.id)});const observePanel=panel=>panelObserver.observe(panel,{attributes:true,attributeFilter:['class']});main.querySelectorAll('.panel').forEach(observePanel);new (window.SehViaUiObserver||MutationObserver)(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1&&node.classList.contains('panel'))observePanel(node)}))).observe(main,{childList:true});}
+
+    const statusObserver=new (window.SehViaUiObserver||MutationObserver)(scheduleStatusPaint);
+    const customerOrders=$('#customerOrdersBody');if (customerOrders) statusObserver.observe(customerOrders,{childList:true});
+    const customerHistory=$('#customerHistoryList');if (customerHistory) statusObserver.observe(customerHistory,{childList:true});
+    const businessKpis=$('#businessKpis');if(businessKpis){let pending=0;new (window.SehViaUiObserver||MutationObserver)(()=>{clearTimeout(pending);pending=setTimeout(()=>{pending=0;mainViewStamps.set('business',mainViewStamp('business'))},250)}).observe(businessKpis,{childList:true});}
     sync();
   }
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
