@@ -1,11 +1,11 @@
 {
-  "version": "3.14.120",
-  "releaseDate": "2026-12-02",
-  "releaseNotes": "Tablet: Refraktions-Eingaben entprellt, Sehtesttafel ohne kompletten DOM-Neubau und Navigation nach dem ersten Paint gespeichert.",
+  "version": "3.14.122",
+  "releaseDate": "2026-12-27",
+  "releaseNotes": "Aufträge öffnen ohne erneuten Tabellenaufbau bei unveränderten Daten. Schnellere Statuswechsel, Kundenstart, Dashboard und Schnellsuche.",
   "androidDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-Android-Update-latest.apk",
   "packageDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Komplettpaket-latest.zip",
-  "packageSha256": "BFF65FC275E16E603D3BD659A5D1347DA35094BF093BBD9975A7BFA8E58B2DD4",
-  "androidSha256": "763B2AEF3CEB3E9B5610624451D3177CC3CF1F210A79A93E88C547DF2B96F50A",
+  "packageSha256": "1487C7C52811BD3630D9CB813EF0DAAB64D6BDF9038BD09EE663CE0EA469D5A4",
+  "androidSha256": "8D996D8578DA54B5D06A455CAEAFF07B2668079E84A99F98B41A2B8FA254E9DD",
   "demoDownloadUrl": "https://github.com/Sehvia-Pro/sehvia-pro-releases/releases/latest/download/SehVia-PRO-Testversion-Demo.zip",
-  "demoSha256": "2737C27FF7A2B2A3591327506542D0DD86CF5D4B50029CE6949BF1682051EAFE"
+  "demoSha256": "87A6CC2D644826C41DF32522B2D2B98942B9AFEC4C4147DC61B74CBD64E35A95"
 }
